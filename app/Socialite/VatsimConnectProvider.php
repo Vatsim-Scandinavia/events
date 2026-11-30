@@ -8,7 +8,6 @@ use GuzzleHttp\RequestOptions;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Laravel\Socialite\Two\AbstractProvider;
-use Laravel\Socialite\Two\Token;
 use Laravel\Socialite\Two\User;
 
 /**
@@ -46,25 +45,6 @@ class VatsimConnectProvider extends AbstractProvider
     protected function getCodeFields($state = null): array
     {
         return [...parent::getCodeFields($state), 'required_scopes' => $this->formatScopes($this->getScopes(), $this->scopeSeparator)];
-    }
-
-    /**
-     * Renew the tokens. Refresh tokens rotate, so the old one stops working once this returns; if
-     * none comes back the old one is kept, where Socialite's own refresh would fail.
-     *
-     * @param  string  $refreshToken
-     */
-    public function refreshToken($refreshToken): Token
-    {
-        $response = $this->getRefreshTokenResponse($refreshToken);
-        $rotated = Arr::get($response, 'refresh_token');
-
-        return new Token(
-            (string) Arr::get($response, 'access_token'),
-            is_string($rotated) && $rotated !== '' ? $rotated : $refreshToken,
-            (int) Arr::get($response, 'expires_in', 0),
-            explode($this->scopeSeparator, (string) Arr::get($response, 'scope', '')),
-        );
     }
 
     protected function getTokenUrl(): string

@@ -7,7 +7,6 @@ use App\Enums\SignInFailure;
 use App\Enums\SignInProvider;
 use App\Exceptions\SignInFailed;
 use App\Http\Controllers\Controller;
-use App\Models\SignInToken;
 use App\Models\User;
 use GuzzleHttp\Exception\TransferException;
 use Illuminate\Http\RedirectResponse;
@@ -23,7 +22,7 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 /**
  * Signing in and out. Members sign in through the configured Sign-in Provider (Socialite does the
  * OAuth round trip, with state and PKCE) as the CID it vouches for. Its Member Details are written
- * onto their Account and its tokens kept for the daily sync.
+ * onto their Account.
  *
  * With APP_ENV=local the sign-in page also offers a one-click sign-in as each of the VATSIM Connect
  * sandbox's test members, the CIDs the seeder uses. APP_ENV=local is the only guard, as in Control
@@ -85,7 +84,6 @@ class SignInController extends Controller
         }
 
         $user = User::query()->firstOrNew(['vatsim_cid' => $member->getId()])->applySignInDetails($member);
-        SignInToken::keep($user, $provider, $member);
         $controllers->signedIn($user);
 
         return $this->signInAs($request, $user);
@@ -104,7 +102,7 @@ class SignInController extends Controller
     }
 
     /**
-     * Sign out, however they signed in. Their tokens stay, for the daily sync.
+     * Sign out, however they signed in.
      */
     public function destroy(Request $request): RedirectResponse
     {
