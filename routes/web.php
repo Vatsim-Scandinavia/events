@@ -8,7 +8,9 @@ use App\Http\Controllers\Admin\RoleAssignmentController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SiteSettingsController;
 use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Auth\SignInController;
+use App\Http\Controllers\Auth\HandleSignInProviderCallbackController;
+use App\Http\Controllers\Auth\RedirectToSignInProviderController;
+use App\Http\Controllers\Auth\SessionsController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
@@ -33,17 +35,17 @@ Route::get('/events/{event}', [EventController::class, 'show'])->middleware(Redi
 Route::middleware('guest')->group(function () {
     Route::middleware('throttle:sign-in')->group(function () {
         // Only the configured sign-in provider answers; the others return 404.
-        Route::get('/auth/{provider}', [SignInController::class, 'redirect'])->name('auth.redirect');
-        Route::get('/auth/{provider}/callback', [SignInController::class, 'callback'])->name('auth.callback');
+        Route::get('/auth/{provider}', RedirectToSignInProviderController::class)->name('auth.redirect');
+        Route::get('/auth/{provider}/callback', HandleSignInProviderCallbackController::class)->name('auth.callback');
     });
 
-    Route::get('/sign-in', [SignInController::class, 'show'])->name('login');
+    Route::get('/sign-in', [SessionsController::class, 'create'])->name('login');
     // One-click sign-in as a sandbox test member; 404 except on a developer's own machine.
-    Route::post('/sign-in/dev/{cid}', [SignInController::class, 'dev'])->whereNumber('cid')->middleware('throttle:sign-in')->name('sign-in.dev');
+    Route::post('/sign-in/dev/{cid}', [SessionsController::class, 'store'])->whereNumber('cid')->middleware('throttle:sign-in')->name('sign-in.dev');
 });
 
 Route::middleware(['auth', 'throttle:signed-in'])->group(function () {
-    Route::post('/logout', [SignInController::class, 'destroy'])->name('logout');
+    Route::post('/logout', [SessionsController::class, 'destroy'])->name('logout');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
