@@ -38,7 +38,7 @@ class UserController extends Controller
 
         $postgres = User::query()->getConnection()->getDriverName() === 'pgsql';
         $like = $postgres ? 'ilike' : 'like';
-        $cid = $postgres ? 'vatsim_cid::text' : 'vatsim_cid';
+        $cid = $postgres ? 'users.id::text' : 'users.id';
 
         $users = User::query()
             ->with('roleAssignments.role', 'roleAssignments.fir')
@@ -136,7 +136,7 @@ class UserController extends Controller
             'id' => $user->id,
             'name' => $user->name,
             ...($showEmail ? ['email' => $user->email] : []),
-            'cid' => $user->vatsim_cid,
+            'cid' => $user->id,
             'rating' => $user->rating?->label(),
             'roles' => Roles::labelsFor($user),
             'joinedAt' => $user->created_at?->toDateString(),

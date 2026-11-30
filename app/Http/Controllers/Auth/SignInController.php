@@ -83,7 +83,7 @@ class SignInController extends Controller
             throw new SignInFailed(SignInFailure::Suspended);
         }
 
-        $user = User::query()->firstOrNew(['vatsim_cid' => $member->getId()])->applySignInDetails($member);
+        $user = User::query()->firstOrNew(['id' => $member->getId()])->applySignInDetails($member);
         $controllers->signedIn($user);
 
         return $this->signInAs($request, $user);
@@ -98,7 +98,7 @@ class SignInController extends Controller
 
         $this->rememberReturnPath($request->input('return'));
 
-        return $this->signInAs($request, User::query()->firstOrCreate(['vatsim_cid' => $cid], ['name' => "VATSIM {$cid}"]));
+        return $this->signInAs($request, User::query()->firstOrCreate(['id' => $cid], ['name' => "VATSIM {$cid}"]));
     }
 
     /**

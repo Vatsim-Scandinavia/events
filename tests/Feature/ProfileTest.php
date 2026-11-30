@@ -37,7 +37,7 @@ class ProfileTest extends TestCase
 
     public function test_the_header_shows_rating_and_subdivision_instead_of_roles(): void
     {
-        $user = User::factory()->staff()->vaccStaff()->rated(ControllerRating::C1)->create(['vatsim_cid' => 1000009, 'subdivision' => 'SCA']);
+        $user = User::factory()->staff()->vaccStaff()->rated(ControllerRating::C1)->create(['id' => 1000009, 'subdivision' => 'SCA']);
 
         $this->actingAs($user)->get('/')->assertInertia(fn (Assert $page) => $page
             ->where('auth.user.cid', 1000009)
@@ -51,7 +51,7 @@ class ProfileTest extends TestCase
     {
         $copenhagen = Fir::factory()->create(['icao' => 'EKDK', 'name' => 'Copenhagen']);
         $polaris = Fir::factory()->create(['icao' => 'ENOR', 'name' => 'ENOR']);
-        $user = User::factory()->rated(ControllerRating::S2)->create(['name' => 'Jane Doe', 'vatsim_cid' => 1000009, 'subdivision' => 'SCA']);
+        $user = User::factory()->rated(ControllerRating::S2)->create(['name' => 'Jane Doe', 'id' => 1000009, 'subdivision' => 'SCA']);
         app(RoleAssignments::class)->give($user, Roles::VACC_STAFF);
         app(RoleAssignments::class)->give($user, Roles::EVENT_STAFF, $polaris);
         app(RoleAssignments::class)->give($user, Roles::EVENT_STAFF, $copenhagen);
@@ -114,7 +114,7 @@ class ProfileTest extends TestCase
 
     public function test_others_see_a_first_name_until_the_user_picks_how_their_name_is_shown(): void
     {
-        $user = User::factory()->create(['name' => 'Mary Ann Doe', 'first_name' => 'Mary Ann', 'vatsim_cid' => 1000009]);
+        $user = User::factory()->create(['name' => 'Mary Ann Doe', 'first_name' => 'Mary Ann', 'id' => 1000009]);
 
         $this->actingAs($user)->get('/profile')->assertInertia(fn (Assert $page) => $page
             ->where('settings.nameDisplay', 'first_name')
@@ -128,7 +128,7 @@ class ProfileTest extends TestCase
 
     public function test_a_name_is_shown_by_first_name_with_the_cid_beside_it_even_before_it_is_saved(): void
     {
-        $user = new User(['name' => 'Mary Ann Doe', 'vatsim_cid' => 1000009]);
+        $user = new User(['name' => 'Mary Ann Doe', 'id' => 1000009]);
 
         $this->assertSame(NameDisplay::FirstName, $user->name_display);
         $this->assertTrue($user->showsCidBesideName());

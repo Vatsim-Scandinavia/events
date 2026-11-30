@@ -246,7 +246,7 @@ class ShiftBookingTest extends TestCase
 
     public function test_everyone_can_see_who_booked_each_shift(): void
     {
-        $controller = User::factory()->controller()->create(['name' => 'Jane Controller', 'vatsim_cid' => 1234567]);
+        $controller = User::factory()->controller()->create(['name' => 'Jane Controller', 'id' => 1234567]);
         ShiftBooking::create(['position_shift_id' => $this->towerEarly->id, 'event_occurrence_id' => $this->occurrence->id, 'user_id' => $controller->id]);
 
         $this->get("/events/{$this->event->getRouteKey()}")
@@ -278,7 +278,7 @@ class ShiftBookingTest extends TestCase
     #[DataProvider('nameDisplays')]
     public function test_a_booking_shows_the_controller_as_they_chose_and_never_more(NameDisplay $display, string $shown, bool $showCid): void
     {
-        $controller = User::factory()->controller()->create(['name' => 'Jane Controller', 'first_name' => 'Jane', 'name_display' => $display, 'vatsim_cid' => 1234567]);
+        $controller = User::factory()->controller()->create(['name' => 'Jane Controller', 'first_name' => 'Jane', 'name_display' => $display, 'id' => 1234567]);
         ShiftBooking::create(['position_shift_id' => $this->towerEarly->id, 'event_occurrence_id' => $this->occurrence->id, 'user_id' => $controller->id]);
 
         $page = $this->get("/events/{$this->event->getRouteKey()}")

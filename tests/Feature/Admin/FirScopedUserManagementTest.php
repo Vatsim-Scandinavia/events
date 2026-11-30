@@ -45,7 +45,7 @@ class FirScopedUserManagementTest extends TestCase
     public function test_someone_who_manages_users_in_a_fir_can_find_everyone_including_newcomers(): void
     {
         $anna = $this->anna();
-        User::factory()->create(['name' => 'Newcomer Nils', 'vatsim_cid' => 1234567]);
+        User::factory()->create(['name' => 'Newcomer Nils', 'id' => 1234567]);
         User::factory()->staff($this->sweden)->create(['name' => 'Swedish Sara']);
 
         $this->actingAs($anna)->get('/admin/users?search=Newcomer')->assertInertia(fn (Assert $page) => $page

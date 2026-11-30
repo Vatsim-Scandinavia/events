@@ -84,7 +84,7 @@ class SignInTest extends TestCase
             ->assertRedirect('/');
 
         $user = User::query()->sole();
-        $this->assertSame([1234567, 'Mary Ann Controller', 'Mary Ann', 'jane@example.com', ControllerRating::S2, 'SCA'], [$user->vatsim_cid, $user->name, $user->first_name, $user->email, $user->rating, $user->subdivision]);
+        $this->assertSame([1234567, 'Mary Ann Controller', 'Mary Ann', 'jane@example.com', ControllerRating::S2, 'SCA'], [$user->id, $user->name, $user->first_name, $user->email, $user->rating, $user->subdivision]);
         // Others see only the first name until they choose otherwise.
         $this->assertSame(NameDisplay::FirstName, $user->name_display);
         $this->assertAuthenticatedAs($user);
@@ -97,12 +97,12 @@ class SignInTest extends TestCase
 
         $this->signInThroughProvider([...self::connectMember(1234567), 'cid' => 1234567])->assertRedirect('/');
 
-        $this->assertSame(1234567, User::query()->sole()->vatsim_cid);
+        $this->assertSame(1234567, User::query()->sole()->id);
     }
 
     public function test_every_sign_in_brings_the_account_up_to_date_and_sends_them_where_they_were_going(): void
     {
-        $user = User::factory()->create(['vatsim_cid' => 1234567, 'name' => 'Old Name', 'rating' => ControllerRating::S1, 'subdivision' => 'SCA']);
+        $user = User::factory()->create(['id' => 1234567, 'name' => 'Old Name', 'rating' => ControllerRating::S1, 'subdivision' => 'SCA']);
 
         $this->get('/admin/users')->assertRedirect('/sign-in');
         $this->signInThroughProvider(self::connectMember(1234567, ControllerRating::C1, null, name: 'New Name'))->assertRedirect('/admin/users');
@@ -114,7 +114,7 @@ class SignInTest extends TestCase
 
     public function test_a_rating_the_hub_does_not_know_keeps_the_one_it_has(): void
     {
-        User::factory()->rated(ControllerRating::S3)->create(['vatsim_cid' => 1234567]);
+        User::factory()->rated(ControllerRating::S3)->create(['id' => 1234567]);
         $member = self::connectMember(1234567);
         $member['vatsim']['rating']['id'] = 99;
 
