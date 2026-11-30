@@ -163,3 +163,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - IMPORTANT: Activate `inertia-react-development` when working with Inertia React client-side patterns.
 
 </laravel-boost-guidelines>
+
+## Coding standards
+
+Follow `CODING_STANDARDS.md` at the repo root for all PHP, Laravel, JavaScript, security and version-control work. Read it before writing or reviewing code.
