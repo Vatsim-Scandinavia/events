@@ -34,7 +34,7 @@ Route::get('/events/{event}', [EventController::class, 'show'])->middleware(Redi
 
 Route::middleware('guest')->group(function () {
     Route::middleware('throttle:sign-in')->group(function () {
-        // Only the configured sign-in provider answers; the others return 404.
+        // Only a sign-in provider that is set up answers; the others return 404.
         Route::get('/auth/{provider}', RedirectToSignInProviderController::class)->name('auth.redirect');
         Route::get('/auth/{provider}/callback', HandleSignInProviderCallbackController::class)->name('auth.callback');
     });

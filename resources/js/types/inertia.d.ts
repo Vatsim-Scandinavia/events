@@ -41,7 +41,7 @@ declare module '@inertiajs/core' {
             auth: {
                 user: AuthUser | null;
                 // The sign-in page, the configured provider's own path, and the button text.
-                signIn: { page: string; url: string; label: string };
+                signIn: { page: string; label: string };
             };
             // IANA time zone event times are shown in, 'UTC' (zulu) by default.
             displayTimezone: string;

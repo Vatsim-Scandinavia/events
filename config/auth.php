@@ -15,18 +15,6 @@ return [
     |
     */
 
-    /*
-    |--------------------------------------------------------------------------
-    | Sign-in Provider
-    |--------------------------------------------------------------------------
-    |
-    | Where people sign in: "vatsim" for VATSIM Connect, or "handover" for
-    | VATSIM Scandinavia's Handover. Each is set up in config/services.php.
-    |
-    */
-
-    'sign_in_provider' => env('AUTH_PROVIDER', 'vatsim'),
-
     'defaults' => [
         'guard' => env('AUTH_GUARD', 'web'),
     ],

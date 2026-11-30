@@ -18,8 +18,36 @@ class SignInPageTest extends TestCase
 
         $this->get('/sign-in')->assertInertia(fn (Assert $page) => $page
             ->component('Auth/SignIn')
-            ->where('provider', ['label' => 'Sign in with VATSIM', 'url' => '/auth/vatsim'])
+            ->where('providers', [['label' => 'Sign in with VATSIM', 'url' => '/auth/vatsim']])
             ->where('returnTo', null));
+    }
+
+    public function test_it_offers_every_provider_that_is_set_up(): void
+    {
+        config(['services.handover.client_id' => 'client-id', 'services.handover.client_secret' => 'client-secret']);
+
+        $this->get('/sign-in')->assertInertia(fn (Assert $page) => $page
+            ->where('providers', [
+                ['label' => 'Sign in with VATSIM', 'url' => '/auth/vatsim'],
+                ['label' => 'Sign in with VATSIM Scandinavia', 'url' => '/auth/handover'],
+            ])
+            ->where('auth.signIn.label', 'Sign in'));
+    }
+
+    public function test_with_only_handover_set_up_only_handover_is_offered(): void
+    {
+        config(['services.vatsim.client_id' => null, 'services.handover.client_id' => 'client-id', 'services.handover.client_secret' => 'client-secret']);
+
+        $this->get('/sign-in')->assertInertia(fn (Assert $page) => $page
+            ->where('providers', [['label' => 'Sign in with VATSIM Scandinavia', 'url' => '/auth/handover']])
+            ->where('auth.signIn.label', 'Sign in with VATSIM Scandinavia'));
+    }
+
+    public function test_with_no_provider_set_up_none_is_offered(): void
+    {
+        config(['services.vatsim.client_id' => null]);
+
+        $this->get('/sign-in')->assertInertia(fn (Assert $page) => $page->where('providers', []));
     }
 
     public function test_the_page_carries_a_return_path_on_this_site_and_drops_any_other(): void

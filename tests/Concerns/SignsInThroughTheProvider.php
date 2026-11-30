@@ -25,14 +25,14 @@ trait SignsInThroughTheProvider
     private bool $providerFaked = false;
 
     /**
-     * Sign in as the member through the configured provider, from the given page, and return the
-     * callback's response. The session is signed out again unless $stay.
+     * Sign in as the member through the provider, set up for the test, from the given page, and
+     * return the callback's response. The session is signed out again unless $stay.
      *
      * @param  array<string, mixed>  $member  The `data` of /api/user, e.g. from connectMember().
      */
-    protected function signInThroughProvider(array $member, ?string $returnTo = null, bool $stay = true): TestResponse
+    protected function signInThroughProvider(array $member, ?string $returnTo = null, bool $stay = true, string $provider = 'vatsim'): TestResponse
     {
-        $provider = (string) config('auth.sign_in_provider');
+        $this->setUpSignInProvider($provider);
         $this->fakeTheProvider();
         $this->providerMember = $member;
 
@@ -44,6 +44,11 @@ trait SignsInThroughTheProvider
         }
 
         return $response;
+    }
+
+    protected function setUpSignInProvider(string $provider): void
+    {
+        config(["services.{$provider}.client_id" => 'client-id', "services.{$provider}.client_secret" => 'client-secret']);
     }
 
     /**

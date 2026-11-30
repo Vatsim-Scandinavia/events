@@ -26,7 +26,7 @@ class SignInFailed extends RuntimeException
      * @param  int|null  $status  The HTTP status the provider answered, when it failed.
      * @param  string|null  $error  The OAuth error code it sent, such as "invalid_grant".
      */
-    public function __construct(public readonly SignInFailure $reason, public readonly ?int $status = null, public readonly ?string $error = null)
+    public function __construct(public readonly SignInProvider $provider, public readonly SignInFailure $reason, public readonly ?int $status = null, public readonly ?string $error = null)
     {
         parent::__construct("Sign-in failed: {$reason->value}.");
     }
@@ -34,19 +34,19 @@ class SignInFailed extends RuntimeException
     /**
      * The provider timed out, failed, or wouldn't swap the code for tokens.
      */
-    public static function providerUnavailable(TransferException $exception): self
+    public static function providerUnavailable(SignInProvider $provider, TransferException $exception): self
     {
         $response = $exception instanceof RequestException ? $exception->getResponse() : null;
         $error = $response !== null ? (json_decode((string) $response->getBody(), true)['error'] ?? null) : null;
 
-        return new self(SignInFailure::ProviderUnavailable, $response?->getStatusCode(), is_string($error) ? Str::limit($error, 50, '') : null);
+        return new self($provider, SignInFailure::ProviderUnavailable, $response?->getStatusCode(), is_string($error) ? Str::limit($error, 50, '') : null);
     }
 
     public function report(): void
     {
         if ($this->reason === SignInFailure::ProviderUnavailable) {
             Log::warning('The sign-in provider could not complete a sign-in.', [
-                'provider' => SignInProvider::configured()->value,
+                'provider' => $this->provider->value,
                 'status' => $this->status,
                 'error' => $this->error,
             ]);
@@ -59,6 +59,6 @@ class SignInFailed extends RuntimeException
             Inertia::flash('signInRetry', true);
         }
 
-        return redirect()->intended('/')->withErrors(['signIn' => $this->reason->message(SignInProvider::configured())]);
+        return redirect()->intended('/')->withErrors(['signIn' => $this->reason->message($this->provider)]);
     }
 }

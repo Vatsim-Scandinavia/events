@@ -3,23 +3,30 @@
 namespace App\Enums;
 
 /**
- * Where people sign in: VATSIM Connect, or VATSIM Scandinavia's Handover, which stands in for it.
+ * Where people sign in: VATSIM Connect, or VATSIM Scandinavia's Handover. Both vouch for a VATSIM
+ * CID, so a Member lands on the same Account through either.
  *
- * Each install uses one, chosen with AUTH_PROVIDER. Both vouch for a VATSIM CID, so switching
- * keeps everyone's account. The value is also its Socialite driver, its config key in services
- * and the /auth/{provider} path.
+ * A Hub offers every one it has set up, though one is recommended. The value is also its Socialite
+ * driver, its config key in services and the /auth/{provider} path.
  */
 enum SignInProvider: string
 {
     case Vatsim = 'vatsim';
     case Handover = 'handover';
 
-    /**
-     * An unknown AUTH_PROVIDER falls back to VATSIM Connect rather than breaking every page.
-     */
-    public static function configured(): self
+    /** @return list<self> */
+    public static function setUp(): array
     {
-        return self::tryFrom((string) config('auth.sign_in_provider')) ?? self::Vatsim;
+        return array_values(array_filter(self::cases(), fn (self $provider) => $provider->isSetUp()));
+    }
+
+    public function isSetUp(): bool
+    {
+        if (blank(config("services.{$this->value}.client_id"))) {
+            return false;
+        }
+
+        return filled(config("services.{$this->value}.client_secret"));
     }
 
     public function label(): string
@@ -28,5 +35,10 @@ enum SignInProvider: string
             self::Vatsim => 'VATSIM',
             self::Handover => 'VATSIM Scandinavia',
         };
+    }
+
+    public function signInLabel(): string
+    {
+        return __('Sign in with :provider', ['provider' => $this->label()]);
     }
 }

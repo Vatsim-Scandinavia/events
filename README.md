@@ -69,10 +69,9 @@ This installs dependencies, creates a local `.env` from `.env.example` (switched
 
    The client must be allowed the `full_name`, `vatsim_details` and `email` scopes. People are matched by CID, and their name, email, rating and subdivision are refreshed each time they sign in.
 
-   VATSIM Scandinavia can sign in through [Handover](https://github.com/Vatsim-Scandinavia/handover) instead. Ask for a Handover OAuth client with the redirect URL `APP_URL/auth/handover/callback`, and add:
+   VATSIM Scandinavia can sign in through [Handover](https://github.com/Vatsim-Scandinavia/handover) too. Ask for a Handover OAuth client with the redirect URL `APP_URL/auth/handover/callback`, and add:
 
    ```env
-   AUTH_PROVIDER=handover
    HANDOVER_CLIENT_ID=your-client-id
    HANDOVER_SECRET=your-client-secret
    # Optional: defaults to /auth/handover/callback on APP_URL.
@@ -81,7 +80,7 @@ This installs dependencies, creates a local `.env` from `.env.example` (switched
    HANDOVER_BASE_URL=
    ```
 
-   Handover vouches for the same CIDs, so existing accounts carry over when you switch. Ratings and subdivisions are still refreshed from the VATSIM API each day.
+   Every provider with a client id and secret gets a button on the sign-in page, though setting up one is recommended. Handover vouches for the same CIDs, so a Member lands on the same account through either.
 
    To skip VATSIM Connect, use the development links on the sign-in page (`/sign-in`). With `APP_ENV=local` it offers one-click sign-in as each of the sandbox's test members, CIDs 10000001 to 10000010, which are the seeded people. `APP_ENV=local` is the only thing that switches them on, so a server must never run with it: anyone who can reach such a server could sign in as those members.
 
