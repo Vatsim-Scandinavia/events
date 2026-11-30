@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
@@ -38,7 +37,6 @@ class User extends Authenticatable
             'vatsim_cid' => 'integer',
             'rating' => ControllerRating::class,
             'name_display' => NameDisplay::class,
-            'details_synced_at' => 'immutable_datetime',
         ];
     }
 
@@ -67,16 +65,6 @@ class User extends Authenticatable
     public function controllerGrants(): HasMany
     {
         return $this->hasMany(ControllerGrant::class);
-    }
-
-    /**
-     * The tokens the Sign-in Provider last issued them, if any (see SignInToken).
-     *
-     * @return HasOne<SignInToken, $this>
-     */
-    public function signInToken(): HasOne
-    {
-        return $this->hasOne(SignInToken::class);
     }
 
     /**

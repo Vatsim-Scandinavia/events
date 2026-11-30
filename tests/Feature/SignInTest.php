@@ -4,12 +4,9 @@ namespace Tests\Feature;
 
 use App\Enums\ControllerRating;
 use App\Enums\NameDisplay;
-use App\Enums\SignInProvider;
-use App\Models\SignInToken;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -141,31 +138,6 @@ class SignInTest extends TestCase
     public function test_a_return_address_off_this_site_or_with_control_characters_is_ignored(string $returnTo): void
     {
         $this->signInThroughProvider(self::connectMember(1234567), returnTo: $returnTo)->assertRedirect('/');
-    }
-
-    public function test_the_tokens_are_kept_encrypted_and_never_in_the_session(): void
-    {
-        $this->signInThroughProvider(self::connectMember(1234567));
-
-        $token = SignInToken::query()->sole();
-        $this->assertSame(['access-token', 'refresh-token', SignInProvider::Vatsim], [$token->access_token, $token->refresh_token, $token->provider]);
-        $stored = DB::table('sign_in_tokens')->sole();
-        $this->assertNotSame('access-token', $stored->access_token);
-        $this->assertNotSame('refresh-token', $stored->refresh_token);
-        $this->assertStringNotContainsString('access-token', serialize(session()->all()));
-        $this->assertNull(session('state'));
-        $this->assertNull(session('code_verifier'));
-    }
-
-    public function test_signing_in_again_replaces_the_tokens_and_signing_out_leaves_them(): void
-    {
-        $this->signInThroughProvider(self::connectMember(1234567), stay: false);
-        $this->providerTokensAnswer(['expires_in' => 60, 'access_token' => 'newer-access', 'refresh_token' => 'newer-refresh']);
-        $this->signInThroughProvider(self::connectMember(1234567));
-
-        $this->post('/logout')->assertRedirect('/');
-
-        $this->assertSame('newer-refresh', SignInToken::query()->sole()->refresh_token);
     }
 
     #[DataProvider('providers')]
