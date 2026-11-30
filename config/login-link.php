@@ -50,5 +50,5 @@ return [
      * This middleware will be applied on the route
      * that logs in a user via a link.
      */
-    'middleware' => ['web'],
+    'middleware' => ['web', 'throttle:sign-in'],
 ];
