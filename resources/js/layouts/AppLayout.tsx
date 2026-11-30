@@ -27,7 +27,7 @@ const navigation: NavigationItem[] = [{ label: 'Events', href: '/events' }];
 const menuItemClass = 'rounded-lg px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground';
 
 // Errors that aren't tied to a form field, raised by sign-in and the staffing and role rules on the server.
-const generalErrorKeys = ['signIn', 'booking', 'interest', 'roster', 'staffing', 'role', 'fir', 'cancel'];
+const generalErrorKeys = ['booking', 'interest', 'roster', 'staffing', 'role', 'fir', 'cancel'];
 
 export default function AppLayout({ children }: AppLayoutProps) {
     const { vacc, auth } = usePage().props;
@@ -173,10 +173,8 @@ function UserMenu({ user }: { user: AuthUser }) {
 
 // The outcome of the last action: a success message or a rule the server refused it on.
 function Notices() {
-    const { flash, props, url } = usePage();
+    const { flash, props } = usePage();
     const error = generalErrorKeys.map((key) => props.errors[key]).find(Boolean);
-    // A failed sign-in offers to go round again, landing back on this page.
-    const retry = error !== undefined && error === props.errors.signIn && flash.signInRetry ? signInUrl(props.auth.signIn.page, url) : null;
     const message = error ?? flash.success;
     const [dismissed, setDismissed] = useState<string | null>(null);
 
@@ -196,17 +194,7 @@ function Notices() {
                 )}
             >
                 {error ? <CircleAlert className="mt-0.5 size-4 shrink-0" /> : <CircleCheck className="mt-0.5 size-4 shrink-0" />}
-                <p className="flex-1">
-                    {message}
-                    {retry && (
-                        <>
-                            {' '}
-                            <a href={retry} className="font-medium underline underline-offset-4">
-                                Try again
-                            </a>
-                        </>
-                    )}
-                </p>
+                <p className="flex-1">{message}</p>
                 <button type="button" onClick={() => setDismissed(message)} aria-label="Dismiss" className="opacity-70 hover:opacity-100">
                     <X className="size-4" />
                 </button>
