@@ -27,16 +27,16 @@ class HandleSignInProviderCallbackController extends Controller
      */
     public function __invoke(Request $request, SignInProvider $provider, Controllers $controllers): RedirectResponse
     {
-        abort_unless($provider === SignInProvider::configured(), 404);
+        abort_unless($provider->isSetUp(), 404);
 
         $member = $this->member($request, $provider);
 
         if ($member->getId() === null || ! $member->isComplete) {
-            throw new SignInFailed(SignInFailure::DetailsNotShared);
+            throw new SignInFailed($provider, SignInFailure::DetailsNotShared);
         }
 
         if ($member->rating?->isSuspended()) {
-            throw new SignInFailed(SignInFailure::Suspended);
+            throw new SignInFailed($provider, SignInFailure::Suspended);
         }
 
         $user = User::query()->firstOrNew(['id' => $member->getId()])->applySignInDetails($member);
@@ -60,7 +60,7 @@ class HandleSignInProviderCallbackController extends Controller
         if ($request->has('error')) {
             $request->session()->forget(['state', 'code_verifier']);
 
-            throw new SignInFailed(SignInFailure::Cancelled);
+            throw new SignInFailed($provider, SignInFailure::Cancelled);
         }
 
         try {
@@ -68,9 +68,9 @@ class HandleSignInProviderCallbackController extends Controller
         } catch (InvalidStateException) {
             $request->session()->forget('code_verifier');
 
-            throw new SignInFailed(SignInFailure::Expired);
+            throw new SignInFailed($provider, SignInFailure::Expired);
         } catch (TransferException $exception) {
-            throw SignInFailed::providerUnavailable($exception);
+            throw SignInFailed::providerUnavailable($provider, $exception);
         }
     }
 }

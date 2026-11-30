@@ -176,7 +176,7 @@ function Notices() {
     const { flash, props, url } = usePage();
     const error = generalErrorKeys.map((key) => props.errors[key]).find(Boolean);
     // A failed sign-in offers to go round again, landing back on this page.
-    const retry = error !== undefined && error === props.errors.signIn && flash.signInRetry ? signInUrl(props.auth.signIn.url, url) : null;
+    const retry = error !== undefined && error === props.errors.signIn && flash.signInRetry ? signInUrl(props.auth.signIn.page, url) : null;
     const message = error ?? flash.success;
     const [dismissed, setDismissed] = useState<string | null>(null);
 

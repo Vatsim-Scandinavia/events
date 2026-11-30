@@ -19,7 +19,7 @@ class RedirectToSignInProviderController extends Controller
 {
     public function __invoke(Request $request, SignInProvider $provider): Response
     {
-        abort_unless($provider === SignInProvider::configured(), 404);
+        abort_unless($provider->isSetUp(), 404);
 
         ReturnPath::remember($request->query('return'));
 

@@ -6,16 +6,16 @@ import { signInUrl } from '@/lib/utils';
 
 // Mirrors the props of App\Http\Controllers\Auth\SessionsController@create.
 type SignInProps = {
-    provider: { label: string; url: string };
+    // Every Sign-in Provider the Hub has set up.
+    providers: { label: string; url: string }[];
     // Where to land afterwards, a path on this site.
     returnTo: string | null;
     // The sandbox's test members to sign in as, only with APP_ENV=local.
     devCids: number[] | null;
 };
 
-export default function SignIn({ provider, returnTo, devCids }: SignInProps) {
+export default function SignIn({ providers, returnTo, devCids }: SignInProps) {
     const { vacc } = usePage().props;
-    const providerUrl = returnTo ? signInUrl(provider.url, returnTo) : provider.url;
 
     return (
         <>
@@ -40,11 +40,16 @@ export default function SignIn({ provider, returnTo, devCids }: SignInProps) {
                             <CardTitle className="text-xl">Welcome</CardTitle>
                             <CardDescription>Sign in with your VATSIM account to book shifts and follow events.</CardDescription>
                         </CardHeader>
-                        <CardContent>
-                            <Button className="w-full" asChild>
-                                {/* A full page visit: the sign-in provider is on another origin. */}
-                                <a href={providerUrl}>{provider.label}</a>
-                            </Button>
+                        <CardContent className="flex flex-col gap-2">
+                            {providers.map((provider) => (
+                                <Button key={provider.url} className="w-full" asChild>
+                                    {/* A full page visit: the sign-in provider is on another origin. */}
+                                    <a href={returnTo ? signInUrl(provider.url, returnTo) : provider.url}>{provider.label}</a>
+                                </Button>
+                            ))}
+                            {providers.length === 0 && (
+                                <p className="text-center text-sm text-muted-foreground">Sign-in isn’t set up on this Hub yet.</p>
+                            )}
                         </CardContent>
                     </Card>
 

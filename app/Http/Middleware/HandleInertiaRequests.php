@@ -46,9 +46,10 @@ class HandleInertiaRequests extends Middleware
                 'signIn' => [
                     // The sign-in page, which sign-in links go to.
                     'page' => route('login', absolute: false),
-                    // The provider itself, for going round again after a failed sign-in.
-                    'url' => route('auth.redirect', SignInProvider::configured(), absolute: false),
-                    'label' => 'Sign in with '.SignInProvider::configured()->label(),
+                    // Names the provider when there's only one to choose.
+                    'label' => count($providers = SignInProvider::setUp()) === 1
+                        ? $providers[0]->signInLabel()
+                        : __('Sign in'),
                 ],
             ],
             // The IANA time zone event times are shown in; UTC (zulu) unless the user picked another.

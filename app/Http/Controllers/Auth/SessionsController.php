@@ -31,13 +31,11 @@ class SessionsController extends Controller
      */
     public function create(Request $request): Response
     {
-        $provider = SignInProvider::configured();
-
         return Inertia::render('Auth/SignIn', [
-            'provider' => [
-                'label' => "Sign in with {$provider->label()}",
+            'providers' => array_map(fn (SignInProvider $provider) => [
+                'label' => $provider->signInLabel(),
                 'url' => route('auth.redirect', $provider, absolute: false),
-            ],
+            ], SignInProvider::setUp()),
             'returnTo' => ReturnPath::from($request->query('return')),
             'devCids' => app()->environment('local') ? self::DevCids : null,
         ]);
