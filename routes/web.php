@@ -94,9 +94,10 @@ Route::middleware(['auth', 'throttle:signed-in'])->group(function () {
             Route::delete('/users/{user}/controller-grants/{controllerGrant}', [ControllerGrantController::class, 'destroy'])->scopeBindings()->name('users.controller-grants.destroy');
         });
 
-        Route::middleware('can:administer')->group(function () {
-            Route::resource('roles', RoleController::class)->except('show');
+        // Checked by RolePolicy in the controller.
+        Route::resource('roles', RoleController::class)->except('show');
 
+        Route::middleware('can:administer')->group(function () {
             Route::get('/settings', [SiteSettingsController::class, 'edit'])->name('settings.edit');
             // POST, as the form is sent as multipart when it carries a logo.
             Route::post('/settings', [SiteSettingsController::class, 'update'])->name('settings.update');

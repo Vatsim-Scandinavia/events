@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Auth\RoleAssignments;
 use App\Auth\Roles;
 use App\Enums\Permission;
+use App\Models\Fir;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,6 +30,47 @@ class RoleManagementTest extends TestCase
             ->where('roles.1.users', 1)
             ->where('roles.1.builtIn', true)
         );
+    }
+
+    public function test_no_one_but_administrators_may_use_any_role_route(): void
+    {
+        $ekdk = Fir::factory()->create(['icao' => 'EKDK']);
+        $managers = Role::create(['name' => 'User Manager', 'permissions' => [Permission::ManageUsers->value]]);
+        $manager = User::factory()->create();
+        $ekdkManager = User::factory()->create();
+        app(RoleAssignments::class)->give($manager, $managers);
+        app(RoleAssignments::class)->give($ekdkManager, $managers, $ekdk);
+        $role = Role::create(['name' => 'Roster Team', 'permissions' => []]);
+        $form = ['name' => 'Renamed', 'permissions' => []];
+        $everyoneElse = [
+            User::factory()->staff()->create(),
+            User::factory()->staff($ekdk)->create(),
+            User::factory()->vaccStaff()->create(),
+            User::factory()->vaccStaff($ekdk)->create(),
+            $manager,
+            $ekdkManager,
+        ];
+
+        foreach ($everyoneElse as $user) {
+            $this->actingAs($user);
+            $this->get('/admin/roles')->assertForbidden();
+            $this->get('/admin/roles/create')->assertForbidden();
+            $this->post('/admin/roles', $form)->assertForbidden();
+            $this->get("/admin/roles/{$role->id}/edit")->assertForbidden();
+            $this->put("/admin/roles/{$role->id}", $form)->assertForbidden();
+            $this->delete("/admin/roles/{$role->id}")->assertForbidden();
+        }
+
+        $this->assertDatabaseHas('roles', ['id' => $role->id, 'name' => 'Roster Team']);
+    }
+
+    public function test_the_roles_link_follows_the_view_any_role_ability(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())->get('/events')
+            ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.viewAnyRole', true));
+
+        $this->actingAs(User::factory()->staff()->create())->get('/events')
+            ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.viewAnyRole', false));
     }
 
     public function test_an_admin_can_create_edit_and_delete_a_role(): void
