@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Plane } from 'lucide-react';
+import { CircleAlert, Plane } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { signInUrl } from '@/lib/utils';
@@ -15,7 +15,7 @@ type SignInProps = {
 };
 
 export default function SignIn({ providers, returnTo, devCids }: SignInProps) {
-    const { vacc } = usePage().props;
+    const { vacc, errors } = usePage().props;
 
     return (
         <>
@@ -41,6 +41,15 @@ export default function SignIn({ providers, returnTo, devCids }: SignInProps) {
                             <CardDescription>Sign in with your VATSIM account to book shifts and follow events.</CardDescription>
                         </CardHeader>
                         <CardContent className="flex flex-col gap-2">
+                            {errors.signIn && (
+                                <p
+                                    role="alert"
+                                    className="flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive ring-1 ring-destructive/30"
+                                >
+                                    <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                                    {errors.signIn}
+                                </p>
+                            )}
                             {providers.map((provider) => (
                                 <Button key={provider.url} className="w-full" asChild>
                                     {/* A full page visit: the sign-in provider is on another origin. */}
