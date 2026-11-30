@@ -38,9 +38,11 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             vacc: Vacc;
+            // APP_ENV, e.g. 'local' or 'production'.
+            environment: string;
             auth: {
                 user: AuthUser | null;
-                // The sign-in page, the configured provider's own path, and the button text.
+                // The sign-in page and the button text.
                 signIn: { page: string; label: string };
             };
             // IANA time zone event times are shown in, 'UTC' (zulu) by default.

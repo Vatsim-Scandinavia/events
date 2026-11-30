@@ -40,8 +40,6 @@ Route::middleware('guest')->group(function () {
     });
 
     Route::get('/sign-in', [SessionsController::class, 'create'])->name('login');
-    // One-click sign-in as a sandbox test member; 404 except on a developer's own machine.
-    Route::post('/sign-in/dev/{cid}', [SessionsController::class, 'store'])->whereNumber('cid')->middleware('throttle:sign-in')->name('sign-in.dev');
 });
 
 Route::middleware(['auth', 'throttle:signed-in'])->group(function () {
