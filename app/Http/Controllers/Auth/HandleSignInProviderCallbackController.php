@@ -28,9 +28,12 @@ class HandleSignInProviderCallbackController extends Controller
     {
         abort_unless($provider->isSetUp(), 404);
 
-        // They cancelled at the provider, or it sent back another error. The state is used once.
+        // They cancelled at the provider, or it sent back another error. The state is used once, but
+        // only this attempt's: another tab's sign-in may have started since.
         if ($request->has('error')) {
-            $request->session()->forget(['state', 'code_verifier']);
+            if ($request->filled('state') && $request->input('state') === $request->session()->get('state')) {
+                $request->session()->forget(['state', 'code_verifier']);
+            }
 
             return $this->failed('auth.failed');
         }
@@ -82,7 +85,8 @@ class HandleSignInProviderCallbackController extends Controller
         $response = $exception instanceof RequestException ? $exception->getResponse() : null;
         $error = json_decode((string) $response?->getBody(), true)['error'] ?? null;
         $status = $response?->getStatusCode() ?? 'no response';
-        $error = is_string($error) ? str($error)->limit(50, '') : 'none';
+        // Only an OAuth error code shape is logged, so provider text can't carry secrets or forge log lines.
+        $error = is_string($error) && preg_match('/^[a-z_]{1,50}$/', $error) ? $error : 'unrecognised';
 
         report(new RuntimeException("{$provider->label()} could not complete a sign-in (status: {$status}, error: {$error})."));
     }

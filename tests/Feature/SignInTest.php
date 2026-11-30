@@ -156,12 +156,13 @@ class SignInTest extends TestCase
         Exceptions::fake();
         Http::fake();
         $this->get('/auth/vatsim');
+        $state = session('state');
 
         $this->get('/auth/vatsim/callback?code=code&state=forged')
             ->assertRedirect('/sign-in')
             ->assertSessionHasErrors(['signIn' => 'Sign-in didn’t complete. Please try again.']);
         // The state is used once: the right one doesn't work after a wrong one either.
-        $this->get('/auth/vatsim/callback?code=code&state=forged')->assertSessionHasErrors('signIn');
+        $this->get("/auth/vatsim/callback?code=code&state={$state}")->assertSessionHasErrors('signIn');
 
         $this->assertGuest();
         Http::assertNothingSent();
@@ -181,6 +182,30 @@ class SignInTest extends TestCase
         $this->assertSame(0, User::query()->count());
         Exceptions::assertReported(fn (RuntimeException $exception) => $exception->getMessage() === 'VATSIM could not complete a sign-in (status: 503, error: server_error).'
             && $exception->getPrevious() === null);
+    }
+
+    public function test_a_provider_error_that_is_not_an_oauth_code_is_not_logged(): void
+    {
+        Exceptions::fake();
+        $this->providerTokensAnswer(['error' => "server_error\nforged log line"], 503);
+
+        $this->signInThroughProvider(self::connectMember(1234567))->assertRedirect('/sign-in');
+
+        Exceptions::assertReported(fn (RuntimeException $exception) => $exception->getMessage() === 'VATSIM could not complete a sign-in (status: 503, error: unrecognised).');
+    }
+
+    public function test_a_cancelled_tab_does_not_break_a_sign_in_started_in_another(): void
+    {
+        $this->get('/auth/vatsim');
+        $cancelledState = session('state');
+        $this->get('/auth/vatsim');
+
+        $this->get("/auth/vatsim/callback?error=access_denied&state={$cancelledState}")->assertRedirect('/sign-in');
+
+        $this->fakeTheProvider();
+        $this->providerMember = self::connectMember(1234567);
+        $this->get('/auth/vatsim/callback?code=the-code&state='.session('state'))->assertRedirect('/');
+        $this->assertAuthenticated();
     }
 
     public function test_after_a_failure_a_successful_retry_still_lands_where_they_started(): void
