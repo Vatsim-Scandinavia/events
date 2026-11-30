@@ -10,12 +10,13 @@ type SignInProps = {
     providers: { label: string; url: string }[];
     // Where to land afterwards, a path on this site.
     returnTo: string | null;
-    // The sandbox's test members to sign in as, only with APP_ENV=local.
-    devCids: number[] | null;
 };
 
-export default function SignIn({ providers, returnTo, devCids }: SignInProps) {
-    const { vacc, errors } = usePage().props;
+// The VATSIM Connect sandbox's test members, whom the seeder creates.
+const sandboxCids = Array.from({ length: 10 }, (_, index) => 10000001 + index);
+
+export default function SignIn({ providers, returnTo }: SignInProps) {
+    const { vacc, errors, environment } = usePage().props;
 
     return (
         <>
@@ -62,14 +63,16 @@ export default function SignIn({ providers, returnTo, devCids }: SignInProps) {
                         </CardContent>
                     </Card>
 
-                    {devCids && <DevSignIn cids={devCids} returnTo={returnTo} />}
+                    {environment === 'local' && <DevSignIn returnTo={returnTo} />}
                 </div>
             </div>
         </>
     );
 }
 
-function DevSignIn({ cids, returnTo }: { cids: number[]; returnTo: string | null }) {
+// Signs in through spatie/laravel-login-link, which refuses outside APP_ENV=local. Its own React
+// component needs Ziggy and a vendor/ import, so this posts to its route as its README describes.
+function DevSignIn({ returnTo }: { returnTo: string | null }) {
     return (
         <Card>
             <CardHeader>
@@ -77,8 +80,13 @@ function DevSignIn({ cids, returnTo }: { cids: number[]; returnTo: string | null
                 <CardDescription>Sign in as one of the VATSIM Connect sandbox’s test members. Only offered with APP_ENV=local.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-wrap gap-2">
-                {cids.map((cid) => (
-                    <Button key={cid} size="sm" variant="outline" onClick={() => router.post(`/sign-in/dev/${cid}`, { return: returnTo })}>
+                {sandboxCids.map((cid) => (
+                    <Button
+                        key={cid}
+                        size="sm"
+                        variant="outline"
+                        onClick={() => router.post('/laravel-login-link-login', { key: cid, redirect_url: returnTo })}
+                    >
                         {cid}
                     </Button>
                 ))}

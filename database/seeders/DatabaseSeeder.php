@@ -29,5 +29,7 @@ class DatabaseSeeder extends Seeder
         User::factory()->controller(ControllerRating::S3)->create(['name' => 'Approach Controller', 'email' => 'app@example.com', 'id' => 10000006]);
         User::factory()->controller(ControllerRating::C1)->create(['name' => 'Centre Controller', 'email' => 'ctr@example.com', 'id' => 10000007]);
         User::factory()->create(['name' => 'Test User', 'email' => 'test@example.com', 'id' => 10000008]);
+        User::factory()->rated(ControllerRating::S1)->create(['name' => 'Student Controller', 'email' => 'student@example.com', 'id' => 10000009]);
+        User::factory()->create(['name' => 'Second Test User', 'email' => 'test2@example.com', 'id' => 10000010]);
     }
 }

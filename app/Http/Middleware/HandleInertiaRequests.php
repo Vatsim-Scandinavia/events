@@ -31,6 +31,8 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'vacc' => fn () => app(VaccIdentity::class)->effective(),
+            // The sign-in page offers dev sign-in links only when this is `local`.
+            'environment' => app()->environment(),
             'auth' => [
                 'user' => fn () => $request->user() ? [
                     'id' => $request->user()->id,

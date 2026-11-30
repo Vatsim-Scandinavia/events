@@ -82,7 +82,7 @@ This installs dependencies, creates a local `.env` from `.env.example` (switched
 
    Every provider with a client id and secret gets a button on the sign-in page, though setting up one is recommended. Handover vouches for the same CIDs, so a Member lands on the same account through either.
 
-   To skip VATSIM Connect, use the development links on the sign-in page (`/sign-in`). With `APP_ENV=local` it offers one-click sign-in as each of the sandbox's test members, CIDs 10000001 to 10000010, which are the seeded people. `APP_ENV=local` is the only thing that switches them on, so a server must never run with it: anyone who can reach such a server could sign in as those members.
+   To skip VATSIM Connect, use the development links on the sign-in page (`/sign-in`). With `APP_ENV=local` it offers one-click sign-in, through [spatie/laravel-login-link](https://github.com/spatie/laravel-login-link), as each of the sandbox's test members, CIDs 10000001 to 10000010, which are the seeded people. It only works with `APP_ENV=local` on `localhost`, `127.0.0.1` or a `.test` host, and the package is a dev dependency, so it isn't installed in the Docker image.
 
 3. Add example events and users (an Administrator, Event Staff, controllers of several ratings and an observer):
 

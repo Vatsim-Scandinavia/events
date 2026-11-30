@@ -15,6 +15,8 @@ class DatabaseSeederTest extends TestCase
     {
         $this->seed();
 
+        // The VATSIM Connect sandbox's test members, for dev sign-in.
+        $this->assertSame(range(10000001, 10000010), User::query()->orderBy('id')->pluck('id')->all());
         $this->assertTrue(User::query()->where('name', 'Hub Admin')->firstOrFail()->can('administer'));
         $this->assertSame(6, Event::query()->published()->count());
         $this->assertSame(['Winter Wonderland Fly-in'], Event::query()->whereNull('published_at')->pluck('name')->all());

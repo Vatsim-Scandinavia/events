@@ -61,43 +61,42 @@ class SignInPageTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/sign-in')->assertRedirect('/');
     }
 
-    public function test_locally_it_offers_the_sandbox_members_to_sign_in_as(): void
+    public function test_locally_a_sandbox_account_signs_in_with_one_click_and_returns_where_they_were(): void
     {
+        $user = User::factory()->create(['id' => 10000004]);
         $this->app->detectEnvironment(fn () => 'local');
 
-        $this->get('/sign-in')->assertInertia(fn (Assert $page) => $page->where('devCids', range(10000001, 10000010)));
-    }
-
-    public function test_signing_in_as_one_creates_the_account_if_needed_and_returns_where_they_were(): void
-    {
-        $this->app->detectEnvironment(fn () => 'local');
+        $this->get('/sign-in')->assertInertia(fn (Assert $page) => $page->where('environment', 'local'));
         // CSRF checks only skip themselves in the testing environment, so send a valid token.
-        $this->withSession(['_token' => 'token'])->post('/sign-in/dev/10000004', ['_token' => 'token', 'return' => '/events/15'])->assertRedirect('/events/15');
+        $this->withSession(['_token' => 'token'])
+            ->post('/laravel-login-link-login', ['_token' => 'token', 'key' => 10000004, 'redirect_url' => '/events/15'])
+            ->assertRedirect('/events/15');
 
-        $user = User::query()->sole();
-        $this->assertSame([10000004, 'VATSIM 10000004'], [$user->id, $user->name]);
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_only_the_sandbox_members_can_be_signed_in_as(): void
+    public function test_dev_sign_in_never_creates_an_account(): void
     {
         $this->app->detectEnvironment(fn () => 'local');
-        $this->withSession(['_token' => 'token'])->post('/sign-in/dev/1234567', ['_token' => 'token'])->assertNotFound();
-        $this->withSession(['_token' => 'token'])->post('/sign-in/dev/10000011', ['_token' => 'token'])->assertNotFound();
+
+        $this->withSession(['_token' => 'token'])->post('/laravel-login-link-login', ['_token' => 'token', 'key' => 10000004])->assertServerError();
+
         $this->assertGuest();
+        $this->assertSame(0, User::query()->count());
     }
 
     #[TestWith(['production'])]
     #[TestWith(['staging'])]
     #[TestWith(['testing'])]
     #[TestWith(['anything-else'])]
-    public function test_dev_sign_in_is_never_offered_outside_local_development(string $environment): void
+    public function test_dev_sign_in_is_refused_outside_local_development(string $environment): void
     {
+        User::factory()->create(['id' => 10000001]);
         $this->app->detectEnvironment(fn () => $environment);
 
-        $this->get('/sign-in')->assertInertia(fn (Assert $page) => $page->where('devCids', null));
+        $this->get('/sign-in')->assertInertia(fn (Assert $page) => $page->where('environment', $environment));
         // CSRF checks only skip themselves in the testing environment, so send a valid token.
-        $this->withSession(['_token' => 'token'])->post('/sign-in/dev/10000001', ['_token' => 'token'])->assertNotFound();
+        $this->withSession(['_token' => 'token'])->post('/laravel-login-link-login', ['_token' => 'token', 'key' => 10000001])->assertServerError();
         $this->assertGuest();
     }
 }
