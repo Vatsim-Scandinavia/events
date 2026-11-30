@@ -29,8 +29,8 @@
         <env name="HANDOVER_BASE_URL" value=""/>
         <env name="VATSIM_CONNECT_CLIENT_ID" value="client-id"/>
         <env name="VATSIM_CONNECT_SECRET" value="client-secret"/>
-        <env name="HANDOVER_CLIENT_ID" value=""/>
-        <env name="HANDOVER_SECRET" value=""/>
+        <server name="HANDOVER_CLIENT_ID" value=""/>
+        <server name="HANDOVER_SECRET" value=""/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="INERTIA_SSR_ENABLED" value="false"/>
