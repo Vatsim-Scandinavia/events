@@ -358,7 +358,7 @@ final class StaffingPresenter
         return [
             'id' => $user->id,
             'name' => $user->displayName(),
-            'cid' => $user->vatsim_cid,
+            'cid' => $user->id,
             // Whether the CID goes beside the name; not when the name shown is the CID.
             'showCid' => $user->showsCidBesideName(),
             'rating' => $user->rating?->label(),

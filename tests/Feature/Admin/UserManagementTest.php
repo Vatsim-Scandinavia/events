@@ -54,9 +54,9 @@ class UserManagementTest extends TestCase
 
     public function test_users_can_be_searched_and_filtered_by_role(): void
     {
-        $admin = User::factory()->admin()->create(['name' => 'Ada Admin', 'vatsim_cid' => 1000001]);
-        User::factory()->staff()->create(['name' => 'Sam Staff', 'vatsim_cid' => 1234567]);
-        User::factory()->create(['name' => 'Olly Observer', 'vatsim_cid' => 1000002]);
+        $admin = User::factory()->admin()->create(['name' => 'Ada Admin', 'id' => 1000001]);
+        User::factory()->staff()->create(['name' => 'Sam Staff', 'id' => 1234567]);
+        User::factory()->create(['name' => 'Olly Observer', 'id' => 1000002]);
 
         $this->actingAs($admin)->get('/admin/users?search=1234')->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Users/Index')
@@ -102,7 +102,7 @@ class UserManagementTest extends TestCase
 
     public function test_the_first_administrator_can_be_made_from_the_command_line(): void
     {
-        $user = User::factory()->create(['vatsim_cid' => 1400000]);
+        $user = User::factory()->create(['id' => 1400000]);
 
         $this->artisan('users:make-admin', ['cid' => 1400000])->assertSuccessful();
         $this->assertTrue($this->holdsAcrossTheHub($user, Roles::ADMINISTRATOR));

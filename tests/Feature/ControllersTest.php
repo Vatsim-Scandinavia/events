@@ -165,8 +165,8 @@ class ControllersTest extends TestCase
         $this->signIn(1000001, ControllerRating::S2, 'SCA');
         $this->signIn(1000002, ControllerRating::OBS, 'GER');
 
-        $this->assertFalse(User::query()->where('vatsim_cid', 1000001)->sole()->controllerGrants()->exists());
-        $this->assertSame(ControllerGrantOrigin::Source, User::query()->where('vatsim_cid', 1000002)->sole()->controllerGrants()->sole()->origin);
+        $this->assertFalse(User::query()->findOrFail(1000001)->controllerGrants()->exists());
+        $this->assertSame(ControllerGrantOrigin::Source, User::query()->findOrFail(1000002)->controllerGrants()->sole()->origin);
     }
 
     public function test_a_source_owns_every_source_grant_but_never_touches_hand_grants(): void

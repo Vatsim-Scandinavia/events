@@ -82,7 +82,7 @@ final class RosterMessageContent
     {
         $span = (new DisplayTime)->range($startsAt, $endsAt);
 
-        return $controller ? "`{$span}` ".Discord::plain($controller->displayName()).($controller->showsCidBesideName() ? " ({$controller->vatsim_cid})" : '') : "`{$span}` *open*";
+        return $controller ? "`{$span}` ".Discord::plain($controller->displayName()).($controller->showsCidBesideName() ? " ({$controller->id})" : '') : "`{$span}` *open*";
     }
 
     /**

@@ -35,7 +35,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => fn () => $request->user() ? [
                     'id' => $request->user()->id,
                     'name' => $request->user()->name,
-                    'cid' => $request->user()->vatsim_cid,
+                    'cid' => $request->user()->id,
                     'rating' => $request->user()->rating?->label(),
                     'subdivision' => $request->user()->subdivision,
                     'isAdministrator' => $request->user()->can('administer'),

@@ -18,7 +18,7 @@ class MakeAdmin extends Command
 {
     public function handle(RoleAssignments $roleAssignments): int
     {
-        $user = User::query()->where('vatsim_cid', $this->argument('cid'))->first();
+        $user = User::query()->find($this->argument('cid'));
 
         if (! $user) {
             $this->error('Nobody with that CID has signed in yet.');

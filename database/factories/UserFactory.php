@@ -23,7 +23,7 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'vatsim_cid' => fake()->unique()->numberBetween(800000, 1999999),
+            'id' => fake()->unique()->numberBetween(800000, 1999999),
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'rating' => ControllerRating::OBS,

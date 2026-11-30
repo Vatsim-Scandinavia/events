@@ -35,7 +35,7 @@ class RosterApiTest extends TestCase
         ]);
         $this->occurrence = $this->event->occurrences->first();
         $this->tower = $this->event->positions()->create(['callsign' => 'EKCH_TWR', 'frequency' => '118.105']);
-        $this->controller = User::factory()->controller()->create(['vatsim_cid' => 1234567, 'name' => 'Anna Andersen']);
+        $this->controller = User::factory()->controller()->create(['id' => 1234567, 'name' => 'Anna Andersen']);
     }
 
     private function roster(EventPosition $position, User $controller, string $startsAt, string $endsAt): void
@@ -57,7 +57,7 @@ class RosterApiTest extends TestCase
     {
         $approach = $this->event->positions()->create(['callsign' => 'EKCH_APP', 'frequency' => '119.805']);
         $this->roster($this->tower, $this->controller, '2026-07-18 20:00', '2026-07-18 22:00');
-        $this->roster($approach, User::factory()->controller()->create(['vatsim_cid' => 7654321, 'name' => 'Bo Berg']), '2026-07-18 18:00', '2026-07-18 20:00');
+        $this->roster($approach, User::factory()->controller()->create(['id' => 7654321, 'name' => 'Bo Berg']), '2026-07-18 18:00', '2026-07-18 20:00');
         $this->occurrence->publishRoster();
 
         $this->getJson("/api/v1/occurrences/{$this->occurrence->id}/roster")

@@ -30,7 +30,7 @@ class ProfileController extends Controller
         return Inertia::render('Profile/Edit', [
             'details' => [
                 'name' => $user->name,
-                'cid' => $user->vatsim_cid,
+                'cid' => $user->id,
                 'rating' => $user->rating?->label(),
                 'subdivision' => $user->subdivision,
             ],

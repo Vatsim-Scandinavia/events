@@ -47,7 +47,7 @@ class SignInPageTest extends TestCase
         $this->withSession(['_token' => 'token'])->post('/sign-in/dev/10000004', ['_token' => 'token', 'return' => '/events/15'])->assertRedirect('/events/15');
 
         $user = User::query()->sole();
-        $this->assertSame([10000004, 'VATSIM 10000004'], [$user->vatsim_cid, $user->name]);
+        $this->assertSame([10000004, 'VATSIM 10000004'], [$user->id, $user->name]);
         $this->assertAuthenticatedAs($user);
     }
 

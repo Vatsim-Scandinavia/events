@@ -154,7 +154,7 @@ class BookingPush extends Feature implements StaffingNotes, Syncable
             ->map(fn (RosterItem $item) => [
                 'source' => $item->isShift() ? 'shift_booking' : 'roster_entry',
                 'source_id' => $item->isShift() ? $item->booking->id : $item->source->id,
-                'cid' => $item->controller()->vatsim_cid,
+                'cid' => $item->controller()->id,
                 'callsign' => $item->position->callsign,
                 'starts_at' => $item->startsAt,
                 'ends_at' => $item->endsAt,
