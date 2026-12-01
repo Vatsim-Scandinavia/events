@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\Permission;
 use App\Enums\SignInProvider;
+use App\Models\EventType;
 use App\Models\Fir;
 use App\Models\Role;
 use App\Services\VaccIdentity;

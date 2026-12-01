@@ -67,10 +67,12 @@ class EventTypeManagementTest extends TestCase
 
     public function test_the_event_types_link_follows_the_view_any_event_type_ability(): void
     {
-        $this->actingAs(User::factory()->admin()->create())->get('/events')
+        $this->actingAs(User::factory()->admin()->create())
+            ->get('/events')
             ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.viewAnyEventType', true));
 
-        $this->actingAs(User::factory()->staff()->create())->get('/events')
+        $this->actingAs(User::factory()->staff()->create())
+            ->get('/events')
             ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.viewAnyEventType', false));
     }
 
