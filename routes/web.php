@@ -96,13 +96,14 @@ Route::middleware(['auth', 'throttle:signed-in'])->group(function () {
 
         // Checked by RolePolicy in the controller.
         Route::resource('roles', RoleController::class)->except('show');
+        // Checked by FirPolicy in the controller.
+        Route::resource('firs', FirController::class)->except('show');
 
         Route::middleware('can:administer')->group(function () {
             Route::get('/settings', [SiteSettingsController::class, 'edit'])->name('settings.edit');
             // POST, as the form is sent as multipart when it carries a logo.
             Route::post('/settings', [SiteSettingsController::class, 'update'])->name('settings.update');
 
-            Route::resource('firs', FirController::class)->except('show');
             Route::resource('event-types', EventTypeController::class)->except('show');
 
             Route::get('/integrations', [IntegrationController::class, 'index'])->name('integrations.index');

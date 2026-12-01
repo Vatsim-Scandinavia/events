@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Auth\RoleAssignments;
+use App\Enums\Permission;
 use App\Models\Event;
 use App\Models\Fir;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -30,6 +33,47 @@ class FirManagementTest extends TestCase
             ->where('firs.0.name', 'Copenhagen')
             ->where('firs.0.events', 2)
         );
+    }
+
+    public function test_no_one_but_administrators_may_use_any_fir_route(): void
+    {
+        $ekdk = Fir::factory()->create(['icao' => 'EKDK', 'name' => 'Copenhagen']);
+        $managers = Role::create(['name' => 'User Manager', 'permissions' => [Permission::ManageUsers->value]]);
+        $manager = User::factory()->create();
+        $ekdkManager = User::factory()->create();
+        app(RoleAssignments::class)->give($manager, $managers);
+        app(RoleAssignments::class)->give($ekdkManager, $managers, $ekdk);
+        $form = ['icao' => 'ENOR', 'name' => 'Polaris'];
+        $everyoneElse = [
+            User::factory()->staff()->create(),
+            User::factory()->staff($ekdk)->create(),
+            User::factory()->vaccStaff()->create(),
+            User::factory()->vaccStaff($ekdk)->create(),
+            $manager,
+            $ekdkManager,
+        ];
+
+        foreach ($everyoneElse as $user) {
+            $this->actingAs($user);
+            $this->get('/admin/firs')->assertForbidden();
+            $this->get('/admin/firs/create')->assertForbidden();
+            $this->post('/admin/firs', $form)->assertForbidden();
+            $this->get("/admin/firs/{$ekdk->id}/edit")->assertForbidden();
+            $this->put("/admin/firs/{$ekdk->id}", $form)->assertForbidden();
+            $this->delete("/admin/firs/{$ekdk->id}")->assertForbidden();
+        }
+
+        $this->assertDatabaseHas('firs', ['id' => $ekdk->id, 'icao' => 'EKDK', 'name' => 'Copenhagen']);
+        $this->assertDatabaseMissing('firs', ['icao' => 'ENOR']);
+    }
+
+    public function test_the_firs_link_follows_the_view_any_fir_ability(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())->get('/events')
+            ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.viewAnyFir', true));
+
+        $this->actingAs(User::factory()->staff()->create())->get('/events')
+            ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.viewAnyFir', false));
     }
 
     public function test_an_admin_can_add_a_fir_typed_in_any_case(): void
