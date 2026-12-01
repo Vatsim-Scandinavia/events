@@ -6,12 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\EventType;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Lets admins manage the event types staff choose from.
+ * Lets Administrators manage the event types staff choose from (see EventTypePolicy).
  *
  * Deleting a type leaves its events without one, so they show as General.
  */
@@ -19,6 +20,8 @@ class EventTypeController extends Controller
 {
     public function index(): Response
     {
+        Gate::authorize('viewAny', EventType::class);
+
         return Inertia::render('Admin/EventTypes/Index', [
             'types' => EventType::query()->withCount('events')->orderBy('name')->get()->map(fn (EventType $type) => [
                 'id' => $type->id,
@@ -30,11 +33,15 @@ class EventTypeController extends Controller
 
     public function create(): Response
     {
+        Gate::authorize('create', EventType::class);
+
         return Inertia::render('Admin/EventTypes/Form', ['type' => null]);
     }
 
     public function store(Request $request): RedirectResponse
     {
+        Gate::authorize('create', EventType::class);
+
         $type = EventType::create($this->validated($request, null));
 
         Inertia::flash('success', "{$type->name} was added.");
@@ -44,6 +51,8 @@ class EventTypeController extends Controller
 
     public function edit(EventType $eventType): Response
     {
+        Gate::authorize('update', $eventType);
+
         return Inertia::render('Admin/EventTypes/Form', [
             'type' => [
                 'id' => $eventType->id,
@@ -55,6 +64,8 @@ class EventTypeController extends Controller
 
     public function update(Request $request, EventType $eventType): RedirectResponse
     {
+        Gate::authorize('update', $eventType);
+
         $eventType->update($this->validated($request, $eventType));
 
         Inertia::flash('success', "{$eventType->name} was saved.");
@@ -64,6 +75,8 @@ class EventTypeController extends Controller
 
     public function destroy(EventType $eventType): RedirectResponse
     {
+        Gate::authorize('delete', $eventType);
+
         $eventType->delete();
 
         Inertia::flash('success', "{$eventType->name} was deleted.");

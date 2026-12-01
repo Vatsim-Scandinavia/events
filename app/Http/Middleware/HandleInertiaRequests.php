@@ -50,7 +50,8 @@ class HandleInertiaRequests extends Middleware
                     'can' => collect(Permission::cases())
                         ->mapWithKeys(fn (Permission $permission) => [$permission->value => $request->user()->can($permission->value)])
                         ->put('viewAnyRole', $request->user()->can('viewAny', Role::class))
-                        ->put('viewAnyFir', $request->user()->can('viewAny', Fir::class)),
+                        ->put('viewAnyFir', $request->user()->can('viewAny', Fir::class))
+                        ->put('viewAnyEventType', $request->user()->can('viewAny', EventType::class)),
                 ] : null,
                 'signIn' => [
                     // The sign-in page, which sign-in links go to.
