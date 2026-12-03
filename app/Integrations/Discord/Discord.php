@@ -8,9 +8,11 @@ use App\Integrations\Integration;
 use App\Integrations\Setting;
 
 /**
- * The vACC's Discord server, posted to through channel webhooks only, with no bot user.
- * Discord shows what happens on the Hub; nothing is booked from it. Webhooks must
- * match WEBHOOK_PATTERN and are only called through Webhook, so they only ever reach Discord.
+ * The vACC's Discord server, posted to through channel webhooks. A bot token is only used to
+ * clear Roster channels, through Discord's REST API from the Hub's own jobs, with no bot
+ * process to run (see docs/adr/0003). Discord shows what happens on the Hub; nothing is booked
+ * from it. Webhooks must match WEBHOOK_PATTERN and are only called through Webhook, so they
+ * only ever reach Discord.
  */
 class Discord extends Integration
 {
@@ -38,7 +40,7 @@ class Discord extends Integration
 
     public function description(): string
     {
-        return 'Your vACC’s Discord server: published events are announced in its events channel, and each event’s roster is kept up to date in its own channel.';
+        return 'Your vACC’s Discord server: published events are announced in its events channel, each event’s roster is kept up to date in its own channel, and that channel can be cleared once a date has ended.';
     }
 
     public function settings(): array
@@ -53,18 +55,31 @@ class Discord extends Integration
                 required: false,
                 description: 'A webhook on the channel events are announced in (Server Settings → Integrations → Webhooks → Copy Webhook URL).',
             ),
+            new Setting(
+                'bot_token',
+                'Bot token',
+                'DISCORD_BOT_TOKEN',
+                ['string', 'max:255'],
+                secret: true,
+                required: false,
+                description: 'Only for clearing roster channels. A bot from the Discord Developer Portal (Bot → Reset Token), added to your server, that can view each roster channel, read its message history and manage its messages.',
+            ),
         ];
     }
 
     public function features(): array
     {
-        return [new EventAnnouncements, new RosterMessages];
+        return [new EventAnnouncements, new RosterMessages, new ClearRosterChannels];
     }
 
     public function testConnection(Configuration $configuration): void
     {
         if ($configuration->hasFeature('announcements')) {
             $this->checkWebhook($configuration->get('events_webhook'), 'events channel');
+        }
+
+        if ($configuration->hasFeature('clearing')) {
+            $this->checkBot($configuration->get('bot_token'));
         }
     }
 
@@ -83,6 +98,25 @@ class Discord extends Integration
             (new Webhook((string) $webhook))->check();
         } catch (WebhookRefused) {
             throw new ConnectionFailed("Discord doesn’t know the {$channel} webhook. It may have been deleted; copy a new one.");
+        }
+    }
+
+    /**
+     * Only a token Discord accepts can read the bot's own user. Whether it may clear a
+     * channel shows once it tries.
+     *
+     * @throws ConnectionFailed
+     */
+    private function checkBot(mixed $token): void
+    {
+        if (blank($token)) {
+            throw new ConnectionFailed('Enter the bot token first.');
+        }
+
+        try {
+            (new Bot((string) $token))->check();
+        } catch (BotRefused $refused) {
+            throw new ConnectionFailed($refused->getMessage());
         }
     }
 }

@@ -39,6 +39,7 @@ return [
         ],
         'discord' => [
             'events_webhook' => env('DISCORD_EVENTS_WEBHOOK'),
+            'bot_token' => env('DISCORD_BOT_TOKEN'),
         ],
     ],
 
