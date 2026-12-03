@@ -6,6 +6,7 @@ use App\Enums\Permission;
 use App\Enums\SignInProvider;
 use App\Models\EventType;
 use App\Models\Fir;
+use App\Models\IntegrationSetting;
 use App\Models\Role;
 use App\Services\VaccIdentity;
 use Illuminate\Http\Request;
@@ -52,7 +53,8 @@ class HandleInertiaRequests extends Middleware
                         ->mapWithKeys(fn (Permission $permission) => [$permission->value => $request->user()->can($permission->value)])
                         ->put('viewAnyRole', $request->user()->can('viewAny', Role::class))
                         ->put('viewAnyFir', $request->user()->can('viewAny', Fir::class))
-                        ->put('viewAnyEventType', $request->user()->can('viewAny', EventType::class)),
+                        ->put('viewAnyEventType', $request->user()->can('viewAny', EventType::class))
+                        ->put('viewAnyIntegration', $request->user()->can('viewAny', IntegrationSetting::class)),
                 ] : null,
                 'signIn' => [
                     // The sign-in page, which sign-in links go to.

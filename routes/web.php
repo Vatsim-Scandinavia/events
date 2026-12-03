@@ -100,18 +100,18 @@ Route::middleware(['auth', 'throttle:signed-in'])->group(function () {
         Route::resource('firs', FirController::class)->except('show');
         // Checked by EventTypePolicy in the controller.
         Route::resource('event-types', EventTypeController::class)->except('show');
+        // Checked by IntegrationSettingPolicy in the controller.
+        Route::get('/integrations', [IntegrationController::class, 'index'])->name('integrations.index');
+        Route::get('/integrations/{integration}', [IntegrationController::class, 'edit'])->name('integrations.edit');
+        Route::put('/integrations/{integration}', [IntegrationController::class, 'update'])->name('integrations.update');
+        Route::post('/integrations/{integration}/test', [IntegrationController::class, 'test'])->name('integrations.test');
+        Route::post('/integrations/{integration}/features/{feature}/sync', [IntegrationController::class, 'sync'])->name('integrations.sync');
+        Route::post('/integrations/{integration}/runs/{run}/approve', [IntegrationController::class, 'approve'])->name('integrations.approve');
 
         Route::middleware('can:administer')->group(function () {
             Route::get('/settings', [SiteSettingsController::class, 'edit'])->name('settings.edit');
             // POST, as the form is sent as multipart when it carries a logo.
             Route::post('/settings', [SiteSettingsController::class, 'update'])->name('settings.update');
-
-            Route::get('/integrations', [IntegrationController::class, 'index'])->name('integrations.index');
-            Route::get('/integrations/{integration}', [IntegrationController::class, 'edit'])->name('integrations.edit');
-            Route::put('/integrations/{integration}', [IntegrationController::class, 'update'])->name('integrations.update');
-            Route::post('/integrations/{integration}/test', [IntegrationController::class, 'test'])->name('integrations.test');
-            Route::post('/integrations/{integration}/features/{feature}/sync', [IntegrationController::class, 'sync'])->name('integrations.sync');
-            Route::post('/integrations/{integration}/runs/{run}/approve', [IntegrationController::class, 'approve'])->name('integrations.approve');
         });
     });
 });
