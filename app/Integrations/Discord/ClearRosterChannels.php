@@ -14,10 +14,14 @@ use Illuminate\Console\Scheduling\Schedule;
  * while Roster messages are on, as that's what knows each Event's channel.
  *
  * A channel is only cleared for Occurrences that end after it's first watched, so setting a
- * webhook or switching this on never clears what was said before.
+ * webhook or switching this on never clears what was said before. A channel that's turned
+ * down for good, such as for a missing permission, waits an hour before it's tried again.
  */
 class ClearRosterChannels extends Feature
 {
+    /** How long a channel waits after Clearing was turned down for good. */
+    public const int RetryRefusedAfterMinutes = 60;
+
     public function key(): string
     {
         return 'clearing';
@@ -67,6 +71,10 @@ class ClearRosterChannels extends Feature
                 continue;
             }
 
+            if ($message->clearing_failed_at?->isAfter(now()->subMinutes(self::RetryRefusedAfterMinutes))) {
+                continue;
+            }
+
             if ($this->dueThrough($message, $message->event) === null) {
                 continue;
             }
@@ -99,12 +107,30 @@ class ClearRosterChannels extends Feature
     }
 
     /**
+     * Another Event whose webhook posts in the same channel. Such a channel is never cleared,
+     * as Clearing for one Event would delete the other's coordination and Roster message.
+     */
+    public function sharingEvent(RosterMessage $message): ?RosterMessage
+    {
+        if ($message->channel_id === null) {
+            return null;
+        }
+
+        return RosterMessage::query()
+            ->where('channel_id', $message->channel_id)
+            ->where('event_id', '!=', $message->event_id)
+            ->whereNotNull('webhook')
+            ->with('event')
+            ->first();
+    }
+
+    /**
      * Channels are watched afresh once it's switched on again, so nothing said meanwhile is
      * cleared for a date that ended while it was off.
      */
     public function switchedOff(): void
     {
-        RosterMessage::query()->update(['cleared_through' => null, 'clearing_failure' => null]);
+        RosterMessage::query()->update(['cleared_through' => null, 'clearing_failure' => null, 'clearing_failed_at' => null]);
     }
 
     public function needsAttention(): array

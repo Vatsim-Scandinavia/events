@@ -11,8 +11,8 @@ use App\Integrations\Setting;
  * The vACC's Discord server, posted to through channel webhooks. A bot token is only used to
  * clear Roster channels, through Discord's REST API from the Hub's own jobs, with no bot
  * process to run (see docs/adr/0003). Discord shows what happens on the Hub; nothing is booked
- * from it. Webhooks must
- * match WEBHOOK_PATTERN and are only called through Webhook, so they only ever reach Discord.
+ * from it. Webhooks must match WEBHOOK_PATTERN and are only called through Webhook, so they
+ * only ever reach Discord.
  */
 class Discord extends Integration
 {

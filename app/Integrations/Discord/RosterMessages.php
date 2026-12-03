@@ -104,6 +104,7 @@ class RosterMessages extends Feature implements EventFields
      * Only says which webhook is wanted; UpdateRosterMessage deletes a replaced one's message
      * and posts through the new one. A webhook Discord doesn't know is turned down, but one
      * that can't be checked while Discord is down is kept, and the post tells where it goes.
+     * A new channel is watched afresh, so Clearing never deletes what was said before it.
      */
     public function saveEventFields(Event $event, array $values, array $removed): void
     {
@@ -111,7 +112,7 @@ class RosterMessages extends Feature implements EventFields
         $webhook = $values[self::FIELD] ?? null;
 
         if ($webhook === null && in_array(self::FIELD, $removed, true)) {
-            $message?->update(['webhook' => null, 'channel_id' => null, 'webhook_name' => null, 'cleared_through' => null, 'clearing_failure' => null]);
+            $message?->update(['webhook' => null, 'channel_id' => null, 'webhook_name' => null, 'cleared_through' => null, 'clearing_failure' => null, 'clearing_failed_at' => null]);
         }
 
         if ($webhook !== null && $message?->webhook !== $webhook) {
@@ -125,13 +126,13 @@ class RosterMessages extends Feature implements EventFields
 
             $this->refuseAnotherEventsChannel($event, $channel['channel_id']);
 
-            // A new channel is watched afresh, so Clearing never deletes what was said before.
             RosterMessage::query()->updateOrCreate(['event_id' => $event->id], [
                 'webhook' => $webhook,
                 'channel_id' => $channel['channel_id'],
                 'webhook_name' => $channel['name'],
                 'cleared_through' => null,
                 'clearing_failure' => null,
+                'clearing_failed_at' => null,
             ]);
         }
 

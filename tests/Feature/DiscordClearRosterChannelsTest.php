@@ -11,6 +11,7 @@ use App\Models\Event;
 use App\Models\Fir;
 use App\Models\IntegrationSetting;
 use App\Models\User;
+use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
@@ -40,6 +41,9 @@ class DiscordClearRosterChannelsTest extends TestCase
     private int $nextMessageId = 900;
 
     private int $nextOffset = 0;
+
+    /** Runs while Discord lists a channel's messages, before it answers. */
+    private ?Closure $whileListing = null;
 
     private Fir $copenhagen;
 
@@ -157,7 +161,7 @@ class DiscordClearRosterChannelsTest extends TestCase
         $this->artisan('schedule:list')->expectsOutputToContain('integrations:discord.clearing');
     }
 
-    public function test_a_bot_that_may_not_clear_the_channel_needs_attention_and_is_tried_again(): void
+    public function test_a_bot_that_may_not_clear_the_channel_needs_attention_and_is_tried_again_an_hour_later(): void
     {
         $event = $this->eventWithChannel();
         Log::spy();
@@ -173,9 +177,48 @@ class DiscordClearRosterChannelsTest extends TestCase
             ->where('integrationFields.0.status', "Posts as Event Hub in channel channel-123. Not cleared: {$failure}"));
         Log::shouldNotHaveReceived('warning');
 
+        $this->botCalls = [];
+        $this->travelTo(Carbon::parse('2026-11-10 20:30', 'UTC'));
+        app(ClearRosterChannels::class)->sweep();
+        $this->assertSame([], $this->botCalls);
+
+        $this->travelTo(Carbon::parse('2026-11-10 21:10', 'UTC'));
         app(ClearRosterChannels::class)->sweep();
         $this->assertNotContains($chat, $this->remaining());
         $this->assertSame([], app(ClearRosterChannels::class)->needsAttention());
+    }
+
+    public function test_a_channel_two_events_already_share_is_never_cleared(): void
+    {
+        $this->eventWithChannel();
+        $other = Event::factory()->for($this->copenhagen)->create(['name' => 'Billund Friday']);
+        RosterMessage::query()->create(['event_id' => $other->id, 'webhook' => self::Webhook, 'channel_id' => 'channel-123', 'cleared_through' => now()]);
+        $chat = $this->say('2026-11-10 19:00');
+
+        $this->travelTo(Carbon::parse('2026-11-10 20:05', 'UTC'));
+        app(ClearRosterChannels::class)->sweep();
+
+        $this->assertSame([], $this->botCalls);
+        $this->assertContains($chat, $this->remaining());
+        $this->assertContains(
+            'Copenhagen Tuesday: roster channel not cleared. The channel is also the roster channel of Billund Friday. Give each event a channel of its own.',
+            app(ClearRosterChannels::class)->needsAttention(),
+        );
+    }
+
+    public function test_a_webhook_changed_while_the_channel_is_cleared_is_watched_afresh(): void
+    {
+        $event = $this->eventWithChannel();
+        $this->say('2026-11-10 19:00');
+        $this->travelTo(Carbon::parse('2026-11-10 20:05', 'UTC'));
+        $this->whileListing = fn () => RosterMessage::query()->where('event_id', $event->id)
+            ->update(['channel_id' => 'channel-456', 'cleared_through' => null]);
+
+        app(ClearRosterChannels::class)->sweep();
+
+        $message = RosterMessage::query()->sole();
+        $this->assertSame('channel-456', $message->channel_id);
+        $this->assertNull($message->cleared_through);
     }
 
     public function test_switching_it_on_checks_the_bot_token(): void
@@ -326,6 +369,10 @@ class DiscordClearRosterChannelsTest extends TestCase
         $messages = $this->channels[$channelId] ?? [];
 
         if ($request->method() === 'GET') {
+            if ($this->whileListing) {
+                ($this->whileListing)();
+            }
+
             parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
             $listed = collect($messages)
                 ->filter(fn (bool $pinned, string|int $id) => (int) $id < (int) $query['before'])

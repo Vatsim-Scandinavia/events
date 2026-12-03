@@ -18,7 +18,8 @@ use Illuminate\Queue\Middleware\WithoutOverlapping;
  * runs. Pinned messages and the Roster message always stay.
  *
  * Deleting is never undone, so a job that stops halfway picks up where it left off when it's
- * tried again, by the queue or the next sweep.
+ * tried again, by the queue or the next sweep. What it learns is only saved while the Event
+ * still posts in the channel it cleared, so a webhook changed meanwhile is watched afresh.
  */
 class ClearRosterChannel implements ShouldBeUnique, ShouldQueue
 {
@@ -79,10 +80,19 @@ class ClearRosterChannel implements ShouldBeUnique, ShouldQueue
             return;
         }
 
+        $sharing = $feature->sharingEvent($message);
+
+        if ($sharing !== null) {
+            $name = $sharing->event->name ?? "deleted event {$sharing->event_id}";
+            $this->refused($message, "The channel is also the roster channel of {$name}. Give each event a channel of its own.");
+
+            return;
+        }
+
         $token = (string) app(Integrations::class)->configuration($discord)->get('bot_token');
 
         if ($token === '') {
-            $message->update(['clearing_failure' => 'Enter the bot token on the Discord integration first.']);
+            $this->refused($message, 'Enter the bot token on the Discord integration first.');
 
             return;
         }
@@ -90,20 +100,49 @@ class ClearRosterChannel implements ShouldBeUnique, ShouldQueue
         try {
             $this->clear(new Bot($token), $message->channel_id, $through, $message->message_id);
         } catch (BotRefused $refused) {
-            $message->update(['clearing_failure' => $refused->getMessage()]);
+            $this->refused($message, $refused->getMessage());
 
             return;
         } catch (ConnectionFailed $failed) {
-            $message->update(['clearing_failure' => $failed->getMessage()]);
+            $this->record($message, ['clearing_failure' => $failed->getMessage()]);
 
             throw $failed;
         }
 
-        $message->update(['cleared_through' => $through, 'clearing_failure' => null]);
+        $this->record($message, [
+            'cleared_through' => $through->toDateTimeString(),
+            'clearing_failure' => null,
+            'clearing_failed_at' => null,
+        ]);
     }
 
     /**
-     * Pages back through the channel from the moment the Occurrence ended, deleting as it goes.
+     * Turned down for good: the sweep waits before trying the channel again.
+     */
+    private function refused(RosterMessage $message, string $failure): void
+    {
+        $this->record($message, ['clearing_failure' => $failure, 'clearing_failed_at' => now()->toDateTimeString()]);
+    }
+
+    /**
+     * Saves only while the Event still posts in the channel this job cleared, and that channel
+     * is still watched.
+     *
+     * @param  array<string, ?string>  $values
+     */
+    private function record(RosterMessage $message, array $values): void
+    {
+        RosterMessage::query()
+            ->whereKey($message->id)
+            ->where('channel_id', $message->channel_id)
+            ->whereNotNull('webhook')
+            ->whereNotNull('cleared_through')
+            ->update($values);
+    }
+
+    /**
+     * Pages back through the channel from the moment the Occurrence ended, deleting as it goes,
+     * until Discord has nothing older to list.
      *
      * @throws ConnectionFailed
      * @throws BotRefused
@@ -112,7 +151,7 @@ class ClearRosterChannel implements ShouldBeUnique, ShouldQueue
     {
         $before = Bot::idAt($through);
 
-        do {
+        while (true) {
             $page = $bot->messagesBefore($channelId, $before);
 
             if ($page === []) {
@@ -132,7 +171,7 @@ class ClearRosterChannel implements ShouldBeUnique, ShouldQueue
             foreach ($old as $messageId) {
                 $bot->delete($channelId, $messageId);
             }
-        } while (count($page) === Bot::PageSize);
+        }
     }
 
     /**
