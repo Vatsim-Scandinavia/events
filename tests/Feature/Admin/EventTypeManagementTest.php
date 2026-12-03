@@ -10,6 +10,7 @@ use App\Models\Fir;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -74,6 +75,18 @@ class EventTypeManagementTest extends TestCase
         $this->actingAs(User::factory()->staff()->create())
             ->get('/events')
             ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.viewAnyEventType', false));
+
+        Gate::policy(EventType::class, get_class(new class
+        {
+            public function viewAny(User $user): bool
+            {
+                return true;
+            }
+        }));
+
+        $this->actingAs(User::factory()->staff()->create())
+            ->get('/events')
+            ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.viewAnyEventType', true));
     }
 
     public function test_an_admin_can_add_and_rename_a_type_with_a_unique_name(): void

@@ -8,6 +8,7 @@ use App\Models\EventType;
 use App\Models\Fir;
 use App\Models\Role;
 use App\Models\User;
+use App\Policies\EventTypePolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -60,5 +61,10 @@ class EventTypePolicyTest extends TestCase
                 'delete' => $gate->allows('delete', $flyIn),
             ],
         );
+    }
+
+    public function test_event_types_are_checked_by_the_event_type_policy(): void
+    {
+        $this->assertInstanceOf(EventTypePolicy::class, Gate::getPolicyFor(EventType::class));
     }
 }
