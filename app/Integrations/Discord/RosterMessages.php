@@ -93,6 +93,7 @@ class RosterMessages extends Feature implements EventFields
             status: match (true) {
                 $message === null => null,
                 $message->channel_id === null => 'Saved, but not checked yet: Discord couldn’t be reached. The message is posted once it can be.',
+                $message->clearing_failure !== null => 'Posts as '.($message->webhook_name ?? 'a webhook')." in channel {$message->channel_id}. Not cleared: {$message->clearing_failure}",
                 default => 'Posts as '.($message->webhook_name ?? 'a webhook')." in channel {$message->channel_id}",
             },
             messages: ['regex' => 'Paste a webhook URL copied from Discord, starting with https://discord.com/api/webhooks/.'],
@@ -110,7 +111,7 @@ class RosterMessages extends Feature implements EventFields
         $webhook = $values[self::FIELD] ?? null;
 
         if ($webhook === null && in_array(self::FIELD, $removed, true)) {
-            $message?->update(['webhook' => null, 'channel_id' => null, 'webhook_name' => null]);
+            $message?->update(['webhook' => null, 'channel_id' => null, 'webhook_name' => null, 'cleared_through' => null, 'clearing_failure' => null]);
         }
 
         if ($webhook !== null && $message?->webhook !== $webhook) {
@@ -122,14 +123,49 @@ class RosterMessages extends Feature implements EventFields
                 $channel = ['channel_id' => null, 'name' => null];
             }
 
+            $this->refuseAnotherEventsChannel($event, $channel['channel_id']);
+
+            // A new channel is watched afresh, so Clearing never deletes what was said before.
             RosterMessage::query()->updateOrCreate(['event_id' => $event->id], [
                 'webhook' => $webhook,
                 'channel_id' => $channel['channel_id'],
                 'webhook_name' => $channel['name'],
+                'cleared_through' => null,
+                'clearing_failure' => null,
             ]);
         }
 
         UpdateRosterMessage::soon($event->id);
+    }
+
+    /**
+     * A Roster channel belongs to one Event, or Clearing after one Event's date would delete
+     * another's coordination.
+     *
+     * @throws ValidationException
+     */
+    private function refuseAnotherEventsChannel(Event $event, ?string $channelId): void
+    {
+        if ($channelId === null) {
+            return;
+        }
+
+        $other = RosterMessage::query()
+            ->where('channel_id', $channelId)
+            ->where('event_id', '!=', $event->id)
+            ->whereNotNull('webhook')
+            ->with('event')
+            ->first();
+
+        if ($other === null) {
+            return;
+        }
+
+        $name = $other->event->name ?? 'another event';
+
+        throw ValidationException::withMessages([
+            'integration_fields.'.self::FIELD => "That channel is already the roster channel of {$name}. Give each event a channel of its own.",
+        ]);
     }
 
     /**

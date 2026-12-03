@@ -3,6 +3,7 @@
 namespace App\Integrations\Discord;
 
 use App\Models\Event;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -22,6 +23,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?string $message_id
  * @property ?string $rendered_hash
  * @property ?string $failure
+ * @property ?CarbonImmutable $cleared_through Null until Clearing first watches the channel.
+ * @property ?string $clearing_failure
  */
 class RosterMessage extends Model
 {
@@ -30,7 +33,7 @@ class RosterMessage extends Model
     /**
      * @var list<string>
      */
-    protected $fillable = ['event_id', 'webhook', 'channel_id', 'webhook_name', 'posted_webhook', 'message_id', 'rendered_hash', 'failure'];
+    protected $fillable = ['event_id', 'webhook', 'channel_id', 'webhook_name', 'posted_webhook', 'message_id', 'rendered_hash', 'failure', 'cleared_through', 'clearing_failure'];
 
     /**
      * Anyone holding a webhook can post to its channel, so they're encrypted at rest.
@@ -42,6 +45,7 @@ class RosterMessage extends Model
         return [
             'webhook' => 'encrypted',
             'posted_webhook' => 'encrypted',
+            'cleared_through' => 'immutable_datetime',
         ];
     }
 
