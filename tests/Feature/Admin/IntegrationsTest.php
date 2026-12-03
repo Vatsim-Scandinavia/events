@@ -42,7 +42,7 @@ class IntegrationsTest extends TestCase
         FakeRosterSync::$sync = null;
     }
 
-    public function test_only_administrators_can_open_or_change_integrations(): void
+    public function test_guests_are_sent_to_sign_in_and_administrators_see_the_integrations(): void
     {
         $this->get('/admin/integrations')->assertRedirect('/sign-in');
 
