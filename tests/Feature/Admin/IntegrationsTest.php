@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Auth\RoleAssignments;
 use App\Enums\IntegrationRunStatus;
+use App\Enums\Permission;
 use App\Integrations\Configuration;
 use App\Integrations\ConnectionFailed;
 use App\Integrations\Integrations;
@@ -12,11 +14,13 @@ use App\Integrations\SyncResult;
 use App\Models\Fir;
 use App\Models\IntegrationRun;
 use App\Models\IntegrationSetting;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use RuntimeException;
@@ -38,16 +42,9 @@ class IntegrationsTest extends TestCase
         FakeRosterSync::$sync = null;
     }
 
-    public function test_only_administrators_can_open_or_change_integrations(): void
+    public function test_guests_are_sent_to_sign_in_and_administrators_see_the_integrations(): void
     {
         $this->get('/admin/integrations')->assertRedirect('/sign-in');
-
-        $staff = User::factory()->staff()->create();
-        $this->actingAs($staff)->get('/admin/integrations')->assertForbidden();
-        $this->actingAs($staff)->get('/admin/integrations/fake')->assertForbidden();
-        $this->actingAs($staff)->put('/admin/integrations/fake', $this->payload())->assertForbidden();
-        $this->actingAs($staff)->post('/admin/integrations/fake/features/roster/sync')->assertForbidden();
-        $this->assertDatabaseCount('integration_settings', 0);
 
         $this->actingAs(User::factory()->admin()->create())->get('/admin/integrations')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Integrations/Index')
@@ -55,6 +52,99 @@ class IntegrationsTest extends TestCase
             ->where('integrations.0.name', 'Fake System')
             ->where('integrations.0.enabled', false)
         );
+    }
+
+    public function test_no_one_but_administrators_may_use_any_integrations_route(): void
+    {
+        Queue::fake();
+        $this->switchOn(['roster']);
+        $held = IntegrationRun::factory()->held()->create(['integration' => 'fake', 'feature' => 'roster']);
+        $ekdk = Fir::factory()->create(['icao' => 'EKDK']);
+        $managers = Role::create(['name' => 'User Manager', 'permissions' => [Permission::ManageUsers->value]]);
+        $manager = User::factory()->create();
+        $ekdkManager = User::factory()->create();
+        app(RoleAssignments::class)->give($manager, $managers);
+        app(RoleAssignments::class)->give($ekdkManager, $managers, $ekdk);
+        $everyoneElse = [
+            User::factory()->create(),
+            User::factory()->staff()->create(),
+            User::factory()->staff($ekdk)->create(),
+            User::factory()->vaccStaff()->create(),
+            User::factory()->vaccStaff($ekdk)->create(),
+            $manager,
+            $ekdkManager,
+        ];
+
+        foreach ($everyoneElse as $user) {
+            $this->actingAs($user);
+            $this->get('/admin/integrations')->assertForbidden();
+            $this->get('/admin/integrations/fake')->assertForbidden();
+            $this->put('/admin/integrations/fake', $this->payload(['enabled' => false]))->assertForbidden();
+            $this->post('/admin/integrations/fake/test')->assertForbidden();
+            $this->post('/admin/integrations/fake/features/roster/sync')->assertForbidden();
+            $this->post("/admin/integrations/fake/runs/{$held->id}/approve")->assertForbidden();
+        }
+
+        $this->assertTrue(app(Integrations::class)->isEnabled(app(FakeIntegration::class)));
+        $this->assertSame(IntegrationRunStatus::Held, $held->fresh()->status);
+        Queue::assertNothingPushed();
+    }
+
+    public function test_every_integrations_route_is_checked_by_the_integration_setting_policy(): void
+    {
+        Queue::fake();
+        $this->switchOn(['roster']);
+        $held = IntegrationRun::factory()->held()->create(['integration' => 'fake', 'feature' => 'roster']);
+        Gate::policy(IntegrationSetting::class, get_class(new class
+        {
+            public function viewAny(User $user): bool
+            {
+                return true;
+            }
+
+            public function view(User $user): bool
+            {
+                return true;
+            }
+
+            public function update(User $user): bool
+            {
+                return true;
+            }
+        }));
+
+        $this->actingAs(User::factory()->staff()->create());
+        $this->get('/admin/integrations')->assertOk();
+        $this->get('/admin/integrations/fake')->assertOk();
+        $this->post('/admin/integrations/fake/test')->assertSessionHasNoErrors()->assertRedirect();
+        $this->post('/admin/integrations/fake/features/roster/sync')->assertSessionHasNoErrors()->assertRedirect();
+        $this->post("/admin/integrations/fake/runs/{$held->id}/approve")->assertSessionHasNoErrors()->assertRedirect();
+        $this->put('/admin/integrations/fake', $this->payload(['enabled' => false]))->assertSessionHasNoErrors()->assertRedirect('/admin/integrations/fake');
+
+        $this->assertFalse(app(Integrations::class)->isEnabled(app(FakeIntegration::class)));
+    }
+
+    public function test_the_integrations_link_follows_the_view_any_integration_ability(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->get('/events')
+            ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.viewAnyIntegration', true));
+
+        $this->actingAs(User::factory()->staff()->create())
+            ->get('/events')
+            ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.viewAnyIntegration', false));
+
+        Gate::policy(IntegrationSetting::class, get_class(new class
+        {
+            public function viewAny(User $user): bool
+            {
+                return true;
+            }
+        }));
+
+        $this->actingAs(User::factory()->staff()->create())
+            ->get('/events')
+            ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.viewAnyIntegration', true));
     }
 
     public function test_an_unknown_integration_is_not_found(): void
