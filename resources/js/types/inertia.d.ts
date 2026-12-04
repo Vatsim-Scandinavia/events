@@ -32,7 +32,7 @@ export type AuthUser = {
     subdivision: string | null;
     isAdministrator: boolean;
     // Permissions held, plus the policy abilities that decide which admin pages show.
-    can: Record<PermissionName | 'viewAnyRole', boolean>;
+    can: Record<PermissionName | 'viewAnyRole' | 'viewAnyFir', boolean>;
 };
 
 declare module '@inertiajs/core' {
