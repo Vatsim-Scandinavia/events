@@ -77,14 +77,12 @@ Route::middleware(['auth', 'throttle:signed-in'])->group(function () {
         Route::delete('/occurrences/{occurrence}/cancel', [EventCancellationController::class, 'restoreOccurrence'])->name('occurrences.restore');
     });
 
-    Route::middleware('can:manage-staffing')->group(function () {
-        Route::get('/events/{event}/staffing', [StaffingController::class, 'edit'])->middleware(RedirectToCurrentEventUrl::class)->name('staffing.edit');
-        Route::put('/events/{event}/staffing', [StaffingController::class, 'update'])->name('staffing.update');
-        Route::put('/events/{event}/staffing/plan', [StaffingController::class, 'plan'])->name('staffing.plan');
-
-        Route::post('/occurrences/{occurrence}/roster/publish', [RosterController::class, 'publish'])->name('roster.publish');
-        Route::delete('/occurrences/{occurrence}/roster/publish', [RosterController::class, 'unpublish'])->name('roster.unpublish');
-    });
+    // Checked by EventPolicy's manageStaffing in the controller, against the event's own FIR.
+    Route::get('/events/{event}/staffing', [StaffingController::class, 'edit'])->middleware(RedirectToCurrentEventUrl::class)->name('staffing.edit');
+    Route::put('/events/{event}/staffing', [StaffingController::class, 'update'])->name('staffing.update');
+    Route::put('/events/{event}/staffing/plan', [StaffingController::class, 'plan'])->name('staffing.plan');
+    Route::post('/occurrences/{occurrence}/roster/publish', [RosterController::class, 'publish'])->name('roster.publish');
+    Route::delete('/occurrences/{occurrence}/roster/publish', [RosterController::class, 'unpublish'])->name('roster.unpublish');
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::middleware('can:manage-users')->group(function () {
