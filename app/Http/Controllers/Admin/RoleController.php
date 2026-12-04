@@ -10,14 +10,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Lets Administrators create roles and choose which permissions each one grants. Roles are
- * shared by every FIR, so no one else may change them.
+ * Lets Administrators create roles and choose which permissions each one grants (see RolePolicy).
  *
  * Built-in roles can't be renamed or deleted, and Administrator always has every permission.
  */
@@ -25,6 +25,8 @@ class RoleController extends Controller
 {
     public function index(Request $request): Response
     {
+        Gate::authorize('viewAny', Role::class);
+
         $roles = Role::query()
             ->withCount(['assignments as users_count' => fn (Builder $query) => $query->select(DB::raw('count(distinct user_id)'))])
             ->orderBy('name')
@@ -44,6 +46,8 @@ class RoleController extends Controller
 
     public function create(Request $request): Response
     {
+        Gate::authorize('create', Role::class);
+
         return Inertia::render('Admin/Roles/Form', [
             'role' => null,
             'permissions' => $this->permissions(),
@@ -52,6 +56,8 @@ class RoleController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        Gate::authorize('create', Role::class);
+
         $validated = $this->validated($request, null);
 
         $role = Role::create($validated);
@@ -63,6 +69,8 @@ class RoleController extends Controller
 
     public function edit(Request $request, Role $role): Response
     {
+        Gate::authorize('update', $role);
+
         return Inertia::render('Admin/Roles/Form', [
             'role' => [
                 'id' => $role->id,
@@ -79,6 +87,8 @@ class RoleController extends Controller
 
     public function update(Request $request, Role $role): RedirectResponse
     {
+        Gate::authorize('update', $role);
+
         $this->ensureChangeable($role);
         $validated = $this->validated($request, $role);
 
@@ -95,6 +105,8 @@ class RoleController extends Controller
 
     public function destroy(Role $role): RedirectResponse
     {
+        Gate::authorize('delete', $role);
+
         $this->ensureChangeable($role);
 
         if (Roles::isBuiltIn($role)) {

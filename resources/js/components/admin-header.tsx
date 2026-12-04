@@ -17,7 +17,7 @@ export function AdminHeader({ title, description, action }: AdminHeaderProps) {
     const { url } = usePage();
     const tabs = [
         auth.user?.can['manage-users'] && { label: 'Users', href: '/admin/users' },
-        auth.user?.isAdministrator && { label: 'Roles', href: '/admin/roles' },
+        auth.user?.can.viewAnyRole && { label: 'Roles', href: '/admin/roles' },
         auth.user?.isAdministrator && { label: 'FIRs', href: '/admin/firs' },
         auth.user?.isAdministrator && { label: 'Event types', href: '/admin/event-types' },
         auth.user?.isAdministrator && { label: 'Integrations', href: '/admin/integrations' },

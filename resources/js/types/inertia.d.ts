@@ -31,7 +31,8 @@ export type AuthUser = {
     // The VATSIM subdivision code, e.g. "SCA"; null outside any subdivision.
     subdivision: string | null;
     isAdministrator: boolean;
-    can: Record<PermissionName, boolean>;
+    // Permissions held, plus the policy abilities that decide which admin pages show.
+    can: Record<PermissionName | 'viewAnyRole', boolean>;
 };
 
 declare module '@inertiajs/core' {

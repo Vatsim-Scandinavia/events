@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\Permission;
 use App\Enums\SignInProvider;
+use App\Models\Role;
 use App\Services\VaccIdentity;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -41,9 +42,13 @@ class HandleInertiaRequests extends Middleware
                     'rating' => $request->user()->rating?->label(),
                     'subdivision' => $request->user()->subdivision,
                     'isAdministrator' => $request->user()->can('administer'),
-                    // Which permissions the user holds, keyed by permission name.
+                    /*
+                     * Which permissions the user holds, keyed by permission name, and which admin
+                     * pages they may open, keyed by policy ability.
+                     */
                     'can' => collect(Permission::cases())
-                        ->mapWithKeys(fn (Permission $permission) => [$permission->value => $request->user()->can($permission->value)]),
+                        ->mapWithKeys(fn (Permission $permission) => [$permission->value => $request->user()->can($permission->value)])
+                        ->put('viewAnyRole', $request->user()->can('viewAny', Role::class)),
                 ] : null,
                 'signIn' => [
                     // The sign-in page, which sign-in links go to.
