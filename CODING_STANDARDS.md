@@ -424,7 +424,7 @@ Route::delete('posts/{post}/favorite', [PostsController::class, 'unfavorite']);
 ### Authorization
 
 - Policies and abilities are camelCase: `Gate::define('editPost', ...)`.
-- Use CRUD words for abilities, with one exception: use `view` instead of `show`.
+- Use CRUD words for abilities, with two exceptions: use `view` instead of `show`, and `viewEmail` for seeing Members' email addresses, which no CRUD word describes.
 
 ### Translations
 

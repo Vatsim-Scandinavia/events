@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AdminHeader, RoleBadges } from '@/components/admin-header';
@@ -14,10 +14,10 @@ type UsersIndexProps = {
     filters: { search: string; role: number | null; fir: number | null };
     roles: { id: number; name: string }[];
     firs: { id: number; icao: string; name: string }[];
+    canViewEmail: boolean;
 };
 
-export default function UsersIndex({ users, filters, roles, firs }: UsersIndexProps) {
-    const { auth } = usePage().props;
+export default function UsersIndex({ users, filters, roles, firs, canViewEmail }: UsersIndexProps) {
     const [search, setSearch] = useState(filters.search);
     const first = useRef(true);
 
@@ -59,7 +59,7 @@ export default function UsersIndex({ users, filters, roles, firs }: UsersIndexPr
                             type="search"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder={auth.user?.isAdministrator ? 'Search by name, email or CID' : 'Search by name or CID'}
+                            placeholder={canViewEmail ? 'Search by name, email or CID' : 'Search by name or CID'}
                             aria-label="Search users"
                             className="pl-9"
                         />

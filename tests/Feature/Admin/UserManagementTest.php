@@ -152,6 +152,70 @@ class UserManagementTest extends TestCase
         );
     }
 
+    public function test_administrators_see_email_addresses_and_can_search_by_them(): void
+    {
+        $admin = User::factory()->admin()->create(['name' => 'Ada Admin']);
+        $sam = User::factory()->create(['name' => 'Sam Staff', 'email' => 'sam@example.test']);
+
+        $this->actingAs($admin)->get('/admin/users?search=sam@example')->assertInertia(fn (Assert $page) => $page
+            ->where('canViewEmail', true)
+            ->has('users.data', 1)
+            ->where('users.data.0.email', 'sam@example.test')
+        );
+        $this->actingAs($admin)->get("/admin/users/{$sam->id}")->assertInertia(fn (Assert $page) => $page
+            ->where('user.email', 'sam@example.test')
+        );
+    }
+
+    public function test_people_who_manage_users_without_being_administrators_see_no_email_addresses(): void
+    {
+        $manager = User::factory()->create(['name' => 'Mia Manager']);
+        app(RoleAssignments::class)->give($manager, Role::create(['name' => 'User Manager', 'permissions' => [Permission::ManageUsers->value]]), Fir::factory()->create());
+        $sam = User::factory()->create(['name' => 'Sam Staff', 'email' => 'sam@example.test']);
+
+        $this->actingAs($manager)->get('/admin/users?search=Sam')->assertInertia(fn (Assert $page) => $page
+            ->where('canViewEmail', false)
+            ->has('users.data', 1)
+            ->missing('users.data.0.email')
+        );
+        $this->actingAs($manager)->get('/admin/users?search=sam@example')->assertInertia(fn (Assert $page) => $page
+            ->has('users.data', 0)
+        );
+        $this->actingAs($manager)->get("/admin/users/{$sam->id}")->assertInertia(fn (Assert $page) => $page
+            ->missing('user.email')
+        );
+    }
+
+    public function test_who_sees_email_addresses_is_decided_by_the_user_policy(): void
+    {
+        Gate::policy(User::class, get_class(new class
+        {
+            public function viewAny(User $user): bool
+            {
+                return true;
+            }
+
+            public function view(User $user, User $account): bool
+            {
+                return true;
+            }
+
+            public function viewEmail(User $user): bool
+            {
+                return true;
+            }
+        }));
+        $sam = User::factory()->create(['name' => 'Sam Staff', 'email' => 'sam@example.test']);
+
+        $this->actingAs(User::factory()->staff()->create());
+        $this->get('/admin/users?search=sam@example')->assertInertia(fn (Assert $page) => $page
+            ->where('canViewEmail', true)
+            ->has('users.data', 1)
+            ->where('users.data.0.email', 'sam@example.test')
+        );
+        $this->get("/admin/users/{$sam->id}")->assertInertia(fn (Assert $page) => $page->where('user.email', 'sam@example.test'));
+    }
+
     public function test_percent_and_underscore_in_a_search_match_only_themselves(): void
     {
         $admin = User::factory()->admin()->create(['name' => 'Ada Admin']);

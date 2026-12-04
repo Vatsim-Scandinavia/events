@@ -103,7 +103,7 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
     const details: [string, ReactNode][] = [
         ['VATSIM CID', user.cid ?? '—'],
         ['Rating', user.rating ?? '—'],
-        // Only Administrators are sent email addresses.
+        // Email addresses are only sent to those who may see them.
         ...(user.email !== undefined ? [['Email', user.email] as [string, ReactNode]] : []),
         ['Joined', user.joinedAt ?? '—'],
     ];
