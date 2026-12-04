@@ -6,15 +6,18 @@ use App\Auth\Controllers;
 use App\Enums\Theme;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SiteSettingsRequest;
+use App\Models\SiteSetting;
 use App\Services\SiteLogo;
 use App\Services\VaccIdentity;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 use Throwable;
 
 /**
- * Lets admins set who the installation belongs to: the vACC's details, its logo and its theme.
+ * Lets Administrators set who the installation belongs to: the vACC's details, its logo and its
+ * theme (see SiteSettingPolicy; saving is checked by SiteSettingsRequest).
  *
  * Secrets and keys for other services never appear here; they stay in the environment.
  */
@@ -22,6 +25,8 @@ class SiteSettingsController extends Controller
 {
     public function edit(VaccIdentity $identity, Controllers $controllers): Response
     {
+        Gate::authorize('update', SiteSetting::class);
+
         $effective = $identity->effective();
 
         return Inertia::render('Admin/Settings/Edit', [

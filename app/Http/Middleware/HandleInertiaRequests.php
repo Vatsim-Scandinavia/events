@@ -8,6 +8,7 @@ use App\Models\EventType;
 use App\Models\Fir;
 use App\Models\IntegrationSetting;
 use App\Models\Role;
+use App\Models\SiteSetting;
 use App\Services\VaccIdentity;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -54,7 +55,8 @@ class HandleInertiaRequests extends Middleware
                         ->put('viewAnyRole', $request->user()->can('viewAny', Role::class))
                         ->put('viewAnyFir', $request->user()->can('viewAny', Fir::class))
                         ->put('viewAnyEventType', $request->user()->can('viewAny', EventType::class))
-                        ->put('viewAnyIntegration', $request->user()->can('viewAny', IntegrationSetting::class)),
+                        ->put('viewAnyIntegration', $request->user()->can('viewAny', IntegrationSetting::class))
+                        ->put('updateSiteSettings', $request->user()->can('update', SiteSetting::class)),
                 ] : null,
                 'signIn' => [
                     // The sign-in page, which sign-in links go to.

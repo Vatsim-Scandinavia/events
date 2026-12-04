@@ -3,9 +3,11 @@
 namespace App\Http\Requests;
 
 use App\Enums\Theme;
+use App\Models\SiteSetting;
 use App\Services\VaccIdentity;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -14,6 +16,14 @@ use Illuminate\Validation\Validator;
  */
 class SiteSettingsRequest extends FormRequest
 {
+    /**
+     * Saving the settings needs the right to change them, checked before the input is.
+     */
+    public function authorize(): bool
+    {
+        return Gate::allows('update', SiteSetting::class);
+    }
+
     /**
      * Subdivision codes are entered in any case, like sca.
      */
