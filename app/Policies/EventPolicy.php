@@ -7,6 +7,7 @@ use App\Auth\Controllers;
 use App\Auth\Where;
 use App\Enums\Permission;
 use App\Models\Event;
+use App\Models\Fir;
 use App\Models\User;
 
 /**
@@ -31,6 +32,19 @@ class EventPolicy
 
         return $user !== null
             && ($this->holds($user, Permission::ManageEvents, $event) || $this->holds($user, Permission::ViewEvents, $event));
+    }
+
+    /**
+     * Create an event run by the given FIR. Without one, whether they may create events in
+     * any FIR at all, which decides whether the create page is offered.
+     */
+    public function create(User $user, ?Fir $fir = null): bool
+    {
+        $where = $fir !== null
+            ? Where::in($fir)
+            : Where::anywhere();
+
+        return $this->authorization->holds($user, Permission::ManageEvents, $where);
     }
 
     /**

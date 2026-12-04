@@ -2,15 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Auth\Authorization;
+use App\Auth\Controllers;
 use App\Enums\RepeatInterval;
 use App\Enums\StaffingMode;
 use App\Models\Event;
 use App\Models\EventType;
 use App\Models\Fir;
 use App\Models\User;
+use App\Policies\EventPolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -75,6 +79,49 @@ class EventManagementTest extends TestCase
             ->where('event', null)
         );
         $this->actingAs($this->staff)->get("/events/{$event->getRouteKey()}")->assertInertia(fn (Assert $page) => $page->where('canEdit', true));
+    }
+
+    public function test_people_who_may_not_create_events_are_refused_before_their_input_is_checked(): void
+    {
+        $ekdk = Fir::factory()->create(['icao' => 'EKDK']);
+
+        foreach ([User::factory()->create(), User::factory()->vaccStaff($ekdk)->create()] as $user) {
+            $this->actingAs($user);
+            $this->get('/events/create')->assertForbidden();
+            $this->post('/events', $this->payload(['fir_id' => $ekdk->id]))->assertForbidden();
+            $this->post('/events', ['name' => ''])->assertForbidden();
+            $this->post('/events/schedule', [])->assertForbidden();
+            $this->get('/events')->assertInertia(fn (Assert $page) => $page
+                ->where('canCreate', false)
+                ->where('auth.user.can.createEvent', false)
+            );
+        }
+
+        $this->assertDatabaseCount('events', 0);
+    }
+
+    public function test_creating_events_is_checked_by_the_event_policy(): void
+    {
+        $ekdk = Fir::factory()->create(['icao' => 'EKDK', 'name' => 'Copenhagen']);
+        Gate::policy(Event::class, get_class(new class(app(Authorization::class), app(Controllers::class)) extends EventPolicy
+        {
+            public function create(User $user, ?Fir $fir = null): bool
+            {
+                return true;
+            }
+        }));
+
+        $this->actingAs(User::factory()->create());
+        $this->get('/events')->assertInertia(fn (Assert $page) => $page
+            ->where('canCreate', true)
+            ->where('auth.user.can.createEvent', true)
+        );
+        $this->get('/events/create')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('firs', [['id' => $ekdk->id, 'icao' => 'EKDK', 'name' => 'Copenhagen']])
+        );
+        $this->post('/events', $this->payload(['fir_id' => $ekdk->id]))->assertSessionHasNoErrors();
+
+        $this->assertTrue(Event::query()->sole()->fir->is($ekdk));
     }
 
     public function test_staff_choose_the_fir_that_runs_an_event(): void

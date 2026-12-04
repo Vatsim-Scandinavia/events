@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Auth\RoleAssignments;
 use App\Auth\Roles;
 use App\Enums\Permission;
+use App\Models\Event;
 use App\Models\Fir;
 use App\Models\Role;
 use App\Models\User;
@@ -29,8 +30,8 @@ class RoleAssignmentManagementTest extends TestCase
         $this->actingAs($admin)->post("/admin/users/{$user->id}/roles", ['role_id' => Role::findByName(Roles::VACC_STAFF)->id, 'fir_id' => null])
             ->assertSessionHasNoErrors();
 
-        $this->assertTrue($user->fresh()->can('manage-events', $copenhagen));
-        $this->assertFalse($user->fresh()->can('manage-events', Fir::factory()->create(['icao' => 'ESAA'])));
+        $this->assertTrue($user->fresh()->can('create', [Event::class, $copenhagen]));
+        $this->assertFalse($user->fresh()->can('create', [Event::class, Fir::factory()->create(['icao' => 'ESAA'])]));
 
         $this->actingAs($admin)->get("/admin/users/{$user->id}")->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Users/Edit')

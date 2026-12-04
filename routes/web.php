@@ -22,6 +22,7 @@ use App\Http\Controllers\Staff\RosterController;
 use App\Http\Controllers\Staff\StaffingController;
 use App\Http\Controllers\StaffingInterestController;
 use App\Http\Middleware\RedirectToCurrentEventUrl;
+use App\Models\Event;
 use Illuminate\Support\Facades\Route;
 
 // Events are linked by ID and slug, e.g. 42-copenhagen-fly-in (see Event::getRouteKey). Starting
@@ -57,7 +58,8 @@ Route::middleware(['auth', 'throttle:signed-in'])->group(function () {
     Route::put('/occurrences/{occurrence}/interest', [StaffingInterestController::class, 'update'])->name('interest.update');
     Route::delete('/occurrences/{occurrence}/interest', [StaffingInterestController::class, 'destroy'])->name('interest.destroy');
 
-    Route::middleware('can:manage-events')->group(function () {
+    // Creating events anywhere lets someone in; each event's own FIR is checked by EventPolicy.
+    Route::middleware('can:create,'.Event::class)->group(function () {
         Route::get('/events/create', [EventManagementController::class, 'create'])->name('events.create');
         Route::post('/events', [EventManagementController::class, 'store'])->name('events.store');
         Route::get('/events/{event}/edit', [EventManagementController::class, 'edit'])->middleware(RedirectToCurrentEventUrl::class)->name('events.edit');
