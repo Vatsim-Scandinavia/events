@@ -103,11 +103,13 @@ class EventManagementTest extends TestCase
     public function test_creating_events_is_checked_by_the_event_policy(): void
     {
         $ekdk = Fir::factory()->create(['icao' => 'EKDK', 'name' => 'Copenhagen']);
+        $esaa = Fir::factory()->create(['icao' => 'ESAA']);
+        // Lets anyone create events, but only in EKDK, so each caller must pass the FIR it asks about.
         Gate::policy(Event::class, get_class(new class(app(Authorization::class), app(Controllers::class)) extends EventPolicy
         {
             public function create(User $user, ?Fir $fir = null): bool
             {
-                return true;
+                return $fir === null || $fir->icao === 'EKDK';
             }
         }));
 
@@ -119,6 +121,8 @@ class EventManagementTest extends TestCase
         $this->get('/events/create')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('firs', [['id' => $ekdk->id, 'icao' => 'EKDK', 'name' => 'Copenhagen']])
         );
+        $this->post('/events', $this->payload(['fir_id' => $esaa->id]))
+            ->assertSessionHasErrors(['fir_id' => 'You can only add events to FIRs you manage.']);
         $this->post('/events', $this->payload(['fir_id' => $ekdk->id]))->assertSessionHasNoErrors();
 
         $this->assertTrue(Event::query()->sole()->fir->is($ekdk));
