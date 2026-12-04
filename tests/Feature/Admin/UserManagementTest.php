@@ -2,12 +2,16 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Auth\RoleAssignments;
 use App\Auth\Roles;
+use App\Enums\ControllerGrantOrigin;
 use App\Enums\Permission;
 use App\Models\Event;
+use App\Models\Fir;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -43,14 +47,78 @@ class UserManagementTest extends TestCase
         $this->actingAs($staff->fresh())->get('/events/create')->assertForbidden();
     }
 
-    public function test_only_people_who_manage_users_can_open_the_user_pages(): void
+    public function test_people_who_manage_users_anywhere_can_open_the_user_pages_and_everyone_else_gets_a_403(): void
     {
-        $user = User::factory()->create();
+        $ekdk = Fir::factory()->create(['icao' => 'EKDK']);
+        $managers = Role::create(['name' => 'User Manager', 'permissions' => [Permission::ManageUsers->value]]);
+        $hubManager = User::factory()->create();
+        $ekdkManager = User::factory()->create();
+        app(RoleAssignments::class)->give($hubManager, $managers);
+        app(RoleAssignments::class)->give($ekdkManager, $managers, $ekdk);
+        $someone = User::factory()->staff(Fir::factory()->create(['icao' => 'ESAA']))->create();
 
         $this->get('/admin/users')->assertRedirect('/sign-in');
-        $this->actingAs(User::factory()->staff()->create())->get('/admin/users')->assertForbidden();
-        $this->actingAs(User::factory()->staff()->create())->get("/admin/users/{$user->id}")->assertForbidden();
-        $this->actingAs(User::factory()->admin()->create())->get('/admin/users')->assertOk();
+
+        foreach ([User::factory()->admin()->create(), $hubManager, $ekdkManager] as $manager) {
+            $this->actingAs($manager)->get('/admin/users')->assertOk();
+            $this->actingAs($manager)->get("/admin/users/{$someone->id}")->assertOk();
+        }
+
+        $everyoneElse = [
+            User::factory()->create(),
+            User::factory()->controller()->create(),
+            User::factory()->staff()->create(),
+            User::factory()->staff($ekdk)->create(),
+            User::factory()->vaccStaff()->create(),
+        ];
+        $assignment = $someone->roleAssignments()->firstOrFail();
+        $grant = $someone->controllerGrants()->create(['fir_id' => null, 'origin' => ControllerGrantOrigin::Hand]);
+
+        foreach ($everyoneElse as $user) {
+            $this->actingAs($user);
+            $this->get('/admin/users')->assertForbidden();
+            $this->get("/admin/users/{$someone->id}")->assertForbidden();
+            // Refused before the input is looked at, so an empty form is a 403 too.
+            $this->post("/admin/users/{$someone->id}/roles", [])->assertForbidden();
+            $this->delete("/admin/users/{$someone->id}/roles/{$assignment->id}")->assertForbidden();
+            $this->post("/admin/users/{$someone->id}/controller-grants", ['fir_id' => 'nowhere'])->assertForbidden();
+            $this->delete("/admin/users/{$someone->id}/controller-grants/{$grant->id}")->assertForbidden();
+        }
+
+        $this->assertModelExists($assignment);
+        $this->assertModelExists($grant);
+    }
+
+    public function test_the_user_pages_are_checked_by_the_user_policy(): void
+    {
+        Gate::policy(User::class, get_class(new class
+        {
+            public function viewAny(User $user): bool
+            {
+                return true;
+            }
+
+            public function view(User $user, User $account): bool
+            {
+                return true;
+            }
+        }));
+        $someone = User::factory()->create();
+
+        $this->actingAs(User::factory()->staff()->create());
+        $this->get('/admin/users')->assertOk();
+        $this->get("/admin/users/{$someone->id}")->assertOk();
+        // Past the policy, an empty form reaches validation instead of a 403.
+        $this->post("/admin/users/{$someone->id}/roles", [])->assertSessionHasErrors('role_id');
+    }
+
+    public function test_the_users_link_follows_the_view_any_user_ability(): void
+    {
+        $manager = User::factory()->create();
+        app(RoleAssignments::class)->give($manager, Role::create(['name' => 'User Manager', 'permissions' => [Permission::ManageUsers->value]]), Fir::factory()->create());
+
+        $this->actingAs($manager)->get('/events')->assertInertia(fn (Assert $page) => $page->where('auth.user.can.viewAnyUser', true));
+        $this->actingAs(User::factory()->staff()->create())->get('/events')->assertInertia(fn (Assert $page) => $page->where('auth.user.can.viewAnyUser', false));
     }
 
     public function test_users_can_be_searched_and_filtered_by_role(): void
