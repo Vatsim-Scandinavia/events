@@ -67,15 +67,14 @@ Route::middleware(['auth', 'throttle:signed-in'])->group(function () {
         Route::post('/events/schedule', [EventManagementController::class, 'preview'])->name('events.schedule');
     });
 
-    // Checked by EventPolicy against the event's own FIR, in the controller or, where input is
-    // sent, in EventScheduleRequest before it's validated.
+    // Editing, deleting, publishing and cancelling an event or its dates are checked by EventPolicy's
+    // update, delete, publish and cancel against the event's own FIR: in the controller or, where
+    // input is sent, in EventScheduleRequest before it's validated.
     Route::get('/events/{event}/edit', [EventManagementController::class, 'edit'])->middleware(RedirectToCurrentEventUrl::class)->name('events.edit');
     Route::put('/events/{event}', [EventManagementController::class, 'update'])->name('events.update');
     Route::delete('/events/{event}', [EventManagementController::class, 'destroy'])->name('events.destroy');
     Route::post('/events/{event}/schedule', [EventManagementController::class, 'preview'])->name('events.edit-schedule');
-
     Route::post('/events/{event}/publish', [EventPublicationController::class, 'publish'])->name('events.publish');
-
     Route::post('/events/{event}/cancel', [EventCancellationController::class, 'cancelEvent'])->name('events.cancel');
     Route::delete('/events/{event}/cancel', [EventCancellationController::class, 'restoreEvent'])->name('events.restore');
     Route::post('/occurrences/{occurrence}/cancel', [EventCancellationController::class, 'cancelOccurrence'])->name('occurrences.cancel');
