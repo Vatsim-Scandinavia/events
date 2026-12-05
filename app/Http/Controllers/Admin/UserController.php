@@ -16,6 +16,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -31,6 +32,8 @@ class UserController extends Controller
      */
     public function index(Request $request): Response
     {
+        Gate::authorize('viewAny', User::class);
+
         $search = trim((string) $request->query('search', ''));
         $showEmail = $request->user()->can('administer');
         $role = $request->integer('role') ?: null;
@@ -66,6 +69,8 @@ class UserController extends Controller
 
     public function edit(Request $request, User $user, Authorization $authorization, Controllers $controllers): Response
     {
+        Gate::authorize('view', $user);
+
         $roles = Role::query()->orderBy('name')->get();
         // Only the FIRs the signed-in user may give roles in.
         $firs = Fir::query()->orderBy('icao')->get(['id', 'icao', 'name'])

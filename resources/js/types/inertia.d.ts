@@ -32,7 +32,7 @@ export type AuthUser = {
     subdivision: string | null;
     isAdministrator: boolean;
     // Permissions held, plus the policy abilities that decide which pages and links show.
-    can: Record<PermissionName | 'createEvent' | 'viewAnyRole' | 'viewAnyFir' | 'viewAnyEventType' | 'viewAnyIntegration' | 'updateSiteSettings', boolean>;
+    can: Record<PermissionName | 'createEvent' | 'viewAnyUser' | 'viewAnyRole' | 'viewAnyFir' | 'viewAnyEventType' | 'viewAnyIntegration' | 'updateSiteSettings', boolean>;
 };
 
 declare module '@inertiajs/core' {

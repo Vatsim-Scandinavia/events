@@ -10,6 +10,7 @@ use App\Models\Fir;
 use App\Models\IntegrationSetting;
 use App\Models\Role;
 use App\Models\SiteSetting;
+use App\Models\User;
 use App\Services\VaccIdentity;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -54,6 +55,7 @@ class HandleInertiaRequests extends Middleware
                     'can' => collect(Permission::cases())
                         ->mapWithKeys(fn (Permission $permission) => [$permission->value => $request->user()->can($permission->value)])
                         ->put('createEvent', $request->user()->can('create', Event::class))
+                        ->put('viewAnyUser', $request->user()->can('viewAny', User::class))
                         ->put('viewAnyRole', $request->user()->can('viewAny', Role::class))
                         ->put('viewAnyFir', $request->user()->can('viewAny', Fir::class))
                         ->put('viewAnyEventType', $request->user()->can('viewAny', EventType::class))
