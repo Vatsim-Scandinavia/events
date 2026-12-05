@@ -203,7 +203,7 @@ final class StaffingPresenter
             'id' => $booking->id,
             'controller' => $this->controller($booking->user),
             'isMine' => $isMine,
-            'canCancel' => $viewer !== null && $this->shiftBookings->canCancel($viewer, $booking),
+            'canCancel' => (bool) $viewer?->can('delete', $booking),
             'notes' => $asStaff || $isMine ? $notes["shift_booking:{$booking->id}"] ?? [] : [],
         ];
     }
