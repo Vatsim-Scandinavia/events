@@ -235,6 +235,54 @@ class ShiftBookingTest extends TestCase
         $this->assertModelMissing($booking);
     }
 
+    public function test_cancelling_too_late_is_forbidden_with_a_message(): void
+    {
+        $controller = User::factory()->controller()->create();
+        $booking = ShiftBooking::create(['position_shift_id' => $this->towerEarly->id, 'event_occurrence_id' => $this->occurrence->id, 'user_id' => $controller->id]);
+
+        $this->actingAs(User::factory()->controller()->create())->deleteJson("/bookings/{$booking->id}")
+            ->assertForbidden()
+            ->assertJson(['message' => 'You can no longer cancel this booking.']);
+
+        $this->travelTo(Carbon::parse('2026-11-10 16:30', 'UTC'));
+        $this->actingAs($controller)->deleteJson("/bookings/{$booking->id}")
+            ->assertForbidden()
+            ->assertJson(['message' => 'You can no longer cancel this booking.']);
+
+        $this->travelTo(Carbon::parse('2026-11-10 20:00', 'UTC'));
+        $this->actingAs(User::factory()->staff()->create())->deleteJson("/bookings/{$booking->id}")
+            ->assertForbidden()
+            ->assertJson(['message' => 'Bookings are archived once the event has ended.']);
+
+        $this->assertModelExists($booking);
+    }
+
+    public function test_bookings_stay_archived_even_for_administrators(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $booking = ShiftBooking::create(['position_shift_id' => $this->towerEarly->id, 'event_occurrence_id' => $this->occurrence->id, 'user_id' => User::factory()->controller()->create()->id]);
+        $this->travelTo(Carbon::parse('2026-11-10 20:00', 'UTC'));
+
+        $this->actingAs($admin)->get("/events/{$this->event->getRouteKey()}")
+            ->assertInertia(fn (Assert $page) => $page->where('staffing.positions.0.shifts.0.booking.canCancel', false));
+        $this->actingAs($admin)->deleteJson("/bookings/{$booking->id}")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['booking' => 'Bookings are archived once the event has ended.']);
+
+        $this->assertModelExists($booking);
+    }
+
+    public function test_the_page_offers_cancelling_only_the_bookings_the_viewer_may_cancel(): void
+    {
+        $controller = User::factory()->controller()->create();
+        ShiftBooking::create(['position_shift_id' => $this->towerEarly->id, 'event_occurrence_id' => $this->occurrence->id, 'user_id' => $controller->id]);
+        $offered = fn (User $viewer, bool $canCancel) => $this->actingAs($viewer)->get("/events/{$this->event->getRouteKey()}")
+            ->assertInertia(fn (Assert $page) => $page->where('staffing.positions.0.shifts.0.booking.canCancel', $canCancel));
+
+        $offered($controller, true);
+        $offered(User::factory()->controller()->create(), false);
+    }
+
     public function test_the_event_page_says_a_cancelled_date_is_cancelled_rather_than_started(): void
     {
         $this->occurrence->update(['cancelled_at' => now()]);

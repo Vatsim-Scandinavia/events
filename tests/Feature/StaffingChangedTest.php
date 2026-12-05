@@ -57,7 +57,7 @@ class StaffingChangedTest extends TestCase
         $booking = app(ShiftBookings::class)->book($controller, $shift, $this->next);
         $this->assertAnnounced([$this->next->id]);
 
-        app(ShiftBookings::class)->cancel($controller, $booking);
+        app(ShiftBookings::class)->cancel($booking);
         $this->assertAnnounced([$this->next->id], times: 2);
     }
 

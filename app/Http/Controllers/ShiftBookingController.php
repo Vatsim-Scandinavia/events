@@ -8,6 +8,7 @@ use App\Models\ShiftBooking;
 use App\Staffing\ShiftBookings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
 class ShiftBookingController extends Controller
@@ -19,9 +20,11 @@ class ShiftBookingController extends Controller
         return Inertia::flash('success', "You're booked on {$shift->position->callsign}.")->back();
     }
 
-    public function destroy(Request $request, ShiftBooking $booking, ShiftBookings $bookings): RedirectResponse
+    public function destroy(ShiftBooking $booking, ShiftBookings $bookings): RedirectResponse
     {
-        $bookings->cancel($request->user(), $booking);
+        Gate::authorize('delete', $booking);
+
+        $bookings->cancel($booking);
 
         return Inertia::flash('success', 'The booking was cancelled.')->back();
     }

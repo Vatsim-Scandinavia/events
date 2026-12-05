@@ -16,6 +16,15 @@ class ShiftBooking extends Model
     protected $fillable = ['position_shift_id', 'event_occurrence_id', 'user_id'];
 
     /**
+     * Once its event has ended a booking is the record of who controlled, kept as it is for
+     * everyone, Administrators included.
+     */
+    public function isArchived(): bool
+    {
+        return $this->occurrence->hasEnded();
+    }
+
+    /**
      * @return BelongsTo<PositionShift, $this>
      */
     public function shift(): BelongsTo

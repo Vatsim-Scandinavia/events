@@ -126,30 +126,17 @@ final class ShiftBookings
     }
 
     /**
-     * Controllers can drop their own booking until the event starts; staffing managers can
-     * remove any booking until the event ends.
+     * Who may cancel which booking is decided by ShiftBookingPolicy.
+     *
+     * @throws ValidationException when the booking is archived
      */
-    public function canCancel(User $actor, ShiftBooking $booking): bool
+    public function cancel(ShiftBooking $booking): void
     {
-        $occurrence = $booking->occurrence;
-
-        return $actor->can('manageStaffing', $occurrence->event)
-            ? ! $occurrence->hasEnded()
-            : $booking->user_id === $actor->id && ! $occurrence->hasStarted();
-    }
-
-    /**
-     * @throws AuthorizationException
-     */
-    public function cancel(User $actor, ShiftBooking $booking): void
-    {
-        $occurrence = $booking->occurrence;
-
-        if (! $this->canCancel($actor, $booking)) {
-            throw new AuthorizationException($actor->can('manageStaffing', $occurrence->event)
-                ? 'Bookings are archived once the event has ended.'
-                : 'You can no longer cancel this booking.');
+        if ($booking->isArchived()) {
+            throw ValidationException::withMessages(['booking' => 'Bookings are archived once the event has ended.']);
         }
+
+        $occurrence = $booking->occurrence;
 
         $booking->delete();
         StaffingChanged::forOccurrence($occurrence);
