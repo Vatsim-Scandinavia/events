@@ -223,22 +223,6 @@ final class Controllers
     }
 
     /**
-     * Where the actor may give and take away hand grants: Hub-wide (null) and the FIRs (by id),
-     * in that order.
-     *
-     * @param  Collection<int, Fir>  $firs
-     * @return list<int|null>
-     */
-    public function grantableIn(User $actor, Collection $firs): array
-    {
-        return collect([null, ...$firs->all()])
-            ->filter(fn (?Fir $fir) => $this->authorization->managesUsers($actor, Where::at($fir)))
-            ->map(fn (?Fir $fir) => $fir?->id)
-            ->values()
-            ->all();
-    }
-
-    /**
      * "Hub-wide" or "in EKDK", for messages.
      */
     public static function place(?Fir $fir): string

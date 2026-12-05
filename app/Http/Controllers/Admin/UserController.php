@@ -123,8 +123,11 @@ class UserController extends Controller
     }
 
     /**
-     * Where the user is a Controller, and where the signed-in user may make them one by hand.
+     * Where the user is a Controller, where the signed-in user may make them one by hand, and
+     * which hand grants they may take away. A Controller Source's grants are never removed here.
      *
+     * @param  User  $actor  The signed-in user.
+     * @param  User  $user  The user whose page it is.
      * @param  Collection<int, Fir>  $firs
      * @return array<string, mixed>
      */
@@ -144,11 +147,28 @@ class UserController extends Controller
                     'id' => $grant->id,
                     'fir' => $grant->fir ? ['icao' => $grant->fir->icao, 'name' => $grant->fir->name] : null,
                     'fromSource' => $grant->origin === ControllerGrantOrigin::Source,
-                    'canRemove' => $grant->origin === ControllerGrantOrigin::Hand && $authorization->managesUsers($actor, Where::at($grant->fir)),
+                    'canRemove' => $grant->origin === ControllerGrantOrigin::Hand && $actor->can('delete', $grant),
                 ])
                 ->values(),
-            'grantableIn' => $controllers->grantableIn($actor, $firs),
+            'grantableIn' => $this->placesToMakeController($actor, $firs),
         ];
+    }
+
+    /**
+     * Where the ControllerGrant policy lets the signed-in user make someone a Controller by hand:
+     * Hub-wide (null), then the FIRs (by id), in that order.
+     *
+     * @param  User  $actor  The signed-in user.
+     * @param  Collection<int, Fir>  $firs
+     * @return list<int|null>
+     */
+    private function placesToMakeController(User $actor, Collection $firs): array
+    {
+        return collect([null, ...$firs->all()])
+            ->filter(fn (?Fir $fir) => $actor->can('create', [ControllerGrant::class, $fir]))
+            ->map(fn (?Fir $fir) => $fir?->id)
+            ->values()
+            ->all();
     }
 
     /**
