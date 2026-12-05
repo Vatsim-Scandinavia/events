@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\DisplayTime;
 use App\Socialite\HandoverProvider;
 use App\Socialite\VatsimConnectProvider;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Foundation\ViteException;
@@ -91,11 +92,26 @@ class AppServiceProvider extends ServiceProvider
             $wantsJson = $request->expectsJson() && ! $request->inertia();
 
             if (in_array($status, [403, 404, 419, 429, 500, 503], true) && ! $debugging && ! $wantsJson) {
-                return $response->render('Error', ['status' => $status])->withSharedData();
+                return $response->render('Error', ['status' => $status, 'message' => $this->refusalReason($response->exception)])->withSharedData();
             }
 
             return null;
         });
+    }
+
+    /**
+     * Why a policy refused, when it said so: the message it denied with. Other errors, and
+     * refusals without a reason, give none, so nothing internal reaches the page.
+     */
+    private function refusalReason(Throwable $exception): ?string
+    {
+        for ($current = $exception; $current !== null; $current = $current->getPrevious()) {
+            if ($current instanceof AuthorizationException) {
+                return $current->response()?->message();
+            }
+        }
+
+        return null;
     }
 
     /**

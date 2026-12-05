@@ -21,7 +21,8 @@ const fallback: ErrorDetails = {
     icon: TriangleAlert,
 };
 
-export default function Error({ status }: { status: number }) {
+/** `reason` is why a policy refused, when it said so; it replaces the general message. */
+export default function Error({ status, message: reason }: { status: number; message: string | null }) {
     const { title, message, icon: Icon } = errors[status] ?? fallback;
 
     return (
@@ -34,7 +35,7 @@ export default function Error({ status }: { status: number }) {
                 </span>
                 <p className="font-mono text-sm text-muted-foreground">Error {status}</p>
                 <h1 className="mt-1 text-2xl font-semibold tracking-tight">{title}</h1>
-                <p className="mt-3 text-muted-foreground">{message}</p>
+                <p className="mt-3 text-muted-foreground">{reason ?? message}</p>
 
                 <div className="mt-8 flex flex-wrap justify-center gap-3">
                     <Button asChild>
