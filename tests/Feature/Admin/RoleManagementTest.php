@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Auth\RoleAssignments;
 use App\Auth\Roles;
 use App\Enums\Permission;
+use App\Models\Event;
 use App\Models\Fir;
 use App\Models\Role;
 use App\Models\User;
@@ -99,7 +100,7 @@ class RoleManagementTest extends TestCase
 
         $this->actingAs($admin)->delete("/admin/roles/{$role->id}")->assertRedirect('/admin/roles');
         $this->assertDatabaseMissing('roles', ['name' => 'Rostering']);
-        $this->assertFalse($member->fresh()->can('manage-staffing'));
+        $this->assertFalse($member->fresh()->can('manageStaffing', Event::factory()->create()));
     }
 
     public function test_role_names_are_unique_and_permissions_must_exist(): void
@@ -120,7 +121,7 @@ class RoleManagementTest extends TestCase
 
         $role->refresh();
         $this->assertSame(Roles::ADMINISTRATOR, $role->name);
-        $this->assertEqualsCanonicalizing(Roles::all(), Roles::permissionsOf($role)->pluck('value')->all());
+        $this->assertEqualsCanonicalizing(Permission::values(), Roles::permissionsOf($role)->pluck('value')->all());
     }
 
     public function test_other_built_in_roles_keep_their_name_but_their_permissions_can_change(): void

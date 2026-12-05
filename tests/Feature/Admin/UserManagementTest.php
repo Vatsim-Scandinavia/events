@@ -23,7 +23,7 @@ class UserManagementTest extends TestCase
     {
         // Administrator holds every permission by rule, so it stores none.
         $this->assertTrue(Role::findByName(Roles::ADMINISTRATOR)->permissions->isEmpty());
-        $this->assertEqualsCanonicalizing(Roles::all(), Roles::permissionsOf(Role::findByName(Roles::ADMINISTRATOR))->pluck('value')->all());
+        $this->assertEqualsCanonicalizing(Permission::values(), Roles::permissionsOf(Role::findByName(Roles::ADMINISTRATOR))->pluck('value')->all());
         $this->assertEqualsCanonicalizing(
             [Permission::ManageEvents->value, Permission::ManageStaffing->value],
             Role::findByName(Roles::EVENT_STAFF)->permissions->pluck('value')->all(),
@@ -31,14 +31,14 @@ class UserManagementTest extends TestCase
         $this->assertSame([Permission::ViewEvents->value], Role::findByName(Roles::VACC_STAFF)->permissions->pluck('value')->all());
     }
 
-    public function test_the_existing_gates_follow_role_permissions(): void
+    public function test_the_policies_follow_role_permissions(): void
     {
         $staff = User::factory()->staff()->create();
         $controller = User::factory()->controller()->create();
 
         $this->assertTrue($staff->can('create', Event::class));
-        $this->assertTrue($staff->can('manage-staffing'));
-        $this->assertFalse($staff->can('manage-users'));
+        $this->assertTrue($staff->can('manageStaffing', Event::factory()->create()));
+        $this->assertFalse($staff->can('viewAny', User::class));
         $this->assertFalse($controller->can('create', Event::class));
 
         // Taking a permission off the role takes it off everyone holding it.

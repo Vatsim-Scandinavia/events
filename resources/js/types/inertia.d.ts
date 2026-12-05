@@ -30,9 +30,11 @@ export type AuthUser = {
     rating: string | null;
     // The VATSIM subdivision code, e.g. "SCA"; null outside any subdivision.
     subdivision: string | null;
-    isAdministrator: boolean;
-    // Permissions held, plus the policy abilities that decide which pages and links show.
-    can: Record<PermissionName | 'createEvent' | 'viewAnyUser' | 'viewAnyRole' | 'viewAnyFir' | 'viewAnyEventType' | 'viewAnyIntegration' | 'updateSiteSettings', boolean>;
+    // The policy abilities that decide which pages and links show.
+    can: Record<
+        'createEvent' | 'viewAnyUser' | 'viewAnyRole' | 'viewAnyFir' | 'viewAnyEventType' | 'viewAnyIntegration' | 'updateSiteSettings',
+        boolean
+    >;
 };
 
 declare module '@inertiajs/core' {

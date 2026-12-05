@@ -38,7 +38,7 @@ class RoleAssignmentTest extends TestCase
         $staff = User::factory()->staff()->create();
 
         $this->assertTrue(Gate::forUser($staff)->allows('create', [Event::class, Fir::factory()->create()]));
-        $this->assertFalse(Gate::forUser($staff)->allows('manage-users', Fir::factory()->create()));
+        $this->assertFalse(Gate::forUser($staff)->allows('create', [RoleAssignment::class, Role::findByName(Roles::EVENT_STAFF), Fir::factory()->create()]));
     }
 
     public function test_administrators_pass_every_check_even_without_the_permission(): void
@@ -48,7 +48,7 @@ class RoleAssignmentTest extends TestCase
         Gate::define('something-new', fn () => false);
 
         $this->assertTrue(Gate::forUser($admin)->allows('something-new'));
-        $this->assertTrue($admin->can(Permission::ManageUsers->value, Fir::factory()->create()));
+        $this->assertTrue($admin->can('viewAny', User::class));
     }
 
     public function test_administrator_cannot_be_held_in_a_single_fir(): void
@@ -85,9 +85,8 @@ class RoleAssignmentTest extends TestCase
         $this->assertSame(['Event Staff · EKDK', 'vACC Staff'], Roles::labelsFor($staff)->all());
 
         $this->actingAs($staff)->get('/')->assertInertia(fn (Assert $page) => $page
-            ->where('auth.user.can.manage-events', true)
-            ->where('auth.user.can.view-events', true)
-            ->where('auth.user.can.manage-users', false)
+            ->where('auth.user.can.createEvent', true)
+            ->where('auth.user.can.viewAnyUser', false)
         );
     }
 
