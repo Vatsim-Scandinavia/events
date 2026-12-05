@@ -185,14 +185,13 @@ final class Controllers
     }
 
     /**
-     * Make the user a Controller by hand, in the FIR or Hub-wide, on the actor's behalf.
+     * Make the user a Controller by hand, in the FIR or Hub-wide. Who may do so is decided by
+     * ControllerGrantPolicy.
      *
-     * @throws ValidationException when the actor doesn't manage users there, or the grant exists
+     * @throws ValidationException when the user is already a Controller there
      */
-    public function grantByHand(User $actor, User $user, ?Fir $fir): ControllerGrant
+    public function grantByHand(User $user, ?Fir $fir): ControllerGrant
     {
-        $this->ensureManagesUsers($actor, $fir);
-
         $grant = $user->controllerGrants()->firstOrCreate(['fir_id' => $fir?->id], ['origin' => ControllerGrantOrigin::Hand]);
         $user->unsetRelation('controllerGrants');
 
@@ -204,14 +203,14 @@ final class Controllers
     }
 
     /**
-     * Take away a hand grant on the actor's behalf. A source's grants are the source's to manage.
+     * Take away a hand grant. A source's grants are the source's to manage. Who may do so is
+     * decided by ControllerGrantPolicy.
      *
-     * @throws ValidationException when the actor doesn't manage users there, or a source gave it
+     * @throws ValidationException when a source gave it
      */
-    public function revokeHandGrant(User $actor, ControllerGrant $grant): void
+    public function revokeHandGrant(ControllerGrant $grant): void
     {
         $grant->loadMissing('user', 'fir');
-        $this->ensureManagesUsers($actor, $grant->fir);
 
         if ($grant->origin === ControllerGrantOrigin::Source) {
             $source = $this->source()?->controllerSourceName() ?? 'the Controller Source';
@@ -245,20 +244,6 @@ final class Controllers
     public static function place(?Fir $fir): string
     {
         return $fir !== null ? "in {$fir->icao}" : 'Hub-wide';
-    }
-
-    /**
-     * @throws ValidationException
-     */
-    private function ensureManagesUsers(User $actor, ?Fir $fir): void
-    {
-        if (! $this->authorization->managesUsers($actor, Where::at($fir))) {
-            throw ValidationException::withMessages([
-                'controller' => $fir
-                    ? 'You can only make someone a Controller in FIRs where you manage users.'
-                    : 'You can only make someone a Controller Hub-wide if you manage users across the hub.',
-            ]);
-        }
     }
 
     /**
