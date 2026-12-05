@@ -5,6 +5,7 @@ namespace App\Auth;
 use App\Enums\Permission;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -26,6 +27,17 @@ final class Authorization
     public function isAdministrator(User $user): bool
     {
         return $user->roles->contains(fn (Role $role) => Roles::isAdministrator($role) && $role->pivot->fir_id === null);
+    }
+
+    /**
+     * Narrow a query of users to Administrators, by the same definition as isAdministrator, for
+     * queries that can't ask the gate.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function whereAdministrator(Builder $query): void
+    {
+        $query->whereHas('roles', fn (Builder $roles) => $roles->where('name', Roles::ADMINISTRATOR)->whereNull('role_assignments.fir_id'));
     }
 
     /**

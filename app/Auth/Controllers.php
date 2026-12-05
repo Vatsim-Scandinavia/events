@@ -34,7 +34,7 @@ use Illuminate\Validation\ValidationException;
  */
 final class Controllers
 {
-    public function __construct(private VaccIdentity $identity, private Integrations $integrations) {}
+    public function __construct(private VaccIdentity $identity, private Integrations $integrations, private Authorization $authorization) {}
 
     /**
      * The Integration feature deciding who is a Controller, or null when the Controller Rule does.
@@ -99,7 +99,7 @@ final class Controllers
     public function controllersFor(Event $event): Builder
     {
         return User::query()->where(fn (Builder $query) => $query
-            ->where(fn (Builder $query) => $this->whereAdministrator($query))
+            ->where(fn (Builder $query) => $this->authorization->whereAdministrator($query))
             ->orWhereHas('controllerGrants', fn (Builder $grants) => $grants->where(fn (Builder $grants) => $grants
                 ->whereNull('fir_id')
                 ->orWhere('fir_id', $event->fir_id)))
@@ -119,7 +119,7 @@ final class Controllers
         return User::query()
             ->where(fn (Builder $query) => $this->whereRuleApplies($query))
             ->whereDoesntHave('controllerGrants')
-            ->whereNot(fn (Builder $query) => $this->whereAdministrator($query))
+            ->whereNot(fn (Builder $query) => $this->authorization->whereAdministrator($query))
             ->count();
     }
 
@@ -232,17 +232,6 @@ final class Controllers
     public static function place(?Fir $fir): string
     {
         return $fir !== null ? "in {$fir->icao}" : 'Hub-wide';
-    }
-
-    /**
-     * Administrators, as Authorization::isAdministrator defines them, for queries that can't ask
-     * the gate.
-     *
-     * @param  Builder<User>  $query
-     */
-    private function whereAdministrator(Builder $query): void
-    {
-        $query->whereHas('roles', fn (Builder $roles) => $roles->where('name', Roles::ADMINISTRATOR)->whereNull('role_assignments.fir_id'));
     }
 
     /**
