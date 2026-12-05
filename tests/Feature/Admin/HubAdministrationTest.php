@@ -56,8 +56,8 @@ class HubAdministrationTest extends TestCase
         // A second Administrator, so the rule that the hub keeps one can't be what refuses the removal.
         User::factory()->admin()->create();
 
-        $this->actingAs($manager)->post("/admin/users/{$someone->id}/roles", ['role_id' => $administrator->id])->assertSessionHasErrors('roles');
-        $this->actingAs($manager)->delete("/admin/users/{$admin->id}/roles/{$assignment->id}")->assertSessionHasErrors('roles');
+        $this->actingAs($manager)->post("/admin/users/{$someone->id}/roles", ['role_id' => $administrator->id])->assertForbidden();
+        $this->actingAs($manager)->delete("/admin/users/{$admin->id}/roles/{$assignment->id}")->assertForbidden();
 
         $this->assertFalse($someone->fresh()->can('administer'));
         $this->assertTrue($admin->fresh()->can('administer'));

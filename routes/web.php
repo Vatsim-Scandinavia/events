@@ -87,7 +87,7 @@ Route::middleware(['auth', 'throttle:signed-in'])->group(function () {
     Route::prefix('admin')->name('admin.')->group(function () {
         // Checked by UserPolicy in the controller. Giving and taking away roles and Controller Grants
         // also needs seeing the user, checked here so it's refused before the input is validated;
-        // where they may do it is decided by RoleAssignments and Controllers.
+        // where they may do it is decided by RoleAssignmentPolicy and Controllers.
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::get('/users/{user}', [UserController::class, 'edit'])->name('users.edit');
         Route::middleware('can:view,user')->group(function () {

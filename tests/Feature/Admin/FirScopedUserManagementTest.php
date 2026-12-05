@@ -71,10 +71,12 @@ class FirScopedUserManagementTest extends TestCase
         $this->assertTrue($newcomer->fresh()->can('create', [Event::class, $this->copenhagen]));
         $this->assertFalse($newcomer->fresh()->can('create', [Event::class, $this->sweden]));
 
-        $this->actingAs($anna)->post("/admin/users/{$newcomer->id}/roles", ['role_id' => $staff->id, 'fir_id' => $this->sweden->id])
-            ->assertSessionHasErrors(['roles' => 'You can only give or take away roles in FIRs where you manage users.']);
-        $this->actingAs($anna)->post("/admin/users/{$newcomer->id}/roles", ['role_id' => $staff->id, 'fir_id' => null])
-            ->assertSessionHasErrors(['roles' => 'You can only give or take away roles across the hub if you manage users across the hub.']);
+        $this->actingAs($anna)->postJson("/admin/users/{$newcomer->id}/roles", ['role_id' => $staff->id, 'fir_id' => $this->sweden->id])
+            ->assertForbidden()
+            ->assertJson(['message' => 'You can only give or take away roles in FIRs where you manage users.']);
+        $this->actingAs($anna)->postJson("/admin/users/{$newcomer->id}/roles", ['role_id' => $staff->id, 'fir_id' => null])
+            ->assertForbidden()
+            ->assertJson(['message' => 'You can only give or take away roles across the hub if you manage users across the hub.']);
 
         $this->assertSame(1, $newcomer->roleAssignments()->count());
     }
@@ -86,12 +88,13 @@ class FirScopedUserManagementTest extends TestCase
         $newcomer = User::factory()->create();
 
         // Event Staff also manages staffing, which this lead can't do in EKDK.
-        $this->actingAs($lead)->post("/admin/users/{$newcomer->id}/roles", ['role_id' => Role::findByName(Roles::EVENT_STAFF)->id, 'fir_id' => $this->copenhagen->id])
-            ->assertSessionHasErrors(['roles' => 'You can’t give or take away Event Staff, because it allows more than you can do yourself.']);
+        $this->actingAs($lead)->postJson("/admin/users/{$newcomer->id}/roles", ['role_id' => Role::findByName(Roles::EVENT_STAFF)->id, 'fir_id' => $this->copenhagen->id])
+            ->assertForbidden()
+            ->assertJson(['message' => 'You can’t give or take away Event Staff, because it allows more than you can do yourself.']);
 
         // vACC Staff views every event, which this lead can't do either.
         $this->actingAs($lead)->post("/admin/users/{$newcomer->id}/roles", ['role_id' => Role::findByName(Roles::VACC_STAFF)->id, 'fir_id' => $this->copenhagen->id])
-            ->assertSessionHasErrors('roles');
+            ->assertForbidden();
 
         $this->assertSame(0, $newcomer->roleAssignments()->count());
     }
@@ -104,8 +107,8 @@ class FirScopedUserManagementTest extends TestCase
         $inSweden = app(RoleAssignments::class)->give($kim, Roles::EVENT_STAFF, $this->sweden);
         $acrossTheHub = app(RoleAssignments::class)->give($kim, Roles::VACC_STAFF);
 
-        $this->actingAs($anna)->delete("/admin/users/{$kim->id}/roles/{$inSweden->id}")->assertSessionHasErrors('roles');
-        $this->actingAs($anna)->delete("/admin/users/{$kim->id}/roles/{$acrossTheHub->id}")->assertSessionHasErrors('roles');
+        $this->actingAs($anna)->delete("/admin/users/{$kim->id}/roles/{$inSweden->id}")->assertForbidden();
+        $this->actingAs($anna)->delete("/admin/users/{$kim->id}/roles/{$acrossTheHub->id}")->assertForbidden();
         $this->assertModelExists($inSweden);
         $this->assertModelExists($acrossTheHub);
 
@@ -151,9 +154,9 @@ class FirScopedUserManagementTest extends TestCase
         $this->actingAs($manager)->post("/admin/users/{$newcomer->id}/roles", ['role_id' => $staff->id, 'fir_id' => $this->copenhagen->id])
             ->assertSessionHasNoErrors();
         $this->actingAs($manager)->post("/admin/users/{$newcomer->id}/roles", ['role_id' => $staff->id, 'fir_id' => $this->sweden->id])
-            ->assertSessionHasErrors('roles');
+            ->assertForbidden();
         $this->actingAs($manager)->post("/admin/users/{$newcomer->id}/roles", ['role_id' => $staff->id, 'fir_id' => null])
-            ->assertSessionHasErrors('roles');
+            ->assertForbidden();
 
         $this->actingAs($manager)->get("/admin/users/{$newcomer->id}")->assertInertia(fn (Assert $page) => $page
             ->has('firs', 2)

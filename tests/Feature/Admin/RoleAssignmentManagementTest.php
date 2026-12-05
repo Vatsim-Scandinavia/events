@@ -11,6 +11,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class RoleAssignmentManagementTest extends TestCase
@@ -82,25 +83,69 @@ class RoleAssignmentManagementTest extends TestCase
         $this->assertSame(0, $user->roleAssignments()->count());
     }
 
-    public function test_you_cannot_hand_out_or_take_away_a_role_that_allows_more_than_you_can_do(): void
+    public function test_someone_who_manages_users_in_a_fir_can_give_and_take_away_roles_there(): void
+    {
+        $copenhagen = Fir::factory()->create(['icao' => 'EKDK']);
+        $manager = $this->userManager($copenhagen);
+        $user = User::factory()->create(['name' => 'Kim']);
+        $staff = Role::findByName(Roles::EVENT_STAFF);
+
+        $this->actingAs($manager)->post("/admin/users/{$user->id}/roles", ['role_id' => $staff->id, 'fir_id' => $copenhagen->id])
+            ->assertRedirect("/admin/users/{$user->id}")
+            ->assertSessionHasNoErrors();
+        $assignment = $user->roleAssignments()->sole();
+
+        $this->actingAs($manager)->delete("/admin/users/{$user->id}/roles/{$assignment->id}")
+            ->assertRedirect("/admin/users/{$user->id}");
+        $this->assertModelMissing($assignment);
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function refusals(): array
+    {
+        return [
+            'in another FIR' => [Roles::EVENT_STAFF, 'ESAA', 'You can only give or take away roles in FIRs where you manage users.'],
+            'Hub-wide' => [Roles::EVENT_STAFF, 'hub', 'You can only give or take away roles across the hub if you manage users across the hub.'],
+            'a Role that allows more' => [Roles::VACC_STAFF, 'EKDK', 'You can’t give or take away vACC Staff, because it allows more than you can do yourself.'],
+            'Administrator' => [Roles::ADMINISTRATOR, 'hub', 'Only Administrators can give or take away Administrator.'],
+        ];
+    }
+
+    #[DataProvider('refusals')]
+    public function test_giving_or_taking_away_a_role_they_may_not_is_forbidden_with_a_message(string $roleName, string $place, string $message): void
+    {
+        $copenhagen = Fir::factory()->create(['icao' => 'EKDK']);
+        $fir = match ($place) {
+            'EKDK' => $copenhagen,
+            'ESAA' => Fir::factory()->create(['icao' => 'ESAA']),
+            'hub' => null,
+        };
+        $manager = $this->userManager($copenhagen);
+        $role = Role::findByName($roleName);
+        $user = User::factory()->create();
+
+        $this->actingAs($manager)->postJson("/admin/users/{$user->id}/roles", ['role_id' => $role->id, 'fir_id' => $fir?->id])
+            ->assertForbidden()
+            ->assertJson(['message' => $message]);
+        $this->assertSame(0, $user->roleAssignments()->count());
+
+        $holder = tap(User::factory()->create(), fn (User $holder) => app(RoleAssignments::class)->give($holder, $role, $fir));
+        $assignment = $holder->roleAssignments()->sole();
+
+        $this->actingAs($manager)->deleteJson("/admin/users/{$holder->id}/roles/{$assignment->id}")
+            ->assertForbidden()
+            ->assertJson(['message' => $message]);
+        $this->assertModelExists($assignment);
+    }
+
+    public function test_the_user_page_only_offers_roles_they_may_give_or_take_away(): void
     {
         // A user manager who can't manage events can't make anyone Event Staff, or an Administrator.
         $manager = User::factory()->create();
         app(RoleAssignments::class)->give($manager, Role::create(['name' => 'User Manager', 'permissions' => [Permission::ManageUsers->value]]));
-        $user = User::factory()->create();
-
-        foreach ([Roles::EVENT_STAFF, Roles::ADMINISTRATOR] as $role) {
-            $this->actingAs($manager)
-                ->post("/admin/users/{$user->id}/roles", ['role_id' => Role::findByName($role)->id])
-                ->assertSessionHasErrors(['roles' => "You can’t give or take away {$role}, because it allows more than you can do yourself."]);
-        }
-        $this->assertSame(0, $user->roleAssignments()->count());
-
-        // Nor take one away from someone else.
         $staff = User::factory()->staff()->create();
-        $assignment = $staff->roleAssignments()->sole();
-        $this->actingAs($manager)->delete("/admin/users/{$staff->id}/roles/{$assignment->id}")->assertSessionHasErrors('roles');
-        $this->assertModelExists($assignment);
 
         $this->actingAs($manager)->get("/admin/users/{$staff->id}")->assertInertia(fn (Assert $page) => $page
             ->where('assignments.0.canRemove', false)
@@ -169,5 +214,16 @@ class RoleAssignmentManagementTest extends TestCase
             ->where('users.data.0.name', 'Copenhagen Director')
             ->where('users.data.1.name', 'Copenhagen Staff')
         );
+    }
+
+    /**
+     * Someone who manages users and is Event Staff in the FIR, so can give Event Staff there.
+     */
+    private function userManager(Fir $fir): User
+    {
+        $manager = User::factory()->staff($fir)->create();
+        app(RoleAssignments::class)->give($manager, Role::create(['name' => 'User Manager', 'permissions' => [Permission::ManageUsers->value]]), $fir);
+
+        return $manager;
     }
 }

@@ -240,6 +240,9 @@ class UserManagementTest extends TestCase
         $this->artisan('users:make-admin', ['cid' => 1400000])->assertSuccessful();
         $this->assertTrue($this->holdsAcrossTheHub($user, Roles::ADMINISTRATOR));
 
+        $this->artisan('users:make-admin', ['cid' => 1400000])
+            ->expectsOutput("{$user->name} is already an Administrator.")
+            ->assertSuccessful();
         $this->artisan('users:make-admin', ['cid' => 999])->assertFailed();
     }
 

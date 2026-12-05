@@ -2,12 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Auth\Authorization;
 use App\Auth\RoleAssignments;
 use App\Auth\Roles;
 use App\Models\User;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Hands out the first Admin role, before anyone can do it from the admin pages.
@@ -16,7 +18,7 @@ use Illuminate\Console\Command;
 #[Description('Give a user the Admin role')]
 class MakeAdmin extends Command
 {
-    public function handle(RoleAssignments $roleAssignments): int
+    public function handle(RoleAssignments $roleAssignments, Authorization $authorization): int
     {
         $user = User::query()->find($this->argument('cid'));
 
@@ -26,7 +28,21 @@ class MakeAdmin extends Command
             return self::FAILURE;
         }
 
-        $roleAssignments->give($user, Roles::ADMINISTRATOR);
+        try {
+            $roleAssignments->give($user, Roles::ADMINISTRATOR);
+        } catch (ValidationException) {
+            // Refused as held already, but someone may have taken it away since: only report what's true now.
+            if (! $authorization->isAdministrator($user->fresh())) {
+                $this->error("{$user->name} couldn’t be made an Administrator. Try again.");
+
+                return self::FAILURE;
+            }
+
+            $this->info("{$user->name} is already an Administrator.");
+
+            return self::SUCCESS;
+        }
+
         $this->info("{$user->name} is now an Administrator.");
 
         return self::SUCCESS;
