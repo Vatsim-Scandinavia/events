@@ -30,7 +30,7 @@ final class RoleAssignments
     {
         $role = $role instanceof Role ? $role : Role::findByName($role);
 
-        if ($fir !== null && Roles::isAdministrator($role)) {
+        if ($fir !== null && Roles::isHubWideOnly($role)) {
             throw ValidationException::withMessages(['roles' => 'Administrator always applies across the hub.']);
         }
 
