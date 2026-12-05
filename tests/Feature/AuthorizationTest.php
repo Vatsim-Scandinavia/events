@@ -2,76 +2,84 @@
 
 namespace Tests\Feature;
 
-use App\Auth\Authorization;
+use App\Auth\RoleAssignments;
 use App\Auth\Roles;
-use App\Auth\Where;
 use App\Enums\Permission;
+use App\Models\ControllerGrant;
+use App\Models\Event;
 use App\Models\Fir;
 use App\Models\Role;
+use App\Models\RoleAssignment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Tests\TestCase;
 
+/**
+ * Where a Role counts, asked through the gate: a Role held in one FIR counts there, a Role held
+ * Hub-wide counts everywhere, and Administrators pass every ability.
+ */
 class AuthorizationTest extends TestCase
 {
     use RefreshDatabase;
 
+    private Fir $copenhagen;
+
+    private Fir $sweden;
+
+    private Role $userManager;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->copenhagen = Fir::factory()->create();
+        $this->sweden = Fir::factory()->create();
+        $this->userManager = Role::create(['name' => 'User Manager', 'permissions' => [Permission::ManageUsers->value]]);
+    }
+
     public function test_a_role_held_in_one_fir_counts_there_and_anywhere_but_not_hub_wide_or_elsewhere(): void
     {
-        $copenhagen = Fir::factory()->create();
-        $sweden = Fir::factory()->create();
-        $staff = User::factory()->staff($copenhagen)->create();
-        $authorization = app(Authorization::class);
+        $manager = User::factory()->withRole($this->userManager->name, $this->copenhagen)->create();
+        $gate = Gate::forUser($manager);
 
-        $this->assertTrue($authorization->holds($staff, Permission::ManageEvents, Where::in($copenhagen)));
-        $this->assertFalse($authorization->holds($staff, Permission::ManageEvents, Where::in($sweden)));
-        $this->assertTrue($authorization->holds($staff, Permission::ManageEvents, Where::anywhere()));
-        $this->assertFalse($authorization->holds($staff, Permission::ManageEvents, Where::hub()));
+        $this->assertTrue($gate->allows('create', [ControllerGrant::class, $this->copenhagen]));
+        $this->assertFalse($gate->allows('create', [ControllerGrant::class, $this->sweden]));
+        $this->assertTrue($gate->allows('viewAny', User::class));
+        $this->assertFalse($gate->allows('create', [ControllerGrant::class, null]));
     }
 
     public function test_a_role_held_hub_wide_counts_everywhere(): void
     {
-        $sweden = Fir::factory()->create();
-        $vaccStaff = User::factory()->vaccStaff()->create();
-        $authorization = app(Authorization::class);
+        $manager = User::factory()->withRole($this->userManager->name)->create();
+        $gate = Gate::forUser($manager);
 
-        $this->assertTrue($authorization->holds($vaccStaff, Permission::ViewEvents, Where::hub()));
-        $this->assertTrue($authorization->holds($vaccStaff, Permission::ViewEvents, Where::in($sweden)));
-        $this->assertTrue($authorization->holds($vaccStaff, Permission::ViewEvents, Where::anywhere()));
+        $this->assertTrue($gate->allows('create', [ControllerGrant::class, null]));
+        $this->assertTrue($gate->allows('create', [ControllerGrant::class, $this->sweden]));
+        $this->assertTrue($gate->allows('viewAny', User::class));
     }
 
-    public function test_the_permissions_held_hub_wide_leave_out_roles_held_in_one_fir(): void
+    public function test_what_someone_can_do_hub_wide_leaves_out_roles_held_in_one_fir(): void
     {
-        $copenhagen = Fir::factory()->create();
-        $user = User::factory()->vaccStaff()->withRole(Roles::EVENT_STAFF, $copenhagen)->create();
-        $authorization = app(Authorization::class);
+        $manager = User::factory()->vaccStaff()->withRole(Roles::EVENT_STAFF, $this->copenhagen)->create();
+        app(RoleAssignments::class)->give($manager, $this->userManager);
+        $eventStaff = Role::findByName(Roles::EVENT_STAFF);
+        $gate = Gate::forUser($manager);
 
-        $this->assertEqualsCanonicalizing([Permission::ViewEvents->value], $authorization->permissionsAt($user, Where::hub())->all());
-        $this->assertEqualsCanonicalizing(
-            [Permission::ViewEvents->value, Permission::ManageEvents->value, Permission::ManageStaffing->value],
-            $authorization->permissionsAt($user, Where::in($copenhagen))->all(),
-        );
+        $this->assertTrue($gate->allows('create', [RoleAssignment::class, $eventStaff, $this->copenhagen]));
+        $this->assertFalse($gate->allows('create', [RoleAssignment::class, $eventStaff, null]));
     }
 
-    public function test_the_firs_where_a_permission_is_held_are_listed_or_every_fir_when_held_hub_wide(): void
-    {
-        $copenhagen = Fir::factory()->create();
-        Fir::factory()->create();
-        $authorization = app(Authorization::class);
-
-        $this->assertSame([$copenhagen->id], $authorization->firsWhere(User::factory()->staff($copenhagen)->create(), Permission::ManageEvents, Permission::ViewEvents));
-        $this->assertNull($authorization->firsWhere(User::factory()->vaccStaff()->create(), Permission::ManageEvents, Permission::ViewEvents));
-        $this->assertSame([], $authorization->firsWhere(User::factory()->create(), Permission::ManageEvents));
-    }
-
-    public function test_administrators_hold_every_permission_everywhere_without_storing_any(): void
+    public function test_administrators_pass_every_ability_without_storing_any_permission(): void
     {
         $admin = User::factory()->admin()->create();
-        $authorization = app(Authorization::class);
+        $draft = Event::factory()->draft()->create(['fir_id' => $this->sweden->id]);
+        $gate = Gate::forUser($admin);
 
         $this->assertTrue(Role::findByName(Roles::ADMINISTRATOR)->permissions->isEmpty());
-        $this->assertTrue($authorization->isAdministrator($admin));
-        $this->assertTrue($authorization->holds($admin, Permission::ManageUsers, Where::hub()));
-        $this->assertNull($authorization->firsWhere($admin, Permission::ManageEvents));
+        $this->assertTrue($gate->allows('update', $draft));
+        $this->assertTrue($gate->allows('staff', $draft));
+        $this->assertTrue($gate->allows('create', [ControllerGrant::class, null]));
+        $this->assertTrue($gate->allows('viewEmail', User::class));
     }
 }

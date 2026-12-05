@@ -47,7 +47,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Administrators may do everything; everyone else is asked through the policies.
+        // The only check that recognises Administrators: they may do everything, and the policies
+        // never ask about them. Queries, which can't ask the gate, count them themselves.
         $authorization = $this->app->make(Authorization::class);
 
         Gate::before(fn (User $user) => $authorization->isAdministrator($user) ? true : null);
