@@ -52,7 +52,8 @@ final class RoleAssignments
      */
     public function remove(RoleAssignment $assignment): void
     {
-        $assignment->loadMissing('role', 'user');
+        // Loaded before the delete, so whoever reports it needs nothing more from the database.
+        $assignment->loadMissing('role', 'fir', 'user');
 
         DB::transaction(function () use ($assignment) {
             // Two admins removing each other at once must not both pass the check below.
