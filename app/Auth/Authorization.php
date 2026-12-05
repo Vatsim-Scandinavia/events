@@ -15,8 +15,9 @@ use Illuminate\Support\Collection;
  * Callers normally ask through Laravel's gates and policies (`can`, `authorize`, `@can`), which
  * are defined on top of this. Administrators may do everything, everywhere, but the checks here
  * don't know that: Gate::before lets them through every ability (see AppServiceProvider), so
- * asking anything here other than through the gate leaves them out. Only firsWhere, which list
- * filters use as a query because they can't ask the gate row by row, counts them itself.
+ * asking anything here other than through the gate leaves them out. Queries can't ask the gate
+ * row by row, so the query helpers count them themselves: firsWhere for the list filters, and
+ * whereAdministrator for Controllers' who-may-staff queries.
  */
 final class Authorization
 {
