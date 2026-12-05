@@ -64,6 +64,7 @@ class SiteSettingsTest extends TestCase
             $this->get('/admin/settings')->assertForbidden();
             $this->post('/admin/settings', $this->payload(['name' => 'Hijacked']))->assertForbidden();
             $this->post('/admin/settings', $this->payload(['name' => '']))->assertForbidden();
+            $this->post('/admin/settings', $this->payload(['subdivision' => ['SCA']]))->assertForbidden();
         }
 
         $this->get('/')->assertInertia(fn (Assert $page) => $page->where('vacc.name', 'Example vACC'));
