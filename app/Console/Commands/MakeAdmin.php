@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Hands out the first Admin role, before anyone can do it from the admin pages.
@@ -26,7 +27,14 @@ class MakeAdmin extends Command
             return self::FAILURE;
         }
 
-        $roleAssignments->give($user, Roles::ADMINISTRATOR);
+        try {
+            $roleAssignments->give($user, Roles::ADMINISTRATOR);
+        } catch (ValidationException) {
+            $this->info("{$user->name} is already an Administrator.");
+
+            return self::SUCCESS;
+        }
+
         $this->info("{$user->name} is now an Administrator.");
 
         return self::SUCCESS;

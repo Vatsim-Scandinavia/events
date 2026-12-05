@@ -13,8 +13,8 @@ use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
-use InvalidArgumentException;
 use Tests\TestCase;
 
 class RoleAssignmentTest extends TestCase
@@ -53,20 +53,26 @@ class RoleAssignmentTest extends TestCase
 
     public function test_administrator_cannot_be_held_in_a_single_fir(): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionObject(ValidationException::withMessages(['roles' => 'Administrator always applies across the hub.']));
 
         app(RoleAssignments::class)->give(User::factory()->create(), Roles::ADMINISTRATOR, Fir::factory()->create());
     }
 
-    public function test_holding_a_role_twice_in_the_same_place_keeps_one_assignment(): void
+    public function test_giving_a_role_twice_in_the_same_place_is_refused_and_keeps_one_assignment(): void
     {
-        $fir = Fir::factory()->create();
-        $user = User::factory()->create();
+        $fir = Fir::factory()->create(['icao' => 'EKDK']);
+        $user = User::factory()->create(['name' => 'Kim']);
+        app(RoleAssignments::class)->give($user, Roles::EVENT_STAFF);
+        app(RoleAssignments::class)->give($user, Roles::EVENT_STAFF, $fir);
 
-        app(RoleAssignments::class)->give($user, Roles::EVENT_STAFF);
-        app(RoleAssignments::class)->give($user, Roles::EVENT_STAFF);
-        app(RoleAssignments::class)->give($user, Roles::EVENT_STAFF, $fir);
-        app(RoleAssignments::class)->give($user, Roles::EVENT_STAFF, $fir);
+        foreach ([[null, 'Kim already has Event Staff.'], [$fir, 'Kim already has Event Staff · EKDK.']] as [$place, $message]) {
+            try {
+                app(RoleAssignments::class)->give($user, Roles::EVENT_STAFF, $place);
+                $this->fail('Giving a role held already should be refused.');
+            } catch (ValidationException $exception) {
+                $this->assertSame(['roles' => [$message]], $exception->errors());
+            }
+        }
 
         $this->assertSame(2, $user->roleAssignments()->count());
     }
@@ -127,7 +133,6 @@ class RoleAssignmentTest extends TestCase
         // Another admin's request got there first, after this one checked.
         app(RoleAssignments::class)->give($kim, $staff);
 
-        $this->assertFalse(app(RoleAssignments::class)->give($kim, $staff)->wasRecentlyCreated);
         // The race itself: the insert hits the unique index and falls back to the existing row.
         $this->assertFalse($kim->roleAssignments()->createOrFirst(['role_id' => $staff->id, 'fir_id' => null])->wasRecentlyCreated);
 

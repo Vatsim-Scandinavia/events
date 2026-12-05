@@ -9,8 +9,8 @@ use App\Models\User;
 /**
  * Who may see Accounts on the user admin pages. Anyone who manages users, Hub-wide or in a FIR,
  * may see everyone: a FIR's user managers must find newcomers before they hold any role there.
- * Which roles and Controller Grants they may then give or take away is decided where it's done,
- * in RoleAssignments and Controllers.
+ * Which roles they may then give or take away is decided by RoleAssignmentPolicy, and which
+ * Controller Grants in Controllers.
  *
  * Administrators pass every check before these run (see AppServiceProvider).
  */
