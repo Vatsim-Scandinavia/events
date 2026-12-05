@@ -263,7 +263,7 @@ class ControllersTest extends TestCase
         foreach ([$this->sweden->id, null] as $firId) {
             $this->actingAs($admin)->post("/admin/users/{$visitor->id}/controller-grants", ['fir_id' => $firId])->assertSessionHasNoErrors();
         }
-        $this->assertSame(2, $visitor->controllerGrants()->count());
+        $this->assertEqualsCanonicalizing([$this->sweden->id, null], $visitor->controllerGrants()->pluck('fir_id')->all());
 
         foreach ($visitor->controllerGrants as $grant) {
             $this->actingAs($admin)->delete("/admin/users/{$visitor->id}/controller-grants/{$grant->id}")->assertSessionHasNoErrors();
