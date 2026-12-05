@@ -3,7 +3,6 @@
 namespace App\Auth;
 
 use App\Enums\Permission;
-use App\Models\Fir;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -90,41 +89,6 @@ final class Authorization
     public function within(User $user, iterable $permissions, Where $where): bool
     {
         return collect($permissions)->diff($this->permissionsAt($user, $where))->isEmpty();
-    }
-
-    /**
-     * Whether the user may give or take away the role there: they must manage users there, and
-     * the role must allow no more than they can do there, so managing users never becomes a way
-     * to gain permissions.
-     *
-     * Administrator also runs the Hub's configuration, which no permission covers, so only
-     * Administrators can hand it out or take it away.
-     */
-    public function mayGrant(User $user, Role $role, Where $where): bool
-    {
-        if (Roles::isAdministrator($role)) {
-            return $this->isAdministrator($user);
-        }
-
-        return $this->managesUsers($user, $where) && $this->within($user, $role->permissions->pluck('value'), $where);
-    }
-
-    /**
-     * Where the user may give the role: Hub-wide (null) and the FIRs (by id), in that order.
-     * Empty when they can't give it anywhere.
-     *
-     * @param  Collection<int, Fir>  $firs
-     * @return list<int|null>
-     */
-    public function grantableIn(User $user, Role $role, Collection $firs): array
-    {
-        $places = Roles::isAdministrator($role) ? [null] : [null, ...$firs->all()];
-
-        return collect($places)
-            ->filter(fn (?Fir $fir) => $this->mayGrant($user, $role, Where::at($fir)))
-            ->map(fn (?Fir $fir) => $fir?->id)
-            ->values()
-            ->all();
     }
 
     /**

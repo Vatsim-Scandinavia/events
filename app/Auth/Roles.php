@@ -11,7 +11,7 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 
 /**
- * The roles the hub ships with. Who may hand out which role is decided by Authorization.
+ * The roles the hub ships with. Who may hand out which role is decided by RoleAssignmentPolicy.
  *
  * Built-in roles can't be renamed or deleted. Administrator holds every permission by rule,
  * whatever its stored permissions say, and applies across the hub. Someone holding no role at

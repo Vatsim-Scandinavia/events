@@ -87,19 +87,39 @@ class UserController extends Controller
                     'id' => $assignment->id,
                     'role' => $assignment->role->name,
                     'fir' => $assignment->fir ? ['icao' => $assignment->fir->icao, 'name' => $assignment->fir->name] : null,
-                    'canRemove' => $authorization->mayGrant($request->user(), $assignment->role, Where::at($assignment->fir)),
+                    'canRemove' => $request->user()->can('delete', $assignment),
                 ])
                 ->values(),
             'roles' => $roles->map(fn (Role $role) => [
                 'id' => $role->id,
                 'name' => $role->name,
                 'permissions' => Roles::permissionLabels($role),
-                'grantableIn' => $authorization->grantableIn($request->user(), $role, $firs),
+                'grantableIn' => $this->placesToGive($request->user(), $role, $firs),
                 'hubOnly' => Roles::isAdministrator($role),
             ]),
             'firs' => $firs,
             'controller' => $this->controller($request->user(), $user, $firs, $authorization, $controllers),
         ]);
+    }
+
+    /**
+     * Where the RoleAssignment policy lets the signed-in user give the Role: Hub-wide (null), then
+     * the FIRs (by id), in that order. Administrator is only ever given Hub-wide.
+     *
+     * @param  User  $actor  The signed-in user.
+     * @param  Role  $role  The Role to give.
+     * @param  Collection<int, Fir>  $firs
+     * @return list<int|null>
+     */
+    private function placesToGive(User $actor, Role $role, Collection $firs): array
+    {
+        $places = Roles::isAdministrator($role) ? [null] : [null, ...$firs->all()];
+
+        return collect($places)
+            ->filter(fn (?Fir $fir) => $actor->can('create', [RoleAssignment::class, $role, $fir]))
+            ->map(fn (?Fir $fir) => $fir?->id)
+            ->values()
+            ->all();
     }
 
     /**

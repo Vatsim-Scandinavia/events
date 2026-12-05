@@ -157,6 +157,106 @@ class RoleAssignmentManagementTest extends TestCase
         );
     }
 
+    /**
+     * Who views Kim's page, where they're offered each Role (Hub-wide as null, then FIRs by ICAO)
+     * and which of Kim's Role Assignments they may take away.
+     *
+     * Kim is vACC Staff Hub-wide, Event Staff in EKDK and ESAA, and User Manager in EKDK.
+     *
+     * - EKDK manager: manages users and is Event Staff in EKDK.
+     * - EKDK user manager: only manages users, in EKDK, so can't give Event Staff.
+     * - Hub-wide manager: manages users and is Event Staff Hub-wide, but can't view events.
+     *
+     * The policy matrix's other holders (Event Staff, a Controller, a Pilot) manage users nowhere,
+     * so they can't open the page at all.
+     *
+     * @return array<string, array{string, array<string, list<string|null>>, array<string, bool>}>
+     */
+    public static function viewers(): array
+    {
+        return [
+            'Administrator' => ['administrator', [
+                Roles::ADMINISTRATOR => [null],
+                Roles::EVENT_STAFF => [null, 'EKDK', 'ESAA'],
+                'User Manager' => [null, 'EKDK', 'ESAA'],
+                Roles::VACC_STAFF => [null, 'EKDK', 'ESAA'],
+            ], [
+                'vACC Staff' => true,
+                'Event Staff · EKDK' => true,
+                'Event Staff · ESAA' => true,
+                'User Manager · EKDK' => true,
+            ]],
+            'hub-wide manager' => ['hub-manager', [
+                Roles::ADMINISTRATOR => [],
+                Roles::EVENT_STAFF => [null, 'EKDK', 'ESAA'],
+                'User Manager' => [null, 'EKDK', 'ESAA'],
+                Roles::VACC_STAFF => [],
+            ], [
+                'vACC Staff' => false,
+                'Event Staff · EKDK' => true,
+                'Event Staff · ESAA' => true,
+                'User Manager · EKDK' => true,
+            ]],
+            'EKDK manager' => ['ekdk-manager', [
+                Roles::ADMINISTRATOR => [],
+                Roles::EVENT_STAFF => ['EKDK'],
+                'User Manager' => ['EKDK'],
+                Roles::VACC_STAFF => [],
+            ], [
+                'vACC Staff' => false,
+                'Event Staff · EKDK' => true,
+                'Event Staff · ESAA' => false,
+                'User Manager · EKDK' => true,
+            ]],
+            'EKDK user manager' => ['ekdk-user-manager', [
+                Roles::ADMINISTRATOR => [],
+                Roles::EVENT_STAFF => [],
+                'User Manager' => ['EKDK'],
+                Roles::VACC_STAFF => [],
+            ], [
+                'vACC Staff' => false,
+                'Event Staff · EKDK' => false,
+                'Event Staff · ESAA' => false,
+                'User Manager · EKDK' => true,
+            ]],
+        ];
+    }
+
+    /**
+     * @param  string  $viewer  Who views Kim's page, as named in viewers().
+     * @param  array<string, list<string|null>>  $offered
+     * @param  array<string, bool>  $removable
+     */
+    #[DataProvider('viewers')]
+    public function test_the_user_page_offers_each_role_where_the_viewer_may_give_it_and_removes_what_they_may_take_away(string $viewer, array $offered, array $removable): void
+    {
+        $ekdk = Fir::factory()->create(['icao' => 'EKDK']);
+        $esaa = Fir::factory()->create(['icao' => 'ESAA']);
+        $userManager = Role::create(['name' => 'User Manager', 'permissions' => [Permission::ManageUsers->value]]);
+        $roleAssignments = app(RoleAssignments::class);
+        $actor = match ($viewer) {
+            'administrator' => User::factory()->admin()->create(),
+            'hub-manager' => tap(User::factory()->staff()->create(), fn (User $user) => $roleAssignments->give($user, $userManager)),
+            'ekdk-manager' => tap(User::factory()->staff($ekdk)->create(), fn (User $user) => $roleAssignments->give($user, $userManager, $ekdk)),
+            'ekdk-user-manager' => tap(User::factory()->create(), fn (User $user) => $roleAssignments->give($user, $userManager, $ekdk)),
+        };
+        $kim = User::factory()->create();
+        $roleAssignments->give($kim, Roles::VACC_STAFF);
+        $roleAssignments->give($kim, Roles::EVENT_STAFF, $ekdk);
+        $roleAssignments->give($kim, Roles::EVENT_STAFF, $esaa);
+        $roleAssignments->give($kim, $userManager, $ekdk);
+        $icaos = [$ekdk->id => 'EKDK', $esaa->id => 'ESAA'];
+
+        $this->actingAs($actor)->get("/admin/users/{$kim->id}")->assertInertia(fn (Assert $page) => $page
+            ->where('roles', fn ($roles) => collect($roles)
+                ->mapWithKeys(fn (array $role) => [$role['name'] => array_map(fn (?int $fir) => $fir === null ? null : $icaos[$fir], $role['grantableIn'])])
+                ->all() === $offered)
+            ->where('assignments', fn ($assignments) => collect($assignments)
+                ->mapWithKeys(fn (array $assignment) => [$assignment['role'].($assignment['fir'] ? ' · '.$assignment['fir']['icao'] : '') => $assignment['canRemove']])
+                ->all() === $removable)
+        );
+    }
+
     public function test_the_last_administrator_cannot_be_removed(): void
     {
         $admin = User::factory()->admin()->create();
