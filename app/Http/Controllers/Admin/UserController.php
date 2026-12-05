@@ -35,7 +35,7 @@ class UserController extends Controller
         Gate::authorize('viewAny', User::class);
 
         $search = trim((string) $request->query('search', ''));
-        $showEmail = $request->user()->can('administer');
+        $canViewEmail = $request->user()->can('viewEmail', User::class);
         $role = $request->integer('role') ?: null;
         $fir = $request->integer('fir') ?: null;
 
@@ -48,7 +48,7 @@ class UserController extends Controller
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
                 ->whereRaw("name {$like} ? escape '!'", ['%'.$this->literal($search).'%'])
                 // Only those who can see email addresses can search by them.
-                ->when($showEmail, fn ($query) => $query->orWhereRaw("email {$like} ? escape '!'", ['%'.$this->literal($search).'%']))
+                ->when($canViewEmail, fn ($query) => $query->orWhereRaw("email {$like} ? escape '!'", ['%'.$this->literal($search).'%']))
                 ->orWhereRaw("{$cid} like ? escape '!'", [$this->literal($search).'%'])))
             // Both filters have to match the same assignment: Event Staff *in* EKDK.
             ->when($role || $fir, fn ($query) => $query->whereHas('roleAssignments', fn (Builder $query) => $query
@@ -57,13 +57,14 @@ class UserController extends Controller
             ->orderBy('name')
             ->paginate(25)
             ->withQueryString()
-            ->through(fn (User $user) => $this->summary($user, $showEmail));
+            ->through(fn (User $user) => $this->summary($user, $canViewEmail));
 
         return Inertia::render('Admin/Users/Index', [
             'users' => $users,
             'filters' => ['search' => $search, 'role' => $role, 'fir' => $fir],
             'roles' => Role::query()->orderBy('name')->get(['id', 'name']),
             'firs' => Fir::query()->orderBy('icao')->get(['id', 'icao', 'name']),
+            'canViewEmail' => $canViewEmail,
         ]);
     }
 
@@ -78,7 +79,7 @@ class UserController extends Controller
             ->values();
 
         return Inertia::render('Admin/Users/Edit', [
-            'user' => $this->summary($user, $request->user()->can('administer')),
+            'user' => $this->summary($user, $request->user()->can('viewEmail', User::class)),
             // Roles held across the hub first, then those held in one FIR.
             'assignments' => $user->roleAssignments()->with('role', 'fir')->get()
                 ->sortBy(fn (RoleAssignment $assignment) => [$assignment->fir_id === null ? 0 : 1, $assignment->role->name, $assignment->fir?->icao])
@@ -131,16 +132,16 @@ class UserController extends Controller
     }
 
     /**
-     * Email addresses are only sent to Administrators; others see name, CID and roles.
+     * Email addresses are only sent to those the User policy lets see them; others see name, CID and roles.
      *
      * @return array<string, mixed>
      */
-    private function summary(User $user, bool $showEmail): array
+    private function summary(User $user, bool $canViewEmail): array
     {
         return [
             'id' => $user->id,
             'name' => $user->name,
-            ...($showEmail ? ['email' => $user->email] : []),
+            ...($canViewEmail ? ['email' => $user->email] : []),
             'cid' => $user->id,
             'rating' => $user->rating?->label(),
             'roles' => Roles::labelsFor($user),

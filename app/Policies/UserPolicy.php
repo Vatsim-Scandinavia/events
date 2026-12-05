@@ -33,4 +33,13 @@ class UserPolicy
     {
         return $this->authorization->managesUsers($user, Where::anywhere());
     }
+
+    /**
+     * See Members' email addresses and find Members by them. Only Administrators may, through
+     * Gate::before, so Member Details stay private from user managers.
+     */
+    public function viewEmail(User $user): bool
+    {
+        return false;
+    }
 }
