@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Auth\Authorization;
 use App\Auth\Controllers;
 use App\Auth\Roles;
-use App\Auth\Where;
 use App\Enums\ControllerGrantOrigin;
 use App\Http\Controllers\Controller;
 use App\Models\ControllerGrant;
@@ -72,11 +71,16 @@ class UserController extends Controller
     {
         Gate::authorize('view', $user);
 
-        $roles = Role::query()->orderBy('name')->get();
-        // Only the FIRs the signed-in user may give roles in.
-        $firs = Fir::query()->orderBy('icao')->get(['id', 'icao', 'name'])
-            ->filter(fn (Fir $fir) => $authorization->managesUsers($request->user(), Where::in($fir)))
-            ->values();
+        $everyFir = Fir::query()->orderBy('icao')->get(['id', 'icao', 'name']);
+        $roles = Role::query()->orderBy('name')->get()->map(fn (Role $role) => [
+            'id' => $role->id,
+            'name' => $role->name,
+            'permissions' => Roles::permissionLabels($role),
+            'grantableIn' => $this->placesToGive($request->user(), $role, $everyFir),
+            'hubOnly' => Roles::isAdministrator($role),
+        ]);
+        $controller = $this->controller($request->user(), $user, $everyFir, $authorization, $controllers);
+        $firs = $this->firsOffered($everyFir, $roles->pluck('grantableIn')->push($controller['grantableIn']));
 
         return Inertia::render('Admin/Users/Edit', [
             'user' => $this->summary($user, $request->user()->can('viewEmail', User::class)),
@@ -90,16 +94,25 @@ class UserController extends Controller
                     'canRemove' => $request->user()->can('delete', $assignment),
                 ])
                 ->values(),
-            'roles' => $roles->map(fn (Role $role) => [
-                'id' => $role->id,
-                'name' => $role->name,
-                'permissions' => Roles::permissionLabels($role),
-                'grantableIn' => $this->placesToGive($request->user(), $role, $firs),
-                'hubOnly' => Roles::isAdministrator($role),
-            ]),
+            'roles' => $roles,
             'firs' => $firs,
-            'controller' => $this->controller($request->user(), $user, $firs, $authorization, $controllers),
+            'controller' => $controller,
         ]);
+    }
+
+    /**
+     * The FIRs the signed-in user may give a Role or make someone a Controller in, out of every
+     * place the policies offered. Hub-wide (null) isn't a FIR, so it's left out.
+     *
+     * @param  Collection<int, Fir>  $everyFir
+     * @param  Collection<int, list<int|null>>  $offeredPlaces  Each offer's places, from placesToGive and placesToMakeController.
+     * @return Collection<int, Fir>
+     */
+    private function firsOffered(Collection $everyFir, Collection $offeredPlaces): Collection
+    {
+        $firIds = $offeredPlaces->flatten()->reject(fn (?int $place) => $place === null)->unique();
+
+        return $everyFir->filter(fn (Fir $fir) => $firIds->contains($fir->id))->values();
     }
 
     /**
@@ -125,6 +138,8 @@ class UserController extends Controller
     /**
      * Where the user is a Controller, where the signed-in user may make them one by hand, and
      * which hand grants they may take away. A Controller Source's grants are never removed here.
+     * Whether they're an Administrator only shows a badge, so it uses Authorization's one
+     * definition rather than the gate.
      *
      * @param  User  $actor  The signed-in user.
      * @param  User  $user  The user whose page it is.

@@ -12,10 +12,17 @@ use Illuminate\Support\Collection;
  * taking away roles happens elsewhere.
  *
  * Callers normally ask through Laravel's gates and policies (`can`, `authorize`, `@can`), which
- * are defined on top of this. Administrators may do everything, everywhere.
+ * are defined on top of this. Administrators may do everything, everywhere, but the checks here
+ * don't know that: Gate::before lets them through every ability (see AppServiceProvider), so
+ * asking anything here other than through the gate leaves them out. Only firsWhere, which list
+ * filters use as a query because they can't ask the gate row by row, counts them itself.
  */
 final class Authorization
 {
+    /**
+     * Whether the user holds Administrator, which only ever applies Hub-wide. The one definition
+     * of an Administrator: checks recognise them through Gate::before, never by calling this.
+     */
     public function isAdministrator(User $user): bool
     {
         return $user->roles->contains(fn (Role $role) => Roles::isAdministrator($role) && $role->pivot->fir_id === null);
@@ -26,10 +33,6 @@ final class Authorization
      */
     public function holds(User $user, Permission $permission, Where $where): bool
     {
-        if ($this->isAdministrator($user)) {
-            return true;
-        }
-
         return $this->rolesAt($user, $where)->contains(fn (Role $role) => $role->grants($permission));
     }
 
@@ -40,10 +43,6 @@ final class Authorization
      */
     public function permissionsAt(User $user, Where $where): Collection
     {
-        if ($this->isAdministrator($user)) {
-            return collect(Permission::values());
-        }
-
         return $this->rolesAt($user, $where)
             ->flatMap(fn (Role $role) => $role->permissions->pluck('value'))
             ->unique()
@@ -54,10 +53,17 @@ final class Authorization
      * The FIRs (by id) where the user holds any of the permissions, or null when they hold one
      * Hub-wide, which covers every FIR.
      *
+     * List filters use this as a query, so Gate::before never runs for it: it counts an
+     * Administrator as covering every FIR itself, to agree with the policies.
+     *
      * @return list<int>|null
      */
     public function firsWhere(User $user, Permission ...$permissions): ?array
     {
+        if ($this->isAdministrator($user)) {
+            return null;
+        }
+
         foreach ($permissions as $permission) {
             if ($this->holds($user, $permission, Where::hub())) {
                 return null;

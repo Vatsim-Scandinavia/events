@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Auth\Controllers;
 use App\Auth\RoleAssignments;
-use App\Auth\Where;
 use App\Enums\ControllerGrantOrigin;
 use App\Enums\ControllerRating;
 use App\Enums\Permission;
@@ -72,7 +71,7 @@ class ControllersTest extends TestCase
         $this->useControllerRule('SCA', $ruleOn);
         $member = User::factory()->rated($rating)->create(['subdivision' => $subdivision]);
 
-        $this->assertSame($isController, app(Controllers::class)->isController($member, Where::in($this->sweden)));
+        $this->assertSame($isController, $member->can('staff', $this->eventIn($this->sweden)));
         $this->assertSame($isController, app(Controllers::class)->controllersFor($this->eventIn($this->sweden))->whereKey($member->id)->exists());
     }
 
@@ -112,7 +111,7 @@ class ControllersTest extends TestCase
         $this->assertFalse(app(Controllers::class)->ruleApplies($member));
     }
 
-    public function test_administrators_are_controllers_everywhere(): void
+    public function test_administrators_may_staff_every_event(): void
     {
         $admin = User::factory()->admin()->create();
 
