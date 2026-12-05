@@ -34,7 +34,7 @@ class ListFiltersMatchPoliciesTest extends TestCase
     }
 
     /**
-     * Each viewer, the FIRs whose Drafts they see, and whether they may list users.
+     * Each viewer is listed with the FIRs whose Drafts they see and whether they may list users.
      *
      * @return array<string, array{string, list<string>, bool}>
      */
@@ -55,6 +55,8 @@ class ListFiltersMatchPoliciesTest extends TestCase
     }
 
     /**
+     * The events list is also open to guests, who see no Drafts.
+     *
      * @return array<string, array{string|null, list<string>, bool}>
      */
     public static function eventViewers(): array
@@ -105,29 +107,31 @@ class ListFiltersMatchPoliciesTest extends TestCase
                 ->values()
                 ->all();
 
-            $this->assertSame($viewable, $listed, 'Listing '.($fir->icao ?? 'every FIR'));
-            $this->assertSame($listsUsers, $listed !== []);
+            $listing = 'Listing '.($fir->icao ?? 'every FIR');
+
+            $this->assertSame($listsUsers, $listed !== null, $listing);
+            $this->assertSame($viewable, $listed ?? [], $listing);
         }
     }
 
     /**
-     * The users the list shows them, filtered to those holding a role in the FIR, or nobody when the list is refused.
+     * Lists the users the viewer is shown, filtered to those holding a role in the FIR, or null when the list is refused.
      *
-     * @return list<int>
+     * @return list<int>|null
      */
-    private function listedUserIds(User $user, ?Fir $fir): array
+    private function listedUserIds(User $user, ?Fir $fir): ?array
     {
         $response = $this->actingAs($user)->get(route('admin.users.index', ['fir' => $fir?->id]));
 
         if ($response->isForbidden()) {
-            return [];
+            return null;
         }
 
         return collect($response->assertOk()->inertiaProps('users.data'))->pluck('id')->sort()->values()->all();
     }
 
     /**
-     * Someone as named in viewers(), holding their role or Controller Grant Hub-wide or in EKDK.
+     * Creates the viewer named in viewers(), holding their role or Controller Grant Hub-wide or in EKDK.
      */
     private function viewer(string $viewer): User
     {
@@ -146,7 +150,7 @@ class ListFiltersMatchPoliciesTest extends TestCase
     }
 
     /**
-     * Someone who manages users Hub-wide, or only in the given FIR.
+     * Creates someone who manages users Hub-wide, or only in the given FIR.
      */
     private function userManager(?Fir $fir = null): User
     {
