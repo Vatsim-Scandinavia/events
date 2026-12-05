@@ -127,9 +127,15 @@ final class ShiftBookings
 
     /**
      * Who may cancel which booking is decided by ShiftBookingPolicy.
+     *
+     * @throws ValidationException when the booking is archived
      */
     public function cancel(ShiftBooking $booking): void
     {
+        if ($booking->isArchived()) {
+            throw ValidationException::withMessages(['booking' => 'Bookings are archived once the event has ended.']);
+        }
+
         $occurrence = $booking->occurrence;
 
         $booking->delete();

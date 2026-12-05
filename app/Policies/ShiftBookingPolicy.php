@@ -9,8 +9,9 @@ use Illuminate\Auth\Access\Response;
 /**
  * Who may cancel a shift booking, and until when.
  *
- * Administrators pass every check before these run (see AppServiceProvider). Whether a shift
- * may be booked at all lives in App\Staffing\ShiftBookings.
+ * Administrators pass every check before these run (see AppServiceProvider). Archived bookings
+ * stay as they are even for them, a rule App\Staffing\ShiftBookings enforces; the denial here
+ * only explains it to staffing managers with a 403.
  */
 class ShiftBookingPolicy
 {
@@ -24,7 +25,7 @@ class ShiftBookingPolicy
         $occurrence = $shiftBooking->occurrence;
 
         if ($user->can('manageStaffing', $occurrence->event)) {
-            if ($occurrence->hasEnded()) {
+            if ($shiftBooking->isArchived()) {
                 return Response::deny('Bookings are archived once the event has ended.');
             }
 
