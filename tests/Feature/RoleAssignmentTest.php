@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Auth\RoleAssignments;
 use App\Auth\Roles;
 use App\Enums\Permission;
+use App\Models\Event;
 use App\Models\Fir;
 use App\Models\Role;
 use App\Models\RoleAssignment;
@@ -26,17 +27,17 @@ class RoleAssignmentTest extends TestCase
         $sweden = Fir::factory()->create();
         $staff = User::factory()->staff($copenhagen)->create();
 
-        $this->assertTrue(Gate::forUser($staff)->allows('manage-events', $copenhagen));
-        $this->assertFalse(Gate::forUser($staff)->allows('manage-events', $sweden));
+        $this->assertTrue(Gate::forUser($staff)->allows('create', [Event::class, $copenhagen]));
+        $this->assertFalse(Gate::forUser($staff)->allows('create', [Event::class, $sweden]));
         // Without a FIR, it's enough to hold the permission somewhere.
-        $this->assertTrue(Gate::forUser($staff)->allows('manage-events'));
+        $this->assertTrue(Gate::forUser($staff)->allows('create', Event::class));
     }
 
     public function test_a_role_held_across_the_hub_counts_in_every_fir(): void
     {
         $staff = User::factory()->staff()->create();
 
-        $this->assertTrue(Gate::forUser($staff)->allows('manage-events', Fir::factory()->create()));
+        $this->assertTrue(Gate::forUser($staff)->allows('create', [Event::class, Fir::factory()->create()]));
         $this->assertFalse(Gate::forUser($staff)->allows('manage-users', Fir::factory()->create()));
     }
 

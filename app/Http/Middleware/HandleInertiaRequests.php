@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\Permission;
 use App\Enums\SignInProvider;
+use App\Models\Event;
 use App\Models\EventType;
 use App\Models\Fir;
 use App\Models\IntegrationSetting;
@@ -48,10 +49,11 @@ class HandleInertiaRequests extends Middleware
                     'isAdministrator' => $request->user()->can('administer'),
                     /*
                      * Which permissions the user holds, keyed by permission name, and which admin
-                     * pages they may open, keyed by policy ability.
+                     * pages they may open and whether they may create events, keyed by policy ability.
                      */
                     'can' => collect(Permission::cases())
                         ->mapWithKeys(fn (Permission $permission) => [$permission->value => $request->user()->can($permission->value)])
+                        ->put('createEvent', $request->user()->can('create', Event::class))
                         ->put('viewAnyRole', $request->user()->can('viewAny', Role::class))
                         ->put('viewAnyFir', $request->user()->can('viewAny', Fir::class))
                         ->put('viewAnyEventType', $request->user()->can('viewAny', EventType::class))

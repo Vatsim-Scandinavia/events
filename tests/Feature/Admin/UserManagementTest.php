@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Auth\Roles;
 use App\Enums\Permission;
+use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,14 +32,14 @@ class UserManagementTest extends TestCase
         $staff = User::factory()->staff()->create();
         $controller = User::factory()->controller()->create();
 
-        $this->assertTrue($staff->can('manage-events'));
+        $this->assertTrue($staff->can('create', Event::class));
         $this->assertTrue($staff->can('manage-staffing'));
         $this->assertFalse($staff->can('manage-users'));
-        $this->assertFalse($controller->can('manage-events'));
+        $this->assertFalse($controller->can('create', Event::class));
 
         // Taking a permission off the role takes it off everyone holding it.
         Role::findByName(Roles::EVENT_STAFF)->update(['permissions' => [Permission::ManageStaffing]]);
-        $this->assertFalse($staff->fresh()->can('manage-events'));
+        $this->assertFalse($staff->fresh()->can('create', Event::class));
         $this->actingAs($staff->fresh())->get('/events/create')->assertForbidden();
     }
 

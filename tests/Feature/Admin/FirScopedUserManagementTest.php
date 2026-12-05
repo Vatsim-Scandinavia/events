@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Auth\RoleAssignments;
 use App\Auth\Roles;
 use App\Enums\Permission;
+use App\Models\Event;
 use App\Models\Fir;
 use App\Models\Role;
 use App\Models\User;
@@ -67,8 +68,8 @@ class FirScopedUserManagementTest extends TestCase
         $this->actingAs($anna)->post("/admin/users/{$newcomer->id}/roles", ['role_id' => $staff->id, 'fir_id' => $this->copenhagen->id])
             ->assertSessionHasNoErrors();
         $this->assertSame($this->copenhagen->id, $newcomer->roleAssignments()->sole()->fir_id);
-        $this->assertTrue($newcomer->fresh()->can('manage-events', $this->copenhagen));
-        $this->assertFalse($newcomer->fresh()->can('manage-events', $this->sweden));
+        $this->assertTrue($newcomer->fresh()->can('create', [Event::class, $this->copenhagen]));
+        $this->assertFalse($newcomer->fresh()->can('create', [Event::class, $this->sweden]));
 
         $this->actingAs($anna)->post("/admin/users/{$newcomer->id}/roles", ['role_id' => $staff->id, 'fir_id' => $this->sweden->id])
             ->assertSessionHasErrors(['roles' => 'You can only give or take away roles in FIRs where you manage users.']);

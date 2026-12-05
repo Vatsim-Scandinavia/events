@@ -228,7 +228,7 @@ class EventManagementController extends Controller
     private function firs(): array
     {
         return Fir::query()->orderBy('icao')->get(['id', 'icao', 'name'])
-            ->filter(fn (Fir $fir) => Gate::allows('manage-events', $fir))
+            ->filter(fn (Fir $fir) => Gate::allows('create', [Event::class, $fir]))
             ->values()
             ->toArray();
     }

@@ -58,7 +58,7 @@ class EventRequest extends EventScheduleRequest
             'fir_id' => ['bail', 'required', 'integer', Rule::exists('firs', 'id'), function (string $attribute, mixed $value, Closure $fail) {
                 $fir = Fir::find($value);
 
-                if ($fir && Gate::denies('manage-events', $fir)) {
+                if ($fir && Gate::denies('create', [Event::class, $fir])) {
                     $fail('You can only add events to FIRs you manage.');
                 }
             }],
