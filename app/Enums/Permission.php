@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * Everything a role can be allowed to do. Each case is also a gate of the same name.
+ * Everything a role can be allowed to do. Code asks the policies, which decide from these.
  */
 enum Permission: string
 {

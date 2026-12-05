@@ -39,14 +39,6 @@ final class Roles
      */
     private const array BUILT_IN = [self::ADMINISTRATOR, self::EVENT_STAFF, self::VACC_STAFF];
 
-    /**
-     * @return list<string>
-     */
-    public static function all(): array
-    {
-        return array_map(fn (Permission $permission) => $permission->value, Permission::cases());
-    }
-
     public static function isAdministrator(Role $role): bool
     {
         return $role->name === self::ADMINISTRATOR;

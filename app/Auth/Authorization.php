@@ -41,7 +41,7 @@ final class Authorization
     public function permissionsAt(User $user, Where $where): Collection
     {
         if ($this->isAdministrator($user)) {
-            return collect(Roles::all());
+            return collect(Permission::cases())->pluck('value');
         }
 
         return $this->rolesAt($user, $where)

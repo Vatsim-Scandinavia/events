@@ -3,10 +3,7 @@
 namespace App\Providers;
 
 use App\Auth\Authorization;
-use App\Auth\Where;
-use App\Enums\Permission;
 use App\Integrations\Integrations;
-use App\Models\Fir;
 use App\Models\User;
 use App\Services\DisplayTime;
 use App\Socialite\HandoverProvider;
@@ -50,20 +47,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Administrators may do everything. Every permission is a gate of the same name, granted
-        // through the user's roles: given a FIR, roles held Hub-wide or in it count; without one,
-        // holding it anywhere is enough.
+        // Administrators may do everything; everyone else is asked through the policies.
         $authorization = $this->app->make(Authorization::class);
 
         Gate::before(fn (User $user) => $authorization->isAdministrator($user) ? true : null);
-
-        foreach (Permission::cases() as $permission) {
-            Gate::define($permission->value, fn (User $user, ?Fir $fir = null) => $authorization->holds($user, $permission, $fir !== null ? Where::in($fir) : Where::anywhere()));
-        }
-
-        // Roles and the hub's settings, FIRs and event types are shared by every FIR, so only
-        // Administrators may change them.
-        Gate::define('administer', fn (User $user) => $authorization->isAdministrator($user));
 
         // Generous for people clicking around, but stops scripts hammering bookings and admin pages.
         RateLimiter::for('signed-in', fn (Request $request) => Limit::perMinute(120)->by((string) $request->user()?->id));
