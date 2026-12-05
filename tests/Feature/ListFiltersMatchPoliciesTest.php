@@ -65,7 +65,10 @@ class ListFiltersMatchPoliciesTest extends TestCase
     }
 
     /**
+     * @param  string|null  $viewer
      * @param  list<string>  $seesDraftsIn
+     * @param  bool  $listsUsers
+     * @return void
      */
     #[DataProvider('eventViewers')]
     public function test_the_draft_filter_shows_exactly_the_events_the_view_policy_allows(?string $viewer, array $seesDraftsIn, bool $listsUsers): void
@@ -86,7 +89,10 @@ class ListFiltersMatchPoliciesTest extends TestCase
     }
 
     /**
+     * @param  string  $viewer
      * @param  list<string>  $seesDraftsIn
+     * @param  bool  $listsUsers
+     * @return void
      */
     #[DataProvider('viewers')]
     public function test_the_user_list_shows_exactly_the_users_the_view_policy_allows_in_every_fir(string $viewer, array $seesDraftsIn, bool $listsUsers): void
@@ -117,6 +123,8 @@ class ListFiltersMatchPoliciesTest extends TestCase
     /**
      * Lists the users the viewer is shown, filtered to those holding a role in the FIR, or null when the list is refused.
      *
+     * @param  User  $user
+     * @param  Fir|null  $fir
      * @return list<int>|null
      */
     private function listedUserIds(User $user, ?Fir $fir): ?array
