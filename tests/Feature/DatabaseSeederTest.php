@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Auth\Authorization;
 use App\Models\Event;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -18,7 +18,7 @@ class DatabaseSeederTest extends TestCase
 
         // The VATSIM Connect sandbox's test members, for dev sign-in.
         $this->assertSame(range(10000001, 10000010), User::query()->orderBy('id')->pluck('id')->all());
-        $this->assertTrue(app(Authorization::class)->isAdministrator(User::query()->where('name', 'Hub Admin')->firstOrFail()));
+        $this->assertTrue(User::query()->where('name', 'Hub Admin')->firstOrFail()->can('viewAny', Role::class));
         $this->assertSame(6, Event::query()->published()->count());
         $this->assertSame(['Winter Wonderland Fly-in'], Event::query()->whereNull('published_at')->pluck('name')->all());
 

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Auth\Authorization;
 use App\Auth\RoleAssignments;
 use App\Auth\Roles;
 use App\Enums\Permission;
@@ -60,8 +59,9 @@ class HubAdministrationTest extends TestCase
         $this->actingAs($manager)->post("/admin/users/{$someone->id}/roles", ['role_id' => $administrator->id])->assertForbidden();
         $this->actingAs($manager)->delete("/admin/users/{$admin->id}/roles/{$assignment->id}")->assertForbidden();
 
-        $this->assertFalse(app(Authorization::class)->isAdministrator($someone->fresh()));
-        $this->assertTrue(app(Authorization::class)->isAdministrator($admin->fresh()));
+        // Only Administrators may see the roles, so this tells who is one.
+        $this->assertFalse($someone->fresh()->can('viewAny', Role::class));
+        $this->assertTrue($admin->fresh()->can('viewAny', Role::class));
     }
 
     public function test_roles_can_no_longer_grant_hub_configuration(): void
@@ -70,7 +70,7 @@ class HubAdministrationTest extends TestCase
 
         $this->actingAs($admin)->get('/admin/roles/create')->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Roles/Form')
-            ->where('permissions', fn ($permissions) => collect($permissions)->pluck('value')->all() === array_column(Permission::cases(), 'value'))
+            ->where('permissions', fn ($permissions) => collect($permissions)->pluck('value')->all() === Permission::values())
         );
 
         $this->actingAs($admin)->post('/admin/roles', ['name' => 'Settings Team', 'permissions' => ['manage-settings']])

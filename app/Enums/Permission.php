@@ -19,6 +19,16 @@ enum Permission: string
     /** See every user and assign their roles. */
     case ManageUsers = 'manage-users';
 
+    /**
+     * Every permission's name.
+     *
+     * @return list<string>
+     */
+    public static function values(): array
+    {
+        return array_column(self::cases(), 'value');
+    }
+
     public function label(): string
     {
         return match ($this) {

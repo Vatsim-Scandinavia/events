@@ -121,7 +121,7 @@ class RoleManagementTest extends TestCase
 
         $role->refresh();
         $this->assertSame(Roles::ADMINISTRATOR, $role->name);
-        $this->assertEqualsCanonicalizing(array_column(Permission::cases(), 'value'), Roles::permissionsOf($role)->pluck('value')->all());
+        $this->assertEqualsCanonicalizing(Permission::values(), Roles::permissionsOf($role)->pluck('value')->all());
     }
 
     public function test_other_built_in_roles_keep_their_name_but_their_permissions_can_change(): void

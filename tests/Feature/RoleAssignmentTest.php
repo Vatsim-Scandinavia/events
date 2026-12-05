@@ -2,10 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Auth\Authorization;
 use App\Auth\RoleAssignments;
 use App\Auth\Roles;
-use App\Auth\Where;
 use App\Enums\Permission;
 use App\Models\Event;
 use App\Models\Fir;
@@ -40,7 +38,7 @@ class RoleAssignmentTest extends TestCase
         $staff = User::factory()->staff()->create();
 
         $this->assertTrue(Gate::forUser($staff)->allows('create', [Event::class, Fir::factory()->create()]));
-        $this->assertFalse(app(Authorization::class)->managesUsers($staff, Where::in(Fir::factory()->create())));
+        $this->assertFalse(Gate::forUser($staff)->allows('create', [RoleAssignment::class, Role::findByName(Roles::EVENT_STAFF), Fir::factory()->create()]));
     }
 
     public function test_administrators_pass_every_check_even_without_the_permission(): void
