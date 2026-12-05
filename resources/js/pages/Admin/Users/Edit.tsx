@@ -50,7 +50,7 @@ type AssignableRole = {
     permissions: string[];
     // Where the signed-in user may give it: null for across the hub, otherwise a FIR's id.
     grantableIn: (number | null)[];
-    // Administrator always applies across the hub.
+    // Only ever given Hub-wide (see Roles::isHubWideOnly).
     hubOnly: boolean;
 };
 

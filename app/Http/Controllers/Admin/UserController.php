@@ -77,7 +77,7 @@ class UserController extends Controller
             'name' => $role->name,
             'permissions' => Roles::permissionLabels($role),
             'grantableIn' => $this->placesToGive($request->user(), $role, $everyFir),
-            'hubOnly' => Roles::isAdministrator($role),
+            'hubOnly' => Roles::isHubWideOnly($role),
         ]);
         $controller = $this->controller($request->user(), $user, $everyFir, $authorization, $controllers);
         $firs = $this->firsOffered($everyFir, $roles->pluck('grantableIn')->push($controller['grantableIn']));
@@ -117,7 +117,7 @@ class UserController extends Controller
 
     /**
      * Where the RoleAssignment policy lets the signed-in user give the Role: Hub-wide (null), then
-     * the FIRs (by id), in that order. Administrator is only ever given Hub-wide.
+     * the FIRs (by id), in that order. A Hub-wide-only Role is offered only Hub-wide (see Roles).
      *
      * @param  User  $actor  The signed-in user.
      * @param  Role  $role  The Role to give.
@@ -126,7 +126,7 @@ class UserController extends Controller
      */
     private function placesToGive(User $actor, Role $role, Collection $firs): array
     {
-        $places = Roles::isAdministrator($role) ? [null] : [null, ...$firs->all()];
+        $places = Roles::isHubWideOnly($role) ? [null] : [null, ...$firs->all()];
 
         return collect($places)
             ->filter(fn (?Fir $fir) => $actor->can('create', [RoleAssignment::class, $role, $fir]))

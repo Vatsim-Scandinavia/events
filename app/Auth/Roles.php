@@ -44,6 +44,16 @@ final class Roles
         return $role->name === self::ADMINISTRATOR;
     }
 
+    /**
+     * Whether the role may only be given Hub-wide, never in a single FIR: Administrator always
+     * applies across the hub. Ask this rather than isAdministrator when deciding where a role
+     * can be given.
+     */
+    public static function isHubWideOnly(Role $role): bool
+    {
+        return self::isAdministrator($role);
+    }
+
     public static function isBuiltIn(Role $role): bool
     {
         return in_array($role->name, self::BUILT_IN, true);
