@@ -21,7 +21,7 @@ export function AdminHeader({ title, description, action }: AdminHeaderProps) {
         auth.user?.can.viewAnyFir && { label: 'FIRs', href: '/admin/firs' },
         auth.user?.can.viewAnyEventType && { label: 'Event types', href: '/admin/event-types' },
         auth.user?.can.viewAnyIntegration && { label: 'Integrations', href: '/admin/integrations' },
-        auth.user?.isAdministrator && { label: 'Settings', href: '/admin/settings' },
+        auth.user?.can.updateSiteSettings && { label: 'Settings', href: '/admin/settings' },
     ].filter((tab): tab is { label: string; href: string } => Boolean(tab));
     const tabsRef = useRef<HTMLElement>(null);
 

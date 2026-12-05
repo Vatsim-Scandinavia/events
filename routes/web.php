@@ -108,10 +108,9 @@ Route::middleware(['auth', 'throttle:signed-in'])->group(function () {
         Route::post('/integrations/{integration}/features/{feature}/sync', [IntegrationController::class, 'sync'])->name('integrations.sync');
         Route::post('/integrations/{integration}/runs/{run}/approve', [IntegrationController::class, 'approve'])->name('integrations.approve');
 
-        Route::middleware('can:administer')->group(function () {
-            Route::get('/settings', [SiteSettingsController::class, 'edit'])->name('settings.edit');
-            // POST, as the form is sent as multipart when it carries a logo.
-            Route::post('/settings', [SiteSettingsController::class, 'update'])->name('settings.update');
-        });
+        // Checked by SiteSettingPolicy, in the controller when opened and in SiteSettingsRequest when saved.
+        Route::get('/settings', [SiteSettingsController::class, 'edit'])->name('settings.edit');
+        // POST, as the form is sent as multipart when it carries a logo.
+        Route::post('/settings', [SiteSettingsController::class, 'update'])->name('settings.update');
     });
 });
