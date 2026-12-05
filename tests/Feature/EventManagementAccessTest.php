@@ -67,7 +67,39 @@ class EventManagementAccessTest extends TestCase
 
     public function test_the_routes_on_an_existing_event_are_checked_by_the_event_policy_alone(): void
     {
-        // Lets anyone manage every event, though nobody may create one anywhere.
+        $this->letAnyoneManageEveryEventButCreateNone();
+        $event = Event::factory()->draft()->create(['fir_id' => $this->ekdk->id]);
+
+        $this->actingAs(User::factory()->create());
+        $this->get('/events/create')->assertForbidden();
+        foreach ($this->visitEveryEventRoute($event, $this->validSchedule()) as $route => $response) {
+            $this->assertTrue($response->isSuccessful() || $response->isRedirect(), "Expected {$route} to be let through, got {$response->status()}.");
+        }
+
+        $this->assertModelMissing($event);
+    }
+
+    public function test_saving_an_event_that_stays_in_its_fir_needs_only_update_on_it(): void
+    {
+        $this->letAnyoneManageEveryEventButCreateNone();
+        $event = Event::factory()->draft()->create(['fir_id' => $this->ekdk->id]);
+
+        $this->actingAs(User::factory()->create())
+            ->put("/events/{$event->getRouteKey()}", [
+                ...$this->validSchedule(),
+                'fir_id' => $this->ekdk->id,
+                'name' => 'Copenhagen Fly-in',
+                'airports' => ['EKCH'],
+                'routes' => [],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Copenhagen Fly-in', $event->fresh()->name);
+    }
+
+    /** Lets anyone manage every event, though nobody may create one anywhere. */
+    private function letAnyoneManageEveryEventButCreateNone(): void
+    {
         Gate::policy(Event::class, get_class(new class(app(Authorization::class), app(Controllers::class)) extends EventPolicy
         {
             public function create(User $user, ?Fir $fir = null): bool
@@ -95,15 +127,6 @@ class EventManagementAccessTest extends TestCase
                 return true;
             }
         }));
-        $event = Event::factory()->draft()->create(['fir_id' => $this->ekdk->id]);
-
-        $this->actingAs(User::factory()->create());
-        $this->get('/events/create')->assertForbidden();
-        foreach ($this->visitEveryEventRoute($event, $this->validSchedule()) as $route => $response) {
-            $this->assertTrue($response->isSuccessful() || $response->isRedirect(), "Expected {$route} to be let through, got {$response->status()}.");
-        }
-
-        $this->assertModelMissing($event);
     }
 
     /**
