@@ -302,6 +302,51 @@ class ControllersTest extends TestCase
         );
     }
 
+    /**
+     * Who views Kim's page, where they're offered to make Kim a Controller by hand (Hub-wide as
+     * null, then FIRs by ICAO) and which of Kim's Controller Grants they may take away.
+     *
+     * Kim is a Controller by hand Hub-wide and in EKDK, and in ESAA from the Controller Source.
+     *
+     * @return array<string, array{string, list<string|null>, array<string, bool>}>
+     */
+    public static function controllerGrantViewers(): array
+    {
+        return [
+            'Administrator' => ['administrator', [null, 'EKDK', 'ESAA'], ['Hub-wide' => true, 'EKDK' => true, 'ESAA' => false]],
+            'hub-wide user manager' => ['hub-user-manager', [null, 'EKDK', 'ESAA'], ['Hub-wide' => true, 'EKDK' => true, 'ESAA' => false]],
+            'EKDK user manager' => ['ekdk-user-manager', ['EKDK'], ['Hub-wide' => false, 'EKDK' => true, 'ESAA' => false]],
+        ];
+    }
+
+    /**
+     * @param  string  $viewer  Who views Kim's page, as named in controllerGrantViewers().
+     * @param  list<string|null>  $offered
+     * @param  array<string, bool>  $removable
+     */
+    #[DataProvider('controllerGrantViewers')]
+    public function test_the_user_page_offers_controller_grants_where_the_viewer_may_give_them_and_removes_what_they_may_take_away(string $viewer, array $offered, array $removable): void
+    {
+        $this->switchSourceOn();
+        $actor = match ($viewer) {
+            'administrator' => User::factory()->admin()->create(),
+            'hub-user-manager' => $this->userManager(),
+            'ekdk-user-manager' => $this->userManager($this->copenhagen),
+        };
+        $kim = User::factory()->create();
+        ControllerGrant::factory()->for($kim)->create();
+        ControllerGrant::factory()->for($kim)->in($this->copenhagen)->create();
+        ControllerGrant::factory()->for($kim)->in($this->sweden)->fromSource()->create();
+        $icaos = [$this->copenhagen->id => 'EKDK', $this->sweden->id => 'ESAA'];
+
+        $this->actingAs($actor)->get("/admin/users/{$kim->id}")->assertInertia(fn (Assert $page) => $page
+            ->where('controller.grantableIn', fn ($places) => collect($places)->map(fn (?int $fir) => $fir === null ? null : $icaos[$fir])->all() === $offered)
+            ->where('controller.grants', fn ($grants) => collect($grants)
+                ->mapWithKeys(fn (array $grant) => [$grant['fir']['icao'] ?? 'Hub-wide' => $grant['canRemove']])
+                ->all() === $removable)
+        );
+    }
+
     public function test_the_settings_page_warns_how_many_would_stop_being_controllers_without_the_rule(): void
     {
         $this->useControllerRule('SCA');
@@ -333,7 +378,10 @@ class ControllersTest extends TestCase
         $identity->switchControllerRule($on);
     }
 
-    private function userManager(Fir $fir): User
+    /**
+     * Someone who manages users in the FIR, or Hub-wide without one.
+     */
+    private function userManager(?Fir $fir = null): User
     {
         return tap(User::factory()->create(), fn (User $user) => app(RoleAssignments::class)
             ->give($user, Role::create(['name' => 'User Manager', 'permissions' => [Permission::ManageUsers->value]]), $fir));
