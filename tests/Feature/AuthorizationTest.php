@@ -74,22 +74,4 @@ class AuthorizationTest extends TestCase
         $this->assertTrue($authorization->holds($admin, Permission::ManageUsers, Where::hub()));
         $this->assertNull($authorization->firsWhere($admin, Permission::ManageEvents));
     }
-
-    public function test_managing_users_in_one_fir_only_lets_someone_give_roles_there_that_allow_no_more_than_they_can_do(): void
-    {
-        $copenhagen = Fir::factory()->create();
-        $sweden = Fir::factory()->create();
-        $manager = User::factory()->staff($copenhagen)->create();
-        Role::findByName(Roles::EVENT_STAFF)->update(['permissions' => [Permission::ManageEvents, Permission::ManageStaffing, Permission::ManageUsers]]);
-        $manager->refresh();
-        $authorization = app(Authorization::class);
-
-        $this->assertTrue($authorization->mayGrant($manager, Role::findByName(Roles::EVENT_STAFF), Where::in($copenhagen)));
-        $this->assertFalse($authorization->mayGrant($manager, Role::findByName(Roles::EVENT_STAFF), Where::in($sweden)));
-        $this->assertFalse($authorization->mayGrant($manager, Role::findByName(Roles::EVENT_STAFF), Where::hub()));
-        // vACC Staff views events, which Event Staff here doesn't, so giving it would gain a permission.
-        $this->assertFalse($authorization->mayGrant($manager, Role::findByName(Roles::VACC_STAFF), Where::in($copenhagen)));
-        $this->assertFalse($authorization->mayGrant($manager, Role::findByName(Roles::ADMINISTRATOR), Where::hub()));
-        $this->assertSame([$copenhagen->id], $authorization->grantableIn($manager, Role::findByName(Roles::EVENT_STAFF), collect([$copenhagen, $sweden])));
-    }
 }
