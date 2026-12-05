@@ -24,13 +24,21 @@ class ShiftBookingPolicy
         $occurrence = $shiftBooking->occurrence;
 
         if ($user->can('manageStaffing', $occurrence->event)) {
-            return $occurrence->hasEnded()
-                ? Response::deny('Bookings are archived once the event has ended.')
-                : Response::allow();
+            if ($occurrence->hasEnded()) {
+                return Response::deny('Bookings are archived once the event has ended.');
+            }
+
+            return Response::allow();
         }
 
-        return $shiftBooking->user_id === $user->id && ! $occurrence->hasStarted()
-            ? Response::allow()
-            : Response::deny('You can no longer cancel this booking.');
+        if ($shiftBooking->user_id !== $user->id) {
+            return Response::deny('You can no longer cancel this booking.');
+        }
+
+        if ($occurrence->hasStarted()) {
+            return Response::deny('You can no longer cancel this booking.');
+        }
+
+        return Response::allow();
     }
 }

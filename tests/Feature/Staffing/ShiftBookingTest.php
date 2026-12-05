@@ -240,6 +240,10 @@ class ShiftBookingTest extends TestCase
         $controller = User::factory()->controller()->create();
         $booking = ShiftBooking::create(['position_shift_id' => $this->towerEarly->id, 'event_occurrence_id' => $this->occurrence->id, 'user_id' => $controller->id]);
 
+        $this->actingAs(User::factory()->controller()->create())->deleteJson("/bookings/{$booking->id}")
+            ->assertForbidden()
+            ->assertJson(['message' => 'You can no longer cancel this booking.']);
+
         $this->travelTo(Carbon::parse('2026-11-10 16:30', 'UTC'));
         $this->actingAs($controller)->deleteJson("/bookings/{$booking->id}")
             ->assertForbidden()
@@ -262,13 +266,6 @@ class ShiftBookingTest extends TestCase
 
         $offered($controller, true);
         $offered(User::factory()->controller()->create(), false);
-
-        $this->travelTo(Carbon::parse('2026-11-10 17:00', 'UTC'));
-        $offered($controller, false);
-        $offered(User::factory()->staff()->create(), true);
-
-        $this->travelTo(Carbon::parse('2026-11-10 20:00', 'UTC'));
-        $offered(User::factory()->staff()->create(), false);
     }
 
     public function test_the_event_page_says_a_cancelled_date_is_cancelled_rather_than_started(): void

@@ -19,7 +19,7 @@ class ShiftBookingPolicyTest extends TestCase
 
     /**
      * Who asks, when (before the EKDK event starts, while it runs, or after it has ended), and
-     * whether they may cancel the booking then.
+     * whether they may cancel the booking then. The event runs 16:00–20:00z on 10 November.
      *
      * @return array<string, array{string, string, bool}>
      */
@@ -55,7 +55,6 @@ class ShiftBookingPolicyTest extends TestCase
             'hub-staff' => User::factory()->staff()->create(),
         };
 
-        // The event runs 16:00–20:00z on 10 November.
         $this->travelTo(Carbon::parse(match ($when) {
             'before' => '2026-11-10 15:59',
             'during' => '2026-11-10 17:00',
