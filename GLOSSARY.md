@@ -54,3 +54,25 @@ An Integration that decides who is a Controller, such as Control Center's roster
 
 **Pilot**:
 An Account with no Role that is not a Controller anywhere.
+
+## Events and staffing
+
+**Occurrence**:
+One date of an Event, with its own start and end. An Event that repeats has many.
+_Avoid_: Date (as a noun for the record), instance, session
+
+**Roster**:
+Who works which position during one Occurrence.
+
+## Discord
+
+**Roster channel**:
+A text channel in the vACC's Discord server that belongs to exactly one Event and keeps the Roster of its next Occurrence, plus any coordination about that Occurrence.
+_Avoid_: Staffing channel, event channel
+
+**Roster message**:
+The Hub's one message in a Roster channel, showing the Roster of the Event's next Occurrence that isn't cancelled.
+
+**Clearing**:
+Removing every message from a Roster channel except pinned messages and the Roster message, once an Occurrence that wasn't cancelled has ended.
+_Avoid_: Reset, purge, cleanup
