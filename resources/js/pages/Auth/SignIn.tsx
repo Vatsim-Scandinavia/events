@@ -1,21 +1,22 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Plane } from 'lucide-react';
+import { CircleAlert, Plane } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { signInUrl } from '@/lib/utils';
 
-// Mirrors the props of App\Http\Controllers\Auth\SignInController@show.
+// Mirrors the props of App\Http\Controllers\Auth\SessionsController@create.
 type SignInProps = {
-    provider: { label: string; url: string };
+    // Every Sign-in Provider the Hub has set up.
+    providers: { label: string; url: string }[];
     // Where to land afterwards, a path on this site.
     returnTo: string | null;
-    // The sandbox's test members to sign in as, only with APP_ENV=local.
-    devCids: number[] | null;
 };
 
-export default function SignIn({ provider, returnTo, devCids }: SignInProps) {
-    const { vacc } = usePage().props;
-    const providerUrl = returnTo ? signInUrl(provider.url, returnTo) : provider.url;
+// The VATSIM Connect sandbox's test members, whom the seeder creates.
+const sandboxCids = Array.from({ length: 10 }, (_, index) => 10000001 + index);
+
+export default function SignIn({ providers, returnTo }: SignInProps) {
+    const { vacc, errors, environment } = usePage().props;
 
     return (
         <>
@@ -40,22 +41,38 @@ export default function SignIn({ provider, returnTo, devCids }: SignInProps) {
                             <CardTitle className="text-xl">Welcome</CardTitle>
                             <CardDescription>Sign in with your VATSIM account to book shifts and follow events.</CardDescription>
                         </CardHeader>
-                        <CardContent>
-                            <Button className="w-full" asChild>
-                                {/* A full page visit: the sign-in provider is on another origin. */}
-                                <a href={providerUrl}>{provider.label}</a>
-                            </Button>
+                        <CardContent className="flex flex-col gap-2">
+                            {errors.signIn && (
+                                <p
+                                    role="alert"
+                                    className="flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive ring-1 ring-destructive/30"
+                                >
+                                    <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                                    {errors.signIn}
+                                </p>
+                            )}
+                            {providers.map((provider) => (
+                                <Button key={provider.url} className="w-full" asChild>
+                                    {/* A full page visit: the sign-in provider is on another origin. */}
+                                    <a href={returnTo ? signInUrl(provider.url, returnTo) : provider.url}>{provider.label}</a>
+                                </Button>
+                            ))}
+                            {providers.length === 0 && (
+                                <p className="text-center text-sm text-muted-foreground">Sign-in isn’t set up on this Hub yet.</p>
+                            )}
                         </CardContent>
                     </Card>
 
-                    {devCids && <DevSignIn cids={devCids} returnTo={returnTo} />}
+                    {environment === 'local' && <DevSignIn returnTo={returnTo} />}
                 </div>
             </div>
         </>
     );
 }
 
-function DevSignIn({ cids, returnTo }: { cids: number[]; returnTo: string | null }) {
+// Signs in through spatie/laravel-login-link, which refuses outside APP_ENV=local. Its own React
+// component needs Ziggy and a vendor/ import, so this posts to its route as its README describes.
+function DevSignIn({ returnTo }: { returnTo: string | null }) {
     return (
         <Card>
             <CardHeader>
@@ -63,8 +80,13 @@ function DevSignIn({ cids, returnTo }: { cids: number[]; returnTo: string | null
                 <CardDescription>Sign in as one of the VATSIM Connect sandbox’s test members. Only offered with APP_ENV=local.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-wrap gap-2">
-                {cids.map((cid) => (
-                    <Button key={cid} size="sm" variant="outline" onClick={() => router.post(`/sign-in/dev/${cid}`, { return: returnTo })}>
+                {sandboxCids.map((cid) => (
+                    <Button
+                        key={cid}
+                        size="sm"
+                        variant="outline"
+                        onClick={() => router.post('/laravel-login-link-login', { key: cid, redirect_url: returnTo })}
+                    >
                         {cid}
                     </Button>
                 ))}

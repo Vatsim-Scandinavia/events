@@ -47,7 +47,7 @@ class EventController extends Controller
             'firs' => $firs->map(fn (Fir $fir) => ['icao' => $fir->icao, 'name' => $fir->name])->values(),
             // An airport chosen with no events still shows as chosen.
             'airports' => $airport === null ? $airports : $airports->push($airport)->unique()->sort()->values(),
-            'canCreate' => Gate::allows('manage-events'),
+            'canCreate' => Gate::allows('create', Event::class),
         ]);
     }
 

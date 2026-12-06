@@ -63,7 +63,7 @@ class FakeRosterSync extends Feature implements ControllerSource, Syncable
 
     public function syncController(User $user): void
     {
-        if (in_array($user->vatsim_cid, self::$roster, true)) {
+        if (in_array($user->id, self::$roster, true)) {
             $controllers = app(Controllers::class);
             $controllers->applySourceGrants($controllers->planSourceGrants(collect([['user' => $user, 'fir' => null]]), $user));
         }

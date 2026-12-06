@@ -8,7 +8,9 @@ use App\Http\Controllers\Admin\RoleAssignmentController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SiteSettingsController;
 use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Auth\SignInController;
+use App\Http\Controllers\Auth\HandleSignInProviderCallbackController;
+use App\Http\Controllers\Auth\RedirectToSignInProviderController;
+use App\Http\Controllers\Auth\SessionsController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
@@ -20,6 +22,7 @@ use App\Http\Controllers\Staff\RosterController;
 use App\Http\Controllers\Staff\StaffingController;
 use App\Http\Controllers\StaffingInterestController;
 use App\Http\Middleware\RedirectToCurrentEventUrl;
+use App\Models\Event;
 use Illuminate\Support\Facades\Route;
 
 // Events are linked by ID and slug, e.g. 42-copenhagen-fly-in (see Event::getRouteKey). Starting
@@ -32,18 +35,16 @@ Route::get('/events/{event}', [EventController::class, 'show'])->middleware(Redi
 
 Route::middleware('guest')->group(function () {
     Route::middleware('throttle:sign-in')->group(function () {
-        // Only the configured sign-in provider answers; the others return 404.
-        Route::get('/auth/{provider}', [SignInController::class, 'redirect'])->name('auth.redirect');
-        Route::get('/auth/{provider}/callback', [SignInController::class, 'callback'])->name('auth.callback');
+        // Only a sign-in provider that is set up answers; the others return 404.
+        Route::get('/auth/{provider}', RedirectToSignInProviderController::class)->name('auth.redirect');
+        Route::get('/auth/{provider}/callback', HandleSignInProviderCallbackController::class)->name('auth.callback');
     });
 
-    Route::get('/sign-in', [SignInController::class, 'show'])->name('login');
-    // One-click sign-in as a sandbox test member; 404 except on a developer's own machine.
-    Route::post('/sign-in/dev/{cid}', [SignInController::class, 'dev'])->whereNumber('cid')->middleware('throttle:sign-in')->name('sign-in.dev');
+    Route::get('/sign-in', [SessionsController::class, 'create'])->name('login');
 });
 
 Route::middleware(['auth', 'throttle:signed-in'])->group(function () {
-    Route::post('/logout', [SignInController::class, 'destroy'])->name('logout');
+    Route::post('/logout', [SessionsController::class, 'destroy'])->name('logout');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -57,59 +58,65 @@ Route::middleware(['auth', 'throttle:signed-in'])->group(function () {
     Route::put('/occurrences/{occurrence}/interest', [StaffingInterestController::class, 'update'])->name('interest.update');
     Route::delete('/occurrences/{occurrence}/interest', [StaffingInterestController::class, 'destroy'])->name('interest.destroy');
 
-    Route::middleware('can:manage-events')->group(function () {
+    // Creating events anywhere lets someone in, checked here so it's refused before the input is
+    // validated; the FIR the new event goes to is checked by EventRequest's fir_id rule.
+    Route::middleware('can:create,'.Event::class)->group(function () {
         Route::get('/events/create', [EventManagementController::class, 'create'])->name('events.create');
         Route::post('/events', [EventManagementController::class, 'store'])->name('events.store');
-        Route::get('/events/{event}/edit', [EventManagementController::class, 'edit'])->middleware(RedirectToCurrentEventUrl::class)->name('events.edit');
-        Route::put('/events/{event}', [EventManagementController::class, 'update'])->name('events.update');
-        Route::delete('/events/{event}', [EventManagementController::class, 'destroy'])->name('events.destroy');
-        // The dates a schedule gives a new or existing event, previewed on the form.
+        // The dates a schedule gives a new event, previewed on the form.
         Route::post('/events/schedule', [EventManagementController::class, 'preview'])->name('events.schedule');
-        Route::post('/events/{event}/schedule', [EventManagementController::class, 'preview'])->name('events.edit-schedule');
-
-        Route::post('/events/{event}/publish', [EventPublicationController::class, 'publish'])->name('events.publish');
-
-        Route::post('/events/{event}/cancel', [EventCancellationController::class, 'cancelEvent'])->name('events.cancel');
-        Route::delete('/events/{event}/cancel', [EventCancellationController::class, 'restoreEvent'])->name('events.restore');
-        Route::post('/occurrences/{occurrence}/cancel', [EventCancellationController::class, 'cancelOccurrence'])->name('occurrences.cancel');
-        Route::delete('/occurrences/{occurrence}/cancel', [EventCancellationController::class, 'restoreOccurrence'])->name('occurrences.restore');
     });
 
-    Route::middleware('can:manage-staffing')->group(function () {
-        Route::get('/events/{event}/staffing', [StaffingController::class, 'edit'])->middleware(RedirectToCurrentEventUrl::class)->name('staffing.edit');
-        Route::put('/events/{event}/staffing', [StaffingController::class, 'update'])->name('staffing.update');
-        Route::put('/events/{event}/staffing/plan', [StaffingController::class, 'plan'])->name('staffing.plan');
+    // Editing, deleting, publishing and cancelling an event or its dates are checked by EventPolicy's
+    // update, delete, publish and cancel against the event's own FIR: in the controller or, where
+    // input is sent, in EventScheduleRequest before it's validated.
+    Route::get('/events/{event}/edit', [EventManagementController::class, 'edit'])->middleware(RedirectToCurrentEventUrl::class)->name('events.edit');
+    Route::put('/events/{event}', [EventManagementController::class, 'update'])->name('events.update');
+    Route::delete('/events/{event}', [EventManagementController::class, 'destroy'])->name('events.destroy');
+    Route::post('/events/{event}/schedule', [EventManagementController::class, 'preview'])->name('events.edit-schedule');
+    Route::post('/events/{event}/publish', [EventPublicationController::class, 'publish'])->name('events.publish');
+    Route::post('/events/{event}/cancel', [EventCancellationController::class, 'cancelEvent'])->name('events.cancel');
+    Route::delete('/events/{event}/cancel', [EventCancellationController::class, 'restoreEvent'])->name('events.restore');
+    Route::post('/occurrences/{occurrence}/cancel', [EventCancellationController::class, 'cancelOccurrence'])->name('occurrences.cancel');
+    Route::delete('/occurrences/{occurrence}/cancel', [EventCancellationController::class, 'restoreOccurrence'])->name('occurrences.restore');
 
-        Route::post('/occurrences/{occurrence}/roster/publish', [RosterController::class, 'publish'])->name('roster.publish');
-        Route::delete('/occurrences/{occurrence}/roster/publish', [RosterController::class, 'unpublish'])->name('roster.unpublish');
-    });
+    // Checked by EventPolicy's manageStaffing in the controller, against the event's own FIR.
+    Route::get('/events/{event}/staffing', [StaffingController::class, 'edit'])->middleware(RedirectToCurrentEventUrl::class)->name('staffing.edit');
+    Route::put('/events/{event}/staffing', [StaffingController::class, 'update'])->name('staffing.update');
+    Route::put('/events/{event}/staffing/plan', [StaffingController::class, 'plan'])->name('staffing.plan');
+    Route::post('/occurrences/{occurrence}/roster/publish', [RosterController::class, 'publish'])->name('roster.publish');
+    Route::delete('/occurrences/{occurrence}/roster/publish', [RosterController::class, 'unpublish'])->name('roster.unpublish');
 
     Route::prefix('admin')->name('admin.')->group(function () {
-        Route::middleware('can:manage-users')->group(function () {
-            Route::get('/users', [UserController::class, 'index'])->name('users.index');
-            Route::get('/users/{user}', [UserController::class, 'edit'])->name('users.edit');
+        // Checked by UserPolicy in the controller. Giving and taking away roles and Controller Grants
+        // also needs seeing the user, checked here so it's refused before the input is validated;
+        // where they may do it is decided by RoleAssignmentPolicy and ControllerGrantPolicy.
+        Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::get('/users/{user}', [UserController::class, 'edit'])->name('users.edit');
+        Route::middleware('can:view,user')->group(function () {
             Route::post('/users/{user}/roles', [RoleAssignmentController::class, 'store'])->name('users.roles.store');
             Route::delete('/users/{user}/roles/{roleAssignment}', [RoleAssignmentController::class, 'destroy'])->scopeBindings()->name('users.roles.destroy');
             Route::post('/users/{user}/controller-grants', [ControllerGrantController::class, 'store'])->name('users.controller-grants.store');
             Route::delete('/users/{user}/controller-grants/{controllerGrant}', [ControllerGrantController::class, 'destroy'])->scopeBindings()->name('users.controller-grants.destroy');
         });
 
-        Route::middleware('can:administer')->group(function () {
-            Route::resource('roles', RoleController::class)->except('show');
+        // Checked by RolePolicy in the controller.
+        Route::resource('roles', RoleController::class)->except('show');
+        // Checked by FirPolicy in the controller.
+        Route::resource('firs', FirController::class)->except('show');
+        // Checked by EventTypePolicy in the controller.
+        Route::resource('event-types', EventTypeController::class)->except('show');
+        // Checked by IntegrationSettingPolicy in the controller.
+        Route::get('/integrations', [IntegrationController::class, 'index'])->name('integrations.index');
+        Route::get('/integrations/{integration}', [IntegrationController::class, 'edit'])->name('integrations.edit');
+        Route::put('/integrations/{integration}', [IntegrationController::class, 'update'])->name('integrations.update');
+        Route::post('/integrations/{integration}/test', [IntegrationController::class, 'test'])->name('integrations.test');
+        Route::post('/integrations/{integration}/features/{feature}/sync', [IntegrationController::class, 'sync'])->name('integrations.sync');
+        Route::post('/integrations/{integration}/runs/{run}/approve', [IntegrationController::class, 'approve'])->name('integrations.approve');
 
-            Route::get('/settings', [SiteSettingsController::class, 'edit'])->name('settings.edit');
-            // POST, as the form is sent as multipart when it carries a logo.
-            Route::post('/settings', [SiteSettingsController::class, 'update'])->name('settings.update');
-
-            Route::resource('firs', FirController::class)->except('show');
-            Route::resource('event-types', EventTypeController::class)->except('show');
-
-            Route::get('/integrations', [IntegrationController::class, 'index'])->name('integrations.index');
-            Route::get('/integrations/{integration}', [IntegrationController::class, 'edit'])->name('integrations.edit');
-            Route::put('/integrations/{integration}', [IntegrationController::class, 'update'])->name('integrations.update');
-            Route::post('/integrations/{integration}/test', [IntegrationController::class, 'test'])->name('integrations.test');
-            Route::post('/integrations/{integration}/features/{feature}/sync', [IntegrationController::class, 'sync'])->name('integrations.sync');
-            Route::post('/integrations/{integration}/runs/{run}/approve', [IntegrationController::class, 'approve'])->name('integrations.approve');
-        });
+        // Checked by SiteSettingPolicy, in the controller when opened and in SiteSettingsRequest when saved.
+        Route::get('/settings', [SiteSettingsController::class, 'edit'])->name('settings.edit');
+        // POST, as the form is sent as multipart when it carries a logo.
+        Route::post('/settings', [SiteSettingsController::class, 'update'])->name('settings.update');
     });
 });

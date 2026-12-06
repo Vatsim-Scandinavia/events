@@ -149,7 +149,7 @@ class DiscordRosterMessagesTest extends TestCase
         [$event, $shift] = $this->shiftEvent();
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
 
-        $this->actingAs(User::factory()->controller()->create(['name' => 'Jane *Doe*', 'name_display' => NameDisplay::FullName, 'vatsim_cid' => 1234567]))
+        $this->actingAs(User::factory()->controller()->create(['name' => 'Jane *Doe*', 'name_display' => NameDisplay::FullName, 'id' => 1234567]))
             ->post("/occurrences/{$event->occurrences()->sole()->id}/shifts/{$shift->id}/booking")
             ->assertSessionHasNoErrors();
 
@@ -169,7 +169,7 @@ class DiscordRosterMessagesTest extends TestCase
         ]);
         $occurrence = $event->occurrences()->sole();
         $tower = $event->positions()->create(['callsign' => 'EKCH_TWR']);
-        $kim = User::factory()->controller()->create(['name' => 'Kim Berg', 'vatsim_cid' => 1000001]);
+        $kim = User::factory()->controller()->create(['name' => 'Kim Berg', 'id' => 1000001]);
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
         $plan = fn (bool $publish) => $this->actingAs($this->staff)->put("/events/{$event->getRouteKey()}/staffing/plan", [
             'occurrence_id' => $occurrence->id,

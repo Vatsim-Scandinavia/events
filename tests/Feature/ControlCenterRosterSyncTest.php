@@ -49,7 +49,7 @@ class ControlCenterRosterSyncTest extends TestCase
     public function test_an_active_member_gets_controller_in_that_firs_only_and_can_book_there(): void
     {
         $this->switchOn();
-        $member = User::factory()->rated(ControllerRating::S2)->create(['vatsim_cid' => 1000001]);
+        $member = User::factory()->rated(ControllerRating::S2)->create(['id' => 1000001]);
         $this->fakeControlCenter([$this->member(1000001, active: ['denmark'])]);
 
         $this->sync();
@@ -73,7 +73,7 @@ class ControlCenterRosterSyncTest extends TestCase
     public function test_a_visiting_endorsement_gives_controller_in_its_areas_firs(): void
     {
         $this->switchOn();
-        $visitor = User::factory()->create(['vatsim_cid' => 1000001]);
+        $visitor = User::factory()->create(['id' => 1000001]);
         $this->fakeControlCenter([
             $this->member(1000001, endorsements: ['visiting' => [['rating' => 'S3', 'areas' => ['Norway'], 'valid_from' => null, 'valid_to' => null]]]),
             $this->member(1000002, active: ['denmark']),
@@ -103,7 +103,7 @@ class ControlCenterRosterSyncTest extends TestCase
     public function test_other_endorsements_alone_give_nothing(array $endorsements): void
     {
         $this->switchOn();
-        $student = User::factory()->create(['vatsim_cid' => 1000001]);
+        $student = User::factory()->create(['id' => 1000001]);
         $this->fakeControlCenter([$this->member(1000001, endorsements: $endorsements), $this->member(1000002, active: ['denmark'])]);
 
         $this->sync();
@@ -117,7 +117,7 @@ class ControlCenterRosterSyncTest extends TestCase
         $this->switchOn();
         $this->fakeControlCenter([$this->member(1000001, active: ['denmark', 'norway'])]);
         $this->sync();
-        $this->assertDatabaseMissing('users', ['vatsim_cid' => 1000001]);
+        $this->assertDatabaseMissing('users', ['id' => 1000001]);
 
         $this->signIn(1000001, ControllerRating::S2);
 
@@ -127,10 +127,10 @@ class ControlCenterRosterSyncTest extends TestCase
     public function test_members_who_stop_qualifying_lose_source_grants_but_keep_hand_grants(): void
     {
         $this->switchOn();
-        $leaver = User::factory()->create(['vatsim_cid' => 1000001]);
+        $leaver = User::factory()->create(['id' => 1000001]);
         ControllerGrant::factory()->for($leaver)->fromSource()->in($this->denmark)->create();
         ControllerGrant::factory()->for($leaver)->in($this->norway)->create();
-        $staying = User::factory()->create(['vatsim_cid' => 1000002]);
+        $staying = User::factory()->create(['id' => 1000002]);
         ControllerGrant::factory()->for($staying)->fromSource()->in($this->denmark)->create();
         $this->fakeControlCenter([$this->member(1000001), $this->member(1000002, active: ['denmark'])], removalLimit: 100);
 
@@ -148,7 +148,7 @@ class ControlCenterRosterSyncTest extends TestCase
         $identity = app(VaccIdentity::class);
         $identity->save(['subdivision' => 'SCA']);
         $identity->switchControllerRule(true);
-        $members = collect(range(1000001, 1000004))->map(fn (int $cid) => User::factory()->rated(ControllerRating::S2)->create(['vatsim_cid' => $cid, 'subdivision' => 'SCA']));
+        $members = collect(range(1000001, 1000004))->map(fn (int $cid) => User::factory()->rated(ControllerRating::S2)->create(['id' => $cid, 'subdivision' => 'SCA']));
         $this->fakeControlCenter([$this->member(1000001, active: ['denmark']), $this->member(1000005, active: ['norway'])]);
         $admin = User::factory()->admin()->create();
 
@@ -194,7 +194,7 @@ class ControlCenterRosterSyncTest extends TestCase
     public function test_a_bad_answer_changes_nothing_and_is_recorded_as_failed(\Closure $fake, string $message): void
     {
         $this->switchOn();
-        $controller = User::factory()->create(['vatsim_cid' => 1000001]);
+        $controller = User::factory()->create(['id' => 1000001]);
         ControllerGrant::factory()->for($controller)->fromSource()->in($this->denmark)->create();
         Member::query()->create(['cid' => 1000001, 'active_areas' => ['denmark'], 'endorsements' => [], 'synced_at' => now()]);
         $fake();
@@ -210,7 +210,7 @@ class ControlCenterRosterSyncTest extends TestCase
     public function test_a_mapped_area_missing_from_control_center_holds_the_run(): void
     {
         $this->switchOn();
-        $controller = User::factory()->create(['vatsim_cid' => 1000001]);
+        $controller = User::factory()->create(['id' => 1000001]);
         ControllerGrant::factory()->for($controller)->fromSource()->in($this->norway)->create();
         // "norway" was renamed "Norge" upstream.
         $this->fakeControlCenter([$this->member(1000001, active: ['norge'], inactive: ['denmark'])]);
@@ -225,7 +225,7 @@ class ControlCenterRosterSyncTest extends TestCase
     public function test_unmapped_areas_give_nothing_and_are_shown_as_warnings(): void
     {
         $this->switchOn();
-        $controller = User::factory()->create(['vatsim_cid' => 1000001]);
+        $controller = User::factory()->create(['id' => 1000001]);
         $this->fakeControlCenter([$this->member(1000001, active: ['iceland'], inactive: ['denmark', 'norway'])]);
 
         $this->sync();
@@ -243,10 +243,10 @@ class ControlCenterRosterSyncTest extends TestCase
         $identity->save(['subdivision' => 'SCA']);
         $identity->switchControllerRule(true);
         $this->switchOn();
-        $controller = User::factory()->create(['vatsim_cid' => 1000001]);
+        $controller = User::factory()->create(['id' => 1000001]);
         $this->fakeControlCenter([$this->member(1000001, active: ['denmark'])]);
         $this->sync();
-        $rated = User::factory()->rated(ControllerRating::S2)->create(['vatsim_cid' => 1000002, 'subdivision' => 'SCA']);
+        $rated = User::factory()->rated(ControllerRating::S2)->create(['id' => 1000002, 'subdivision' => 'SCA']);
 
         $this->actingAs(User::factory()->admin()->create())->put('/admin/integrations/control-center', [
             'enabled' => true,
@@ -320,7 +320,7 @@ class ControlCenterRosterSyncTest extends TestCase
     {
         config(['integrations.settings.control-center.areas' => 'Denmark=EKDK, norway=ENOR']);
         $this->switchOn(areas: '');
-        $controller = User::factory()->create(['vatsim_cid' => 1000001]);
+        $controller = User::factory()->create(['id' => 1000001]);
         $this->fakeControlCenter([$this->member(1000001, active: ['norway'])]);
 
         $this->sync();
@@ -383,7 +383,7 @@ class ControlCenterRosterSyncTest extends TestCase
 
     private function user(int $cid): User
     {
-        return User::query()->where('vatsim_cid', $cid)->sole();
+        return User::query()->findOrFail($cid);
     }
 
     /**

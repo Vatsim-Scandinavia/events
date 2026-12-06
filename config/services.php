@@ -21,7 +21,7 @@ return [
         'base_url' => env('VATSIM_CONNECT_BASE_URL') ?: 'https://auth.vatsim.net',
     ],
 
-    // VATSIM Scandinavia's Handover, used instead of VATSIM Connect when AUTH_PROVIDER=handover.
+    // VATSIM Scandinavia's Handover. A Sign-in Provider is offered once its client id and secret are set.
     'handover' => [
         'client_id' => env('HANDOVER_CLIENT_ID'),
         'client_secret' => env('HANDOVER_SECRET'),

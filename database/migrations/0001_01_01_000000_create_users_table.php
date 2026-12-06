@@ -12,15 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('users', function (Blueprint $table) {
-            $table->id();
-            $table->unsignedInteger('vatsim_cid')->unique();
+            // The Member's CID (see ADR 0001).
+            $table->unsignedBigInteger('id')->primary();
             $table->string('name');
             $table->string('email')->nullable();
             $table->unsignedTinyInteger('rating')->default(0);
             $table->string('subdivision', 10)->nullable();
             $table->string('timezone', 64)->nullable();
-            // When the daily sync last tried to refresh their Member Details; it goes oldest first.
-            $table->timestamp('details_synced_at')->nullable()->index();
             $table->timestamps();
         });
 

@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Auth\Authorization;
 use App\Auth\Controllers;
 use App\Auth\Roles;
-use App\Auth\Where;
 use App\Enums\ControllerGrantOrigin;
 use App\Http\Controllers\Controller;
 use App\Models\ControllerGrant;
@@ -16,6 +15,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -31,21 +31,23 @@ class UserController extends Controller
      */
     public function index(Request $request): Response
     {
+        Gate::authorize('viewAny', User::class);
+
         $search = trim((string) $request->query('search', ''));
-        $showEmail = $request->user()->can('administer');
+        $canViewEmail = $request->user()->can('viewEmail', User::class);
         $role = $request->integer('role') ?: null;
         $fir = $request->integer('fir') ?: null;
 
         $postgres = User::query()->getConnection()->getDriverName() === 'pgsql';
         $like = $postgres ? 'ilike' : 'like';
-        $cid = $postgres ? 'vatsim_cid::text' : 'vatsim_cid';
+        $cid = $postgres ? 'users.id::text' : 'users.id';
 
         $users = User::query()
             ->with('roleAssignments.role', 'roleAssignments.fir')
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
                 ->whereRaw("name {$like} ? escape '!'", ['%'.$this->literal($search).'%'])
                 // Only those who can see email addresses can search by them.
-                ->when($showEmail, fn ($query) => $query->orWhereRaw("email {$like} ? escape '!'", ['%'.$this->literal($search).'%']))
+                ->when($canViewEmail, fn ($query) => $query->orWhereRaw("email {$like} ? escape '!'", ['%'.$this->literal($search).'%']))
                 ->orWhereRaw("{$cid} like ? escape '!'", [$this->literal($search).'%'])))
             // Both filters have to match the same assignment: Event Staff *in* EKDK.
             ->when($role || $fir, fn ($query) => $query->whereHas('roleAssignments', fn (Builder $query) => $query
@@ -54,26 +56,34 @@ class UserController extends Controller
             ->orderBy('name')
             ->paginate(25)
             ->withQueryString()
-            ->through(fn (User $user) => $this->summary($user, $showEmail));
+            ->through(fn (User $user) => $this->summary($user, $canViewEmail));
 
         return Inertia::render('Admin/Users/Index', [
             'users' => $users,
             'filters' => ['search' => $search, 'role' => $role, 'fir' => $fir],
             'roles' => Role::query()->orderBy('name')->get(['id', 'name']),
             'firs' => Fir::query()->orderBy('icao')->get(['id', 'icao', 'name']),
+            'canViewEmail' => $canViewEmail,
         ]);
     }
 
     public function edit(Request $request, User $user, Authorization $authorization, Controllers $controllers): Response
     {
-        $roles = Role::query()->orderBy('name')->get();
-        // Only the FIRs the signed-in user may give roles in.
-        $firs = Fir::query()->orderBy('icao')->get(['id', 'icao', 'name'])
-            ->filter(fn (Fir $fir) => $authorization->managesUsers($request->user(), Where::in($fir)))
-            ->values();
+        Gate::authorize('view', $user);
+
+        $everyFir = Fir::query()->orderBy('icao')->get(['id', 'icao', 'name']);
+        $roles = Role::query()->orderBy('name')->get()->map(fn (Role $role) => [
+            'id' => $role->id,
+            'name' => $role->name,
+            'permissions' => Roles::permissionLabels($role),
+            'grantableIn' => $this->placesToGive($request->user(), $role, $everyFir),
+            'hubWideOnly' => Roles::isHubWideOnly($role),
+        ]);
+        $controller = $this->controller($request->user(), $user, $everyFir, $authorization, $controllers);
+        $firs = $this->firsOffered($everyFir, $roles->pluck('grantableIn')->push($controller['grantableIn']));
 
         return Inertia::render('Admin/Users/Edit', [
-            'user' => $this->summary($user, $request->user()->can('administer')),
+            'user' => $this->summary($user, $request->user()->can('viewEmail', User::class)),
             // Roles held across the hub first, then those held in one FIR.
             'assignments' => $user->roleAssignments()->with('role', 'fir')->get()
                 ->sortBy(fn (RoleAssignment $assignment) => [$assignment->fir_id === null ? 0 : 1, $assignment->role->name, $assignment->fir?->icao])
@@ -81,24 +91,58 @@ class UserController extends Controller
                     'id' => $assignment->id,
                     'role' => $assignment->role->name,
                     'fir' => $assignment->fir ? ['icao' => $assignment->fir->icao, 'name' => $assignment->fir->name] : null,
-                    'canRemove' => $authorization->mayGrant($request->user(), $assignment->role, Where::at($assignment->fir)),
+                    'canRemove' => $request->user()->can('delete', $assignment),
                 ])
                 ->values(),
-            'roles' => $roles->map(fn (Role $role) => [
-                'id' => $role->id,
-                'name' => $role->name,
-                'permissions' => Roles::permissionLabels($role),
-                'grantableIn' => $authorization->grantableIn($request->user(), $role, $firs),
-                'hubOnly' => Roles::isAdministrator($role),
-            ]),
+            'roles' => $roles,
             'firs' => $firs,
-            'controller' => $this->controller($request->user(), $user, $firs, $authorization, $controllers),
+            'controller' => $controller,
         ]);
     }
 
     /**
-     * Where the user is a Controller, and where the signed-in user may make them one by hand.
+     * The FIRs the signed-in user may give a Role or make someone a Controller in, out of every
+     * place the policies offered. Hub-wide (null) isn't a FIR, so it's left out.
      *
+     * @param  Collection<int, Fir>  $everyFir
+     * @param  Collection<int, list<int|null>>  $offeredPlaces  Each offer's places, from placesToGive and placesToMakeController.
+     * @return Collection<int, Fir>
+     */
+    private function firsOffered(Collection $everyFir, Collection $offeredPlaces): Collection
+    {
+        $firIds = $offeredPlaces->flatten()->reject(fn (?int $place) => $place === null)->unique();
+
+        return $everyFir->filter(fn (Fir $fir) => $firIds->contains($fir->id))->values();
+    }
+
+    /**
+     * Where the RoleAssignment policy lets the signed-in user give the Role: Hub-wide (null), then
+     * the FIRs (by id), in that order. A Hub-wide-only Role is offered only Hub-wide (see Roles).
+     *
+     * @param  User  $actor  The signed-in user.
+     * @param  Role  $role  The Role to give.
+     * @param  Collection<int, Fir>  $firs
+     * @return list<int|null>
+     */
+    private function placesToGive(User $actor, Role $role, Collection $firs): array
+    {
+        $places = Roles::isHubWideOnly($role) ? [null] : [null, ...$firs->all()];
+
+        return collect($places)
+            ->filter(fn (?Fir $fir) => $actor->can('create', [RoleAssignment::class, $role, $fir]))
+            ->map(fn (?Fir $fir) => $fir?->id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Where the user is a Controller, where the signed-in user may make them one by hand, and
+     * which hand grants they may take away. A Controller Source's grants are never removed here.
+     * Whether they're an Administrator only shows a badge, so it uses Authorization's one
+     * definition rather than the gate.
+     *
+     * @param  User  $actor  The signed-in user.
+     * @param  User  $user  The user whose page it is.
      * @param  Collection<int, Fir>  $firs
      * @return array<string, mixed>
      */
@@ -118,25 +162,42 @@ class UserController extends Controller
                     'id' => $grant->id,
                     'fir' => $grant->fir ? ['icao' => $grant->fir->icao, 'name' => $grant->fir->name] : null,
                     'fromSource' => $grant->origin === ControllerGrantOrigin::Source,
-                    'canRemove' => $grant->origin === ControllerGrantOrigin::Hand && $authorization->managesUsers($actor, Where::at($grant->fir)),
+                    'canRemove' => $grant->origin === ControllerGrantOrigin::Hand && $actor->can('delete', $grant),
                 ])
                 ->values(),
-            'grantableIn' => $controllers->grantableIn($actor, $firs),
+            'grantableIn' => $this->placesToMakeController($actor, $firs),
         ];
     }
 
     /**
-     * Email addresses are only sent to Administrators; others see name, CID and roles.
+     * Where the ControllerGrant policy lets the signed-in user make someone a Controller by hand:
+     * Hub-wide (null), then the FIRs (by id), in that order.
+     *
+     * @param  User  $actor  The signed-in user.
+     * @param  Collection<int, Fir>  $firs
+     * @return list<int|null>
+     */
+    private function placesToMakeController(User $actor, Collection $firs): array
+    {
+        return collect([null, ...$firs->all()])
+            ->filter(fn (?Fir $fir) => $actor->can('create', [ControllerGrant::class, $fir]))
+            ->map(fn (?Fir $fir) => $fir?->id)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Email addresses are only sent to those the User policy lets see them; others see name, CID and roles.
      *
      * @return array<string, mixed>
      */
-    private function summary(User $user, bool $showEmail): array
+    private function summary(User $user, bool $canViewEmail): array
     {
         return [
             'id' => $user->id,
             'name' => $user->name,
-            ...($showEmail ? ['email' => $user->email] : []),
-            'cid' => $user->vatsim_cid,
+            ...($canViewEmail ? ['email' => $user->email] : []),
+            'cid' => $user->id,
             'rating' => $user->rating?->label(),
             'roles' => Roles::labelsFor($user),
             'joinedAt' => $user->created_at?->toDateString(),

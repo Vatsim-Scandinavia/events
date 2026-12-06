@@ -3,9 +3,11 @@
 namespace App\Http\Requests;
 
 use App\Enums\Theme;
+use App\Models\SiteSetting;
 use App\Services\VaccIdentity;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -15,12 +17,21 @@ use Illuminate\Validation\Validator;
 class SiteSettingsRequest extends FormRequest
 {
     /**
-     * Subdivision codes are entered in any case, like sca.
+     * Saving the settings needs the right to change them, checked before the input is.
+     */
+    public function authorize(): bool
+    {
+        return Gate::allows('update', SiteSetting::class);
+    }
+
+    /**
+     * Subdivision codes are entered in any case, like sca. Anything but text is left
+     * as sent, for the rules to refuse: this runs before the request is authorized.
      */
     protected function prepareForValidation(): void
     {
-        if ($this->filled('subdivision')) {
-            $this->merge(['subdivision' => strtoupper(trim((string) $this->input('subdivision')))]);
+        if (is_string($subdivision = $this->input('subdivision')) && $subdivision !== '') {
+            $this->merge(['subdivision' => strtoupper(trim($subdivision))]);
         }
     }
 

@@ -57,8 +57,17 @@ class EventRequest extends EventScheduleRequest
             // bail: only a single existing FIR id may reach the permission check below.
             'fir_id' => ['bail', 'required', 'integer', Rule::exists('firs', 'id'), function (string $attribute, mixed $value, Closure $fail) {
                 $fir = Fir::find($value);
+                $event = $this->route('event');
 
-                if ($fir && Gate::denies('manage-events', $fir)) {
+                if (! $fir) {
+                    return;
+                }
+
+                if ($event instanceof Event && $event->fir()->is($fir)) {
+                    return;
+                }
+
+                if (Gate::denies('create', [Event::class, $fir])) {
                     $fail('You can only add events to FIRs you manage.');
                 }
             }],

@@ -2,9 +2,15 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Auth\RoleAssignments;
+use App\Enums\Permission;
+use App\Models\Fir;
+use App\Models\Role;
+use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -23,21 +29,85 @@ class SiteSettingsTest extends TestCase
         Storage::fake('public');
     }
 
-    public function test_only_administrators_can_open_or_save_the_settings(): void
+    public function test_guests_are_sent_to_sign_in_and_administrators_see_the_settings(): void
     {
         $this->get('/admin/settings')->assertRedirect('/sign-in');
         $this->post('/admin/settings', $this->payload())->assertRedirect('/sign-in');
-
-        $staff = User::factory()->staff()->create();
-        $this->actingAs($staff)->get('/admin/settings')->assertForbidden();
-        $this->actingAs($staff)->post('/admin/settings', $this->payload(['name' => 'Hijacked']))->assertForbidden();
-        $this->get('/')->assertInertia(fn (Assert $page) => $page->where('vacc.name', 'Example vACC'));
 
         $this->actingAs(User::factory()->admin()->create())->get('/admin/settings')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Settings/Edit')
             ->where('settings.name', 'Example vACC')
             ->where('locked', [])
         );
+    }
+
+    public function test_no_one_but_administrators_may_open_or_save_the_settings(): void
+    {
+        $ekdk = Fir::factory()->create(['icao' => 'EKDK']);
+        $managers = Role::create(['name' => 'User Manager', 'permissions' => [Permission::ManageUsers->value]]);
+        $manager = User::factory()->create();
+        $ekdkManager = User::factory()->create();
+        app(RoleAssignments::class)->give($manager, $managers);
+        app(RoleAssignments::class)->give($ekdkManager, $managers, $ekdk);
+        $everyoneElse = [
+            User::factory()->create(),
+            User::factory()->staff()->create(),
+            User::factory()->staff($ekdk)->create(),
+            User::factory()->vaccStaff()->create(),
+            User::factory()->vaccStaff($ekdk)->create(),
+            $manager,
+            $ekdkManager,
+        ];
+
+        foreach ($everyoneElse as $user) {
+            $this->actingAs($user);
+            $this->get('/admin/settings')->assertForbidden();
+            $this->post('/admin/settings', $this->payload(['name' => 'Hijacked']))->assertForbidden();
+            $this->post('/admin/settings', $this->payload(['name' => '']))->assertForbidden();
+            $this->post('/admin/settings', $this->payload(['subdivision' => ['SCA']]))->assertForbidden();
+        }
+
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->where('vacc.name', 'Example vACC'));
+    }
+
+    public function test_every_settings_route_is_checked_by_the_site_setting_policy(): void
+    {
+        Gate::policy(SiteSetting::class, get_class(new class
+        {
+            public function update(User $user): bool
+            {
+                return true;
+            }
+        }));
+
+        $this->actingAs(User::factory()->staff()->create());
+        $this->get('/admin/settings')->assertOk();
+        $this->post('/admin/settings', $this->payload(['name' => 'Renamed']))->assertSessionHasNoErrors()->assertRedirect('/admin/settings');
+
+        $this->get('/')->assertInertia(fn (Assert $page) => $page->where('vacc.name', 'Renamed'));
+    }
+
+    public function test_the_settings_link_follows_the_update_site_settings_ability(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->get('/events')
+            ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.updateSiteSettings', true));
+
+        $this->actingAs(User::factory()->staff()->create())
+            ->get('/events')
+            ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.updateSiteSettings', false));
+
+        Gate::policy(SiteSetting::class, get_class(new class
+        {
+            public function update(User $user): bool
+            {
+                return true;
+            }
+        }));
+
+        $this->actingAs(User::factory()->staff()->create())
+            ->get('/events')
+            ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.updateSiteSettings', true));
     }
 
     public function test_an_admin_can_set_the_vacc_details_shown_across_the_site(): void

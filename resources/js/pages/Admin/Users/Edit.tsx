@@ -50,8 +50,8 @@ type AssignableRole = {
     permissions: string[];
     // Where the signed-in user may give it: null for across the hub, otherwise a FIR's id.
     grantableIn: (number | null)[];
-    // Administrator always applies across the hub.
-    hubOnly: boolean;
+    // Only ever given Hub-wide (see Roles::isHubWideOnly).
+    hubWideOnly: boolean;
 };
 
 type EditUserProps = {
@@ -103,7 +103,7 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
     const details: [string, ReactNode][] = [
         ['VATSIM CID', user.cid ?? '—'],
         ['Rating', user.rating ?? '—'],
-        // Only Administrators are sent email addresses.
+        // Email addresses are only sent to those who may see them.
         ...(user.email !== undefined ? [['Email', user.email] as [string, ReactNode]] : []),
         ['Joined', user.joinedAt ?? '—'],
     ];
@@ -215,7 +215,7 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
                                         aria-label="Where it applies"
                                         value={form.data.fir_id}
                                         onChange={(e) => form.setData('fir_id', e.target.value === '' ? '' : Number(e.target.value))}
-                                        disabled={!picked || picked.hubOnly}
+                                        disabled={!picked || picked.hubWideOnly}
                                     >
                                         {(!picked || places.includes(null)) && <option value="">Across the hub</option>}
                                         {firs

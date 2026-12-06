@@ -9,15 +9,17 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-#[Fillable(['vatsim_cid', 'name', 'first_name', 'name_display', 'email', 'rating', 'subdivision', 'timezone'])]
+#[Fillable(['id', 'name', 'first_name', 'name_display', 'email', 'rating', 'subdivision', 'timezone'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory;
+
+    /** The id is the Member's CID (see ADR 0001). */
+    public $incrementing = false;
 
     /**
      * First name is how a name is shown until someone picks otherwise, as the column defaults to,
@@ -35,10 +37,9 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'vatsim_cid' => 'integer',
+            'id' => 'integer',
             'rating' => ControllerRating::class,
             'name_display' => NameDisplay::class,
-            'details_synced_at' => 'immutable_datetime',
         ];
     }
 
@@ -67,16 +68,6 @@ class User extends Authenticatable
     public function controllerGrants(): HasMany
     {
         return $this->hasMany(ControllerGrant::class);
-    }
-
-    /**
-     * The tokens the Sign-in Provider last issued them, if any (see SignInToken).
-     *
-     * @return HasOne<SignInToken, $this>
-     */
-    public function signInToken(): HasOne
-    {
-        return $this->hasOne(SignInToken::class);
     }
 
     /**
@@ -130,7 +121,7 @@ class User extends Authenticatable
         return match ($display ?? $this->name_display) {
             NameDisplay::FullName => $this->name,
             NameDisplay::FirstName => $this->first_name ?: strtok($this->name, ' '),
-            NameDisplay::CidOnly => (string) $this->vatsim_cid,
+            NameDisplay::CidOnly => (string) $this->id,
         };
     }
 
@@ -147,6 +138,6 @@ class User extends Authenticatable
      */
     public function displayNameWithCid(?NameDisplay $display = null): string
     {
-        return $this->showsCidBesideName($display) ? "{$this->displayName($display)} ({$this->vatsim_cid})" : $this->displayName($display);
+        return $this->showsCidBesideName($display) ? "{$this->displayName($display)} ({$this->id})" : $this->displayName($display);
     }
 }

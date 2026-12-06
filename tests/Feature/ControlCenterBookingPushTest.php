@@ -68,7 +68,7 @@ class ControlCenterBookingPushTest extends TestCase
     {
         [$event, $shift] = $this->shiftEvent();
         $occurrence = $event->occurrences()->sole();
-        $controller = User::factory()->controller()->create(['vatsim_cid' => 1234567]);
+        $controller = User::factory()->controller()->create(['id' => 1234567]);
 
         $this->actingAs($controller)->post("/occurrences/{$occurrence->id}/shifts/{$shift->id}/booking")->assertSessionHasNoErrors();
 
@@ -98,8 +98,8 @@ class ControlCenterBookingPushTest extends TestCase
         ]);
         $occurrence = $event->occurrences()->sole();
         $tower = $event->positions()->create(['callsign' => 'EKCH_TWR']);
-        $kim = User::factory()->controller()->create(['vatsim_cid' => 1000001]);
-        $sam = User::factory()->controller()->create(['vatsim_cid' => 1000002]);
+        $kim = User::factory()->controller()->create(['id' => 1000001]);
+        $sam = User::factory()->controller()->create(['id' => 1000002]);
         $staff = User::factory()->staff()->create();
         $plan = fn (array $roster, bool $publish = false) => $this->actingAs($staff)->put("/events/{$event->getRouteKey()}/staffing/plan", [
             'occurrence_id' => $occurrence->id,
@@ -127,7 +127,7 @@ class ControlCenterBookingPushTest extends TestCase
         // Kim's slot is handed to Sam's colleague: Control Center can't reassign, so it's replaced.
         $samsEntry = $occurrence->rosterEntries()->where('user_id', $sam->id)->sole()->id;
         $plan([
-            ['id' => $kimsEntry, 'position' => $tower->id, 'user_id' => User::factory()->controller()->create(['vatsim_cid' => 1000003])->id, 'start' => 0, 'end' => 90],
+            ['id' => $kimsEntry, 'position' => $tower->id, 'user_id' => User::factory()->controller()->create(['id' => 1000003])->id, 'start' => 0, 'end' => 90],
             ['id' => $samsEntry, 'position' => $tower->id, 'user_id' => $sam->id, 'start' => 90, 'end' => 240],
         ]);
         $this->assertSame(['DELETE bookings/500', 'POST bookings/create'], array_slice($this->methods(), 3));
@@ -238,7 +238,7 @@ class ControlCenterBookingPushTest extends TestCase
         [$event, $shift] = $this->shiftEvent();
         $occurrence = $event->occurrences()->sole();
 
-        $this->actingAs(User::factory()->controller()->create(['vatsim_cid' => 1234567]))
+        $this->actingAs(User::factory()->controller()->create(['id' => 1234567]))
             ->post("/occurrences/{$occurrence->id}/shifts/{$shift->id}/booking")
             ->assertSessionHasNoErrors();
 
@@ -307,7 +307,7 @@ class ControlCenterBookingPushTest extends TestCase
 
     private function book(EventOccurrence $occurrence, PositionShift $shift, int $cid = 1234567): void
     {
-        $this->actingAs(User::factory()->controller()->create(['vatsim_cid' => $cid]))
+        $this->actingAs(User::factory()->controller()->create(['id' => $cid]))
             ->post("/occurrences/{$occurrence->id}/shifts/{$shift->id}/booking")
             ->assertSessionHasNoErrors();
     }

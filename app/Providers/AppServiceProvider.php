@@ -3,14 +3,12 @@
 namespace App\Providers;
 
 use App\Auth\Authorization;
-use App\Auth\Where;
-use App\Enums\Permission;
 use App\Integrations\Integrations;
-use App\Models\Fir;
 use App\Models\User;
 use App\Services\DisplayTime;
 use App\Socialite\HandoverProvider;
 use App\Socialite\VatsimConnectProvider;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Foundation\ViteException;
@@ -49,20 +47,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Administrators may do everything. Every permission is a gate of the same name, granted
-        // through the user's roles: given a FIR, roles held Hub-wide or in it count; without one,
-        // holding it anywhere is enough.
+        // The only check that recognises Administrators: they may do everything, and the policies
+        // never ask about them. Queries, which can't ask the gate, count them themselves.
         $authorization = $this->app->make(Authorization::class);
 
         Gate::before(fn (User $user) => $authorization->isAdministrator($user) ? true : null);
-
-        foreach (Permission::cases() as $permission) {
-            Gate::define($permission->value, fn (User $user, ?Fir $fir = null) => $authorization->holds($user, $permission, $fir !== null ? Where::in($fir) : Where::anywhere()));
-        }
-
-        // Roles and the hub's settings, FIRs and event types are shared by every FIR, so only
-        // Administrators may change them.
-        Gate::define('administer', fn (User $user) => $authorization->isAdministrator($user));
 
         // Generous for people clicking around, but stops scripts hammering bookings and admin pages.
         RateLimiter::for('signed-in', fn (Request $request) => Limit::perMinute(120)->by((string) $request->user()?->id));
@@ -91,11 +80,26 @@ class AppServiceProvider extends ServiceProvider
             $wantsJson = $request->expectsJson() && ! $request->inertia();
 
             if (in_array($status, [403, 404, 419, 429, 500, 503], true) && ! $debugging && ! $wantsJson) {
-                return $response->render('Error', ['status' => $status])->withSharedData();
+                return $response->render('Error', ['status' => $status, 'message' => $this->refusalReason($response->exception)])->withSharedData();
             }
 
             return null;
         });
+    }
+
+    /**
+     * Why a policy refused, when it said so: the message it denied with. Other errors, and
+     * refusals without a reason, give none, so nothing internal reaches the page.
+     */
+    private function refusalReason(Throwable $exception): ?string
+    {
+        for ($current = $exception; $current !== null; $current = $current->getPrevious()) {
+            if ($current instanceof AuthorizationException) {
+                return $current->response()?->message();
+            }
+        }
+
+        return null;
     }
 
     /**

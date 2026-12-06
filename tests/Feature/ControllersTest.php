@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Auth\Controllers;
 use App\Auth\RoleAssignments;
-use App\Auth\Where;
 use App\Enums\ControllerGrantOrigin;
 use App\Enums\ControllerRating;
 use App\Enums\Permission;
@@ -72,7 +71,7 @@ class ControllersTest extends TestCase
         $this->useControllerRule('SCA', $ruleOn);
         $member = User::factory()->rated($rating)->create(['subdivision' => $subdivision]);
 
-        $this->assertSame($isController, app(Controllers::class)->isController($member, Where::in($this->sweden)));
+        $this->assertSame($isController, $member->can('staff', $this->eventIn($this->sweden)));
         $this->assertSame($isController, app(Controllers::class)->controllersFor($this->eventIn($this->sweden))->whereKey($member->id)->exists());
     }
 
@@ -112,7 +111,7 @@ class ControllersTest extends TestCase
         $this->assertFalse(app(Controllers::class)->ruleApplies($member));
     }
 
-    public function test_administrators_are_controllers_everywhere(): void
+    public function test_administrators_may_staff_every_event(): void
     {
         $admin = User::factory()->admin()->create();
 
@@ -165,8 +164,8 @@ class ControllersTest extends TestCase
         $this->signIn(1000001, ControllerRating::S2, 'SCA');
         $this->signIn(1000002, ControllerRating::OBS, 'GER');
 
-        $this->assertFalse(User::query()->where('vatsim_cid', 1000001)->sole()->controllerGrants()->exists());
-        $this->assertSame(ControllerGrantOrigin::Source, User::query()->where('vatsim_cid', 1000002)->sole()->controllerGrants()->sole()->origin);
+        $this->assertFalse(User::query()->findOrFail(1000001)->controllerGrants()->exists());
+        $this->assertSame(ControllerGrantOrigin::Source, User::query()->findOrFail(1000002)->controllerGrants()->sole()->origin);
     }
 
     public function test_a_source_owns_every_source_grant_but_never_touches_hand_grants(): void
@@ -207,34 +206,84 @@ class ControllersTest extends TestCase
 
     public function test_someone_managing_users_in_a_fir_can_make_people_controllers_there_by_hand(): void
     {
-        $manager = User::factory()->create();
-        app(RoleAssignments::class)->give($manager, Role::create(['name' => 'User Manager', 'permissions' => [Permission::ManageUsers->value]]), $this->copenhagen);
+        $manager = $this->userManager($this->copenhagen);
         $visitor = User::factory()->create();
 
-        $this->actingAs($manager)->post("/admin/users/{$visitor->id}/controller-grants", ['fir_id' => $this->copenhagen->id])->assertSessionHasNoErrors();
+        $this->actingAs($manager)->post("/admin/users/{$visitor->id}/controller-grants", ['fir_id' => $this->copenhagen->id])
+            ->assertRedirect("/admin/users/{$visitor->id}")
+            ->assertSessionHasNoErrors();
         $this->assertTrue($visitor->fresh()->can('staff', $this->eventIn($this->copenhagen)));
 
         $this->actingAs($manager)->post("/admin/users/{$visitor->id}/controller-grants", ['fir_id' => $this->copenhagen->id])
             ->assertSessionHasErrors(['controller' => "{$visitor->name} is already a Controller in EKDK."]);
-        $this->actingAs($manager)->post("/admin/users/{$visitor->id}/controller-grants", ['fir_id' => $this->sweden->id])
-            ->assertSessionHasErrors(['controller' => 'You can only make someone a Controller in FIRs where you manage users.']);
-        $this->actingAs($manager)->post("/admin/users/{$visitor->id}/controller-grants", ['fir_id' => null])
-            ->assertSessionHasErrors(['controller' => 'You can only make someone a Controller Hub-wide if you manage users across the hub.']);
 
         $grant = $visitor->controllerGrants()->sole();
-        $this->actingAs($manager)->delete("/admin/users/{$visitor->id}/controller-grants/{$grant->id}")->assertSessionHasNoErrors();
+        $this->actingAs($manager)->delete("/admin/users/{$visitor->id}/controller-grants/{$grant->id}")
+            ->assertRedirect("/admin/users/{$visitor->id}")
+            ->assertSessionHasNoErrors();
         $this->assertModelMissing($grant);
     }
 
-    public function test_source_grants_cannot_be_removed_by_hand(): void
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function placesOutsideTheirFir(): array
+    {
+        return [
+            'another FIR' => ['ESAA', 'You can only make someone a Controller, or take that away, in FIRs where you manage users.'],
+            'Hub-wide' => ['hub', 'You can only make someone a Controller Hub-wide, or take that away, if you manage users across the hub.'],
+        ];
+    }
+
+    #[DataProvider('placesOutsideTheirFir')]
+    public function test_making_someone_a_controller_where_they_dont_manage_users_is_forbidden_with_a_message(string $place, string $message): void
+    {
+        $manager = $this->userManager($this->copenhagen);
+        $fir = $place === 'ESAA' ? $this->sweden : null;
+        $visitor = User::factory()->create();
+
+        $this->actingAs($manager)->postJson("/admin/users/{$visitor->id}/controller-grants", ['fir_id' => $fir?->id])
+            ->assertForbidden()
+            ->assertJson(['message' => $message]);
+        $this->assertFalse($visitor->controllerGrants()->exists());
+
+        $grant = ControllerGrant::factory()->create(['fir_id' => $fir?->id]);
+        $this->actingAs($manager)->deleteJson("/admin/users/{$grant->user_id}/controller-grants/{$grant->id}")
+            ->assertForbidden()
+            ->assertJson(['message' => $message]);
+        $this->assertModelExists($grant);
+    }
+
+    public function test_administrators_can_make_anyone_a_controller_anywhere_and_take_it_away(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $visitor = User::factory()->create();
+
+        foreach ([$this->sweden->id, null] as $firId) {
+            $this->actingAs($admin)->post("/admin/users/{$visitor->id}/controller-grants", ['fir_id' => $firId])->assertSessionHasNoErrors();
+        }
+        $this->assertEqualsCanonicalizing([$this->sweden->id, null], $visitor->controllerGrants()->pluck('fir_id')->all());
+
+        foreach ($visitor->controllerGrants as $grant) {
+            $this->actingAs($admin)->delete("/admin/users/{$visitor->id}/controller-grants/{$grant->id}")->assertSessionHasNoErrors();
+            $this->assertModelMissing($grant);
+        }
+    }
+
+    public function test_being_a_controller_already_and_source_grants_are_form_errors_even_for_administrators(): void
     {
         $this->switchSourceOn();
-        $grant = ControllerGrant::factory()->fromSource()->create();
+        $admin = User::factory()->admin()->create();
+        $byHand = ControllerGrant::factory()->in($this->copenhagen)->create();
+        $fromSource = ControllerGrant::factory()->fromSource()->create();
 
-        $this->actingAs(User::factory()->admin()->create())
-            ->delete("/admin/users/{$grant->user_id}/controller-grants/{$grant->id}")
-            ->assertSessionHasErrors(['controller' => "{$grant->user->name} is a Controller Hub-wide from Fake System roster sync, so it can’t be removed here."]);
-        $this->assertModelExists($grant);
+        $this->actingAs($admin)->post("/admin/users/{$byHand->user_id}/controller-grants", ['fir_id' => $this->copenhagen->id])
+            ->assertSessionHasErrors(['controller' => "{$byHand->user->name} is already a Controller in EKDK."]);
+        $this->assertSame(1, $byHand->user->controllerGrants()->count());
+
+        $this->actingAs($admin)->delete("/admin/users/{$fromSource->user_id}/controller-grants/{$fromSource->id}")
+            ->assertSessionHasErrors(['controller' => "{$fromSource->user->name} is a Controller Hub-wide from Fake System roster sync, so it can’t be removed here."]);
+        $this->assertModelExists($fromSource);
     }
 
     public function test_the_account_page_shows_where_someone_is_a_controller(): void
@@ -249,6 +298,51 @@ class ControllersTest extends TestCase
             ->where('controller.grants.0.canRemove', true)
             ->where('controller.grantableIn', [null, $this->copenhagen->id, $this->sweden->id])
             ->where('user.roles', ['Controller', 'Controller · EKDK'])
+        );
+    }
+
+    /**
+     * Who views Kim's page, where they're offered to make Kim a Controller by hand (Hub-wide as
+     * null, then FIRs by ICAO) and which of Kim's Controller Grants they may take away.
+     *
+     * Kim is a Controller by hand Hub-wide and in EKDK, and in ESAA from the Controller Source.
+     *
+     * @return array<string, array{string, list<string|null>, array<string, bool>}>
+     */
+    public static function controllerGrantViewers(): array
+    {
+        return [
+            'Administrator' => ['administrator', [null, 'EKDK', 'ESAA'], ['Hub-wide' => true, 'EKDK' => true, 'ESAA' => false]],
+            'hub-wide user manager' => ['hub-user-manager', [null, 'EKDK', 'ESAA'], ['Hub-wide' => true, 'EKDK' => true, 'ESAA' => false]],
+            'EKDK user manager' => ['ekdk-user-manager', ['EKDK'], ['Hub-wide' => false, 'EKDK' => true, 'ESAA' => false]],
+        ];
+    }
+
+    /**
+     * @param  string  $viewer  Who views Kim's page, as named in controllerGrantViewers().
+     * @param  list<string|null>  $offered
+     * @param  array<string, bool>  $removable
+     */
+    #[DataProvider('controllerGrantViewers')]
+    public function test_the_user_page_offers_controller_grants_where_the_viewer_may_give_them_and_removes_what_they_may_take_away(string $viewer, array $offered, array $removable): void
+    {
+        $this->switchSourceOn();
+        $actor = match ($viewer) {
+            'administrator' => User::factory()->admin()->create(),
+            'hub-user-manager' => $this->userManager(),
+            'ekdk-user-manager' => $this->userManager($this->copenhagen),
+        };
+        $kim = User::factory()->create();
+        ControllerGrant::factory()->for($kim)->create();
+        ControllerGrant::factory()->for($kim)->in($this->copenhagen)->create();
+        ControllerGrant::factory()->for($kim)->in($this->sweden)->fromSource()->create();
+        $icaos = [$this->copenhagen->id => 'EKDK', $this->sweden->id => 'ESAA'];
+
+        $this->actingAs($actor)->get("/admin/users/{$kim->id}")->assertInertia(fn (Assert $page) => $page
+            ->where('controller.grantableIn', fn ($places) => collect($places)->map(fn (?int $fir) => $fir === null ? null : $icaos[$fir])->all() === $offered)
+            ->where('controller.grants', fn ($grants) => collect($grants)
+                ->mapWithKeys(fn (array $grant) => [$grant['fir']['icao'] ?? 'Hub-wide' => $grant['canRemove']])
+                ->all() === $removable)
         );
     }
 
@@ -281,6 +375,15 @@ class ControllersTest extends TestCase
         $identity = app(VaccIdentity::class);
         $identity->save(['subdivision' => $subdivision]);
         $identity->switchControllerRule($on);
+    }
+
+    /**
+     * Someone who manages users in the FIR, or Hub-wide without one.
+     */
+    private function userManager(?Fir $fir = null): User
+    {
+        return tap(User::factory()->create(), fn (User $user) => app(RoleAssignments::class)
+            ->give($user, Role::create(['name' => 'User Manager', 'permissions' => [Permission::ManageUsers->value]]), $fir));
     }
 
     private function eventIn(Fir $fir): Event

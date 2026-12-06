@@ -134,12 +134,12 @@ class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syn
             ...$occurrence->rosterEntries()->with('position', 'user')->get()
                 ->map(fn (RosterEntry $entry) => ["roster_entry:{$entry->id}", $entry->user, $entry->position->callsign]),
         ]);
-        $members = Member::query()->whereIn('cid', $assignments->map(fn (array $assignment) => $assignment[1]->vatsim_cid)->filter())->get()->keyBy('cid');
+        $members = Member::query()->whereIn('cid', $assignments->map(fn (array $assignment) => $assignment[1]->id))->get()->keyBy('cid');
         $coverage = new Coverage($this->areas());
         $notes = [];
 
         foreach ($assignments as [$key, $user, $callsign]) {
-            if ($problem = $coverage->problem($members->get($user->vatsim_cid), $callsign, $event->fir->icao)) {
+            if ($problem = $coverage->problem($members->get($user->id), $callsign, $event->fir->icao)) {
                 $notes[$key] = [$problem];
             }
         }
@@ -149,11 +149,11 @@ class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syn
 
     public function positionNote(User $controller, EventPosition $position): ?string
     {
-        if ($controller->vatsim_cid === null || ! Member::query()->exists()) {
+        if (! Member::query()->exists()) {
             return null;
         }
 
-        return (new Coverage($this->areas()))->problem(Member::query()->find($controller->vatsim_cid), $position->callsign, $position->event->fir->icao);
+        return (new Coverage($this->areas()))->problem(Member::query()->find($controller->id), $position->callsign, $position->event->fir->icao);
     }
 
     public function switchedOff(): void
@@ -176,9 +176,9 @@ class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syn
         $firs = Fir::query()->get()->keyBy('icao');
         $users = User::query()
             ->when($only, fn ($query) => $query->whereKey($only->id))
-            ->whereIn('vatsim_cid', Member::query()->select('cid'))
+            ->whereIn('id', Member::query()->select('cid'))
             ->get()
-            ->keyBy('vatsim_cid');
+            ->keyBy('id');
 
         $wanted = Member::query()->whereIn('cid', $users->keys())->get()->flatMap(fn (Member $member) => collect($member->controllingAreas())
             ->map(fn (string $area) => $firs->get((string) $areas->fir($area)))

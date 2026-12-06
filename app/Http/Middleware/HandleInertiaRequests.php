@@ -2,8 +2,14 @@
 
 namespace App\Http\Middleware;
 
-use App\Enums\Permission;
 use App\Enums\SignInProvider;
+use App\Models\Event;
+use App\Models\EventType;
+use App\Models\Fir;
+use App\Models\IntegrationSetting;
+use App\Models\Role;
+use App\Models\SiteSetting;
+use App\Models\User;
 use App\Services\VaccIdentity;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -31,28 +37,46 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'vacc' => fn () => app(VaccIdentity::class)->effective(),
+            // The sign-in page offers dev sign-in links only when this is `local`.
+            'environment' => app()->environment(),
             'auth' => [
                 'user' => fn () => $request->user() ? [
                     'id' => $request->user()->id,
                     'name' => $request->user()->name,
-                    'cid' => $request->user()->vatsim_cid,
+                    'cid' => $request->user()->id,
                     'rating' => $request->user()->rating?->label(),
                     'subdivision' => $request->user()->subdivision,
-                    'isAdministrator' => $request->user()->can('administer'),
-                    // Which permissions the user holds, keyed by permission name.
-                    'can' => collect(Permission::cases())
-                        ->mapWithKeys(fn (Permission $permission) => [$permission->value => $request->user()->can($permission->value)]),
+                    'can' => $this->abilities($request->user()),
                 ] : null,
                 'signIn' => [
                     // The sign-in page, which sign-in links go to.
                     'page' => route('login', absolute: false),
-                    // The provider itself, for going round again after a failed sign-in.
-                    'url' => route('auth.redirect', SignInProvider::configured(), absolute: false),
-                    'label' => 'Sign in with '.SignInProvider::configured()->label(),
+                    // Names the provider when there's only one to choose.
+                    'label' => count($providers = SignInProvider::setUp()) === 1
+                        ? $providers[0]->signInLabel()
+                        : __('Sign in'),
                 ],
             ],
             // The IANA time zone event times are shown in; UTC (zulu) unless the user picked another.
             'displayTimezone' => fn () => $request->user()?->displayTimezone() ?? 'UTC',
+        ];
+    }
+
+    /**
+     * Which admin pages the user may open and whether they may create events, keyed by policy ability.
+     *
+     * @return array{createEvent: bool, viewAnyUser: bool, viewAnyRole: bool, viewAnyFir: bool, viewAnyEventType: bool, viewAnyIntegration: bool, updateSiteSettings: bool}
+     */
+    private function abilities(User $user): array
+    {
+        return [
+            'createEvent' => $user->can('create', Event::class),
+            'viewAnyUser' => $user->can('viewAny', User::class),
+            'viewAnyRole' => $user->can('viewAny', Role::class),
+            'viewAnyFir' => $user->can('viewAny', Fir::class),
+            'viewAnyEventType' => $user->can('viewAny', EventType::class),
+            'viewAnyIntegration' => $user->can('viewAny', IntegrationSetting::class),
+            'updateSiteSettings' => $user->can('update', SiteSetting::class),
         ];
     }
 }

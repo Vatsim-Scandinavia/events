@@ -11,7 +11,7 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 
 /**
- * The roles the hub ships with. Who may hand out which role is decided by Authorization.
+ * The roles the hub ships with. Who may hand out which role is decided by RoleAssignmentPolicy.
  *
  * Built-in roles can't be renamed or deleted. Administrator holds every permission by rule,
  * whatever its stored permissions say, and applies across the hub. Someone holding no role at
@@ -39,17 +39,19 @@ final class Roles
      */
     private const array BUILT_IN = [self::ADMINISTRATOR, self::EVENT_STAFF, self::VACC_STAFF];
 
-    /**
-     * @return list<string>
-     */
-    public static function all(): array
-    {
-        return array_map(fn (Permission $permission) => $permission->value, Permission::cases());
-    }
-
     public static function isAdministrator(Role $role): bool
     {
         return $role->name === self::ADMINISTRATOR;
+    }
+
+    /**
+     * Whether the role may only be given Hub-wide, never in a single FIR: Administrator always
+     * applies across the hub. Ask this rather than isAdministrator when deciding where a role
+     * can be given.
+     */
+    public static function isHubWideOnly(Role $role): bool
+    {
+        return self::isAdministrator($role);
     }
 
     public static function isBuiltIn(Role $role): bool

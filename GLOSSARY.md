@@ -13,44 +13,47 @@ The Hub's own record of a Member, created the first time they sign in.
 _Avoid_: Profile, user record
 
 **Sign-in Provider**:
-The service that vouches for a Member's CID when they sign in: VATSIM Connect or VATSCA Handover, one per Hub.
+A service that vouches for a Member's CID when they sign in: VATSIM Connect or VATSCA Handover. A Hub offers every one it has set up, though one is recommended.
 _Avoid_: Auth provider, OAuth server, SSO
 
 **Member Details**:
-What VATSIM says about a Member that the Hub keeps on their Account: name, first name, email, rating and subdivision.
+What a Sign-in Provider says about a Member that the Hub keeps on their Account: name, first name, email, rating and subdivision.
 _Avoid_: VATSIM details, profile data
 
-## Roles
+## Roles and permissions
+
+**Permission**:
+One thing a Role can allow: managing events, managing staffing, viewing all events, or managing users.
 
 **Role**:
-A named set of permissions that can be given to an Account, either Hub-wide or in a single FIR.
-_Avoid_: Group, rank
+A named set of Permissions. Every Hub has Administrator, Event Staff and vACC Staff; admins can add more.
+
+**Role Assignment**:
+An Account holding a Role, either Hub-wide or in one FIR.
+_Avoid_: User role
 
 **Hub-wide**:
-Held across every FIR rather than in a single one. Whether a role applies Hub-wide or in a single FIR is decided each time it is given, not by the role itself. Administrator is always Hub-wide.
+Applying in every FIR, as opposed to in one FIR.
 _Avoid_: Global
 
 **Administrator**:
-The built-in role with full rights, always Hub-wide, which also makes its holder a Controller everywhere.
-_Avoid_: Admin, superuser
-
-## Controllers
+The Role that allows everything, everywhere, including running the Hub's own settings. Always Hub-wide, and the Hub always has at least one.
+_Avoid_: Admin (as a role name), super-admin
 
 **Controller**:
-An Account that may staff events, either Hub-wide or in a FIR. Being a Controller is not a role.
-_Avoid_: Controller role, ATC user
-
-**Controller Rule**:
-The Hub's own test for being a Controller: rated S1 or above and in the vACC's subdivision. It applies Hub-wide.
-_Avoid_: Automatic Controller role
-
-**Controller Source**:
-An Integration that decides who is a Controller instead of the Controller Rule. Only one decides at a time.
-_Avoid_: Roster provider
+An Account that may staff events (book shifts, show interest, be rostered), Hub-wide or in a FIR. Being a Controller is not a Role.
 
 **Controller Grant**:
-A stored decision that an Account is a Controller in a FIR or Hub-wide, given either by the Controller Source or by hand.
-_Avoid_: Endorsement, visiting role
+A stored decision that an Account is a Controller Hub-wide or in one FIR, given by hand or by the Controller Source.
+
+**Controller Rule**:
+A switchable rule that makes every Member rated S1 or above in the vACC's subdivision a Controller, Hub-wide.
+
+**Controller Source**:
+An Integration that decides who is a Controller, such as Control Center's roster. While it is in charge, the Controller Rule steps aside.
+
+**Pilot**:
+An Account with no Role that is not a Controller anywhere.
 
 ## Events and staffing
 

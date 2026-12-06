@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * Everything a role can be allowed to do. Each case is also a gate of the same name.
+ * Everything a role can be allowed to do. Code asks the policies, which decide from these.
  */
 enum Permission: string
 {
@@ -18,6 +18,16 @@ enum Permission: string
 
     /** See every user and assign their roles. */
     case ManageUsers = 'manage-users';
+
+    /**
+     * Every permission's name.
+     *
+     * @return list<string>
+     */
+    public static function values(): array
+    {
+        return array_column(self::cases(), 'value');
+    }
 
     public function label(): string
     {

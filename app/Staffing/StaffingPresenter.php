@@ -203,7 +203,7 @@ final class StaffingPresenter
             'id' => $booking->id,
             'controller' => $this->controller($booking->user),
             'isMine' => $isMine,
-            'canCancel' => $viewer !== null && $this->shiftBookings->canCancel($viewer, $booking),
+            'canCancel' => ! $booking->isArchived() && (bool) $viewer?->can('delete', $booking),
             'notes' => $asStaff || $isMine ? $notes["shift_booking:{$booking->id}"] ?? [] : [],
         ];
     }
@@ -358,7 +358,7 @@ final class StaffingPresenter
         return [
             'id' => $user->id,
             'name' => $user->displayName(),
-            'cid' => $user->vatsim_cid,
+            'cid' => $user->id,
             // Whether the CID goes beside the name; not when the name shown is the CID.
             'showCid' => $user->showsCidBesideName(),
             'rating' => $user->rating?->label(),

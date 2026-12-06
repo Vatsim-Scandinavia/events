@@ -18,7 +18,6 @@ use Illuminate\Validation\ValidationException;
  * Who is a Controller: an Account that may staff events (book shifts, show interest, be
  * rostered), Hub-wide or in a FIR. Being a Controller is not a role. An Account is one there when:
  *
- * - it is an Administrator, who has full rights everywhere;
  * - the Controller Rule applies to it: rated S1 or above in the vACC's subdivision, Hub-wide,
  *   worked out live from its Member Details whenever an admin switched the rule on; or
  * - it holds a Controller Grant there, given by the Controller Source or by hand.
@@ -28,6 +27,10 @@ use Illuminate\Validation\ValidationException;
  * owns every grant a source gave, including an earlier one's. Hand grants are never a source's
  * to touch, and switching a source off turns its grants into hand grants, so nobody loses access
  * without an admin deciding so.
+ *
+ * Administrators may staff every event too, but aren't Controllers by any of these: Gate::before
+ * lets them through the `staff` ability. Queries can't ask the gate, so controllersFor and
+ * onlyByRuleCount count them themselves.
  */
 final class Controllers
 {
@@ -70,12 +73,12 @@ final class Controllers
     }
 
     /**
-     * Whether the user is a Controller there.
+     * Whether the user is a Controller there. Administrators aren't, but may staff anyway through
+     * Gate::before.
      */
     public function isController(User $user, Where $where): bool
     {
-        return $this->authorization->isAdministrator($user)
-            || $this->ruleApplies($user)
+        return $this->ruleApplies($user)
             || $user->controllerGrants->contains(fn (ControllerGrant $grant) => $where->covers($grant->fir_id));
     }
 
@@ -88,14 +91,15 @@ final class Controllers
     }
 
     /**
-     * Everyone who may staff the event, by the same rules as isControllerFor.
+     * Everyone who may staff the event: its Controllers, by the same rules as isControllerFor,
+     * and Administrators, whom Gate::before lets staff but who this query must count itself.
      *
      * @return Builder<User>
      */
     public function controllersFor(Event $event): Builder
     {
         return User::query()->where(fn (Builder $query) => $query
-            ->whereHas('roles', fn (Builder $roles) => $roles->where('name', Roles::ADMINISTRATOR)->whereNull('role_assignments.fir_id'))
+            ->where(fn (Builder $query) => $this->authorization->whereAdministrator($query))
             ->orWhereHas('controllerGrants', fn (Builder $grants) => $grants->where(fn (Builder $grants) => $grants
                 ->whereNull('fir_id')
                 ->orWhere('fir_id', $event->fir_id)))
@@ -104,7 +108,7 @@ final class Controllers
 
     /**
      * How many Accounts are Controllers only by the Controller Rule, and so would no longer be
-     * able to staff events if it were switched off.
+     * able to staff events if it were switched off. Administrators would, so they aren't counted.
      */
     public function onlyByRuleCount(): int
     {
@@ -115,7 +119,7 @@ final class Controllers
         return User::query()
             ->where(fn (Builder $query) => $this->whereRuleApplies($query))
             ->whereDoesntHave('controllerGrants')
-            ->whereDoesntHave('roles', fn (Builder $roles) => $roles->where('name', Roles::ADMINISTRATOR))
+            ->whereNot(fn (Builder $query) => $this->authorization->whereAdministrator($query))
             ->count();
     }
 
@@ -185,14 +189,13 @@ final class Controllers
     }
 
     /**
-     * Make the user a Controller by hand, in the FIR or Hub-wide, on the actor's behalf.
+     * Make the user a Controller by hand, in the FIR or Hub-wide. Who may do so is decided by
+     * ControllerGrantPolicy.
      *
-     * @throws ValidationException when the actor doesn't manage users there, or the grant exists
+     * @throws ValidationException when the user is already a Controller there
      */
-    public function grantByHand(User $actor, User $user, ?Fir $fir): ControllerGrant
+    public function grantByHand(User $user, ?Fir $fir): ControllerGrant
     {
-        $this->ensureManagesUsers($actor, $fir);
-
         $grant = $user->controllerGrants()->firstOrCreate(['fir_id' => $fir?->id], ['origin' => ControllerGrantOrigin::Hand]);
         $user->unsetRelation('controllerGrants');
 
@@ -204,14 +207,14 @@ final class Controllers
     }
 
     /**
-     * Take away a hand grant on the actor's behalf. A source's grants are the source's to manage.
+     * Take away a hand grant. A source's grants are the source's to manage. Who may do so is
+     * decided by ControllerGrantPolicy.
      *
-     * @throws ValidationException when the actor doesn't manage users there, or a source gave it
+     * @throws ValidationException when a source gave it
      */
-    public function revokeHandGrant(User $actor, ControllerGrant $grant): void
+    public function revokeHandGrant(ControllerGrant $grant): void
     {
         $grant->loadMissing('user', 'fir');
-        $this->ensureManagesUsers($actor, $grant->fir);
 
         if ($grant->origin === ControllerGrantOrigin::Source) {
             $source = $this->source()?->controllerSourceName() ?? 'the Controller Source';
@@ -224,41 +227,11 @@ final class Controllers
     }
 
     /**
-     * Where the actor may give and take away hand grants: Hub-wide (null) and the FIRs (by id),
-     * in that order.
-     *
-     * @param  Collection<int, Fir>  $firs
-     * @return list<int|null>
-     */
-    public function grantableIn(User $actor, Collection $firs): array
-    {
-        return collect([null, ...$firs->all()])
-            ->filter(fn (?Fir $fir) => $this->authorization->managesUsers($actor, Where::at($fir)))
-            ->map(fn (?Fir $fir) => $fir?->id)
-            ->values()
-            ->all();
-    }
-
-    /**
      * "Hub-wide" or "in EKDK", for messages.
      */
     public static function place(?Fir $fir): string
     {
         return $fir !== null ? "in {$fir->icao}" : 'Hub-wide';
-    }
-
-    /**
-     * @throws ValidationException
-     */
-    private function ensureManagesUsers(User $actor, ?Fir $fir): void
-    {
-        if (! $this->authorization->managesUsers($actor, Where::at($fir))) {
-            throw ValidationException::withMessages([
-                'controller' => $fir
-                    ? 'You can only make someone a Controller in FIRs where you manage users.'
-                    : 'You can only make someone a Controller Hub-wide if you manage users across the hub.',
-            ]);
-        }
     }
 
     /**

@@ -4,18 +4,14 @@ namespace Tests\Feature;
 
 use App\Enums\ControllerRating;
 use App\Enums\NameDisplay;
-use App\Enums\SignInProvider;
-use App\Models\SignInToken;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
-use Inertia\Inertia;
-use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 use Tests\Concerns\SignsInThroughTheProvider;
 use Tests\TestCase;
 
@@ -24,34 +20,32 @@ class SignInTest extends TestCase
     use RefreshDatabase;
     use SignsInThroughTheProvider;
 
-    /**
-     * @return array<string, array{string, string}>
-     */
-    public static function providers(): array
-    {
-        return [
-            'VATSIM Connect' => ['vatsim', 'VATSIM'],
-            'Handover' => ['handover', 'VATSIM Scandinavia'],
-        ];
-    }
-
     #[TestWith(['vatsim', 'https://auth.vatsim.net', 'handover'])]
     #[TestWith(['handover', 'https://handover.vatsim-scandinavia.org', 'vatsim'])]
-    public function test_only_the_configured_provider_answers(string $configured, string $server, string $other): void
+    public function test_only_a_provider_that_is_set_up_answers(string $setUp, string $server, string $other): void
     {
-        config(['auth.sign_in_provider' => $configured]);
+        $this->setUpSignInProvider($setUp);
+        config(["services.{$other}.client_id" => null]);
 
-        $this->assertStringStartsWith("{$server}/oauth/authorize?", $this->get("/auth/{$configured}")->headers->get('Location'));
+        $this->assertStringStartsWith("{$server}/oauth/authorize?", $this->get("/auth/{$setUp}")->headers->get('Location'));
         $this->get("/auth/{$other}")->assertNotFound();
         $this->get("/auth/{$other}/callback?code=code&state=state")->assertNotFound();
         $this->get('/auth/unknown')->assertNotFound();
     }
 
+    public function test_a_provider_without_a_secret_is_not_set_up(): void
+    {
+        config(['services.vatsim.client_secret' => null]);
+
+        $this->get('/auth/vatsim')->assertNotFound();
+    }
+
     #[TestWith(['vatsim', 'https://auth-dev.vatsim.net/', 'https://auth-dev.vatsim.net', 'full_name vatsim_details email'])]
     #[TestWith(['handover', 'https://handover.example.org/', 'https://handover.example.org', null])]
-    public function test_sign_in_asks_the_configured_server_for_what_we_need_with_state_and_pkce(string $provider, string $baseUrl, string $server, ?string $requiredScopes): void
+    public function test_sign_in_asks_the_providers_server_for_what_we_need_with_state_and_pkce(string $provider, string $baseUrl, string $server, ?string $requiredScopes): void
     {
-        config(['auth.sign_in_provider' => $provider, "services.{$provider}.client_id" => 'client-id', "services.{$provider}.base_url" => $baseUrl]);
+        $this->setUpSignInProvider($provider);
+        config(["services.{$provider}.base_url" => $baseUrl]);
 
         $location = $this->get("/auth/{$provider}")->assertRedirect()->headers->get('Location');
 
@@ -67,27 +61,15 @@ class SignInTest extends TestCase
         $this->assertArrayNotHasKey('prompt', $query);
     }
 
-    #[DataProvider('providers')]
-    public function test_pages_show_the_configured_provider_on_the_sign_in_button(string $provider, string $label): void
-    {
-        config(['auth.sign_in_provider' => $provider]);
-
-        $this->get('/')->assertInertia(fn (Assert $page) => $page
-            ->where('auth.signIn.url', "/auth/{$provider}")
-            ->where('auth.signIn.label', "Sign in with {$label}"));
-    }
-
     #[TestWith(['vatsim'])]
     #[TestWith(['handover'])]
     public function test_first_sign_in_creates_the_account_from_their_member_details(string $provider): void
     {
-        config(['auth.sign_in_provider' => $provider]);
-
-        $this->signInThroughProvider(self::connectMember(1234567, ControllerRating::S2, 'SCA', name: 'Mary Ann Controller', firstName: 'Mary Ann', email: 'jane@example.com'))
+        $this->signInThroughProvider(self::connectMember(1234567, ControllerRating::S2, 'SCA', name: 'Mary Ann Controller', firstName: 'Mary Ann', email: 'jane@example.com'), provider: $provider)
             ->assertRedirect('/');
 
         $user = User::query()->sole();
-        $this->assertSame([1234567, 'Mary Ann Controller', 'Mary Ann', 'jane@example.com', ControllerRating::S2, 'SCA'], [$user->vatsim_cid, $user->name, $user->first_name, $user->email, $user->rating, $user->subdivision]);
+        $this->assertSame([1234567, 'Mary Ann Controller', 'Mary Ann', 'jane@example.com', ControllerRating::S2, 'SCA'], [$user->id, $user->name, $user->first_name, $user->email, $user->rating, $user->subdivision]);
         // Others see only the first name until they choose otherwise.
         $this->assertSame(NameDisplay::FirstName, $user->name_display);
         $this->assertAuthenticatedAs($user);
@@ -96,16 +78,24 @@ class SignInTest extends TestCase
 
     public function test_handover_sends_the_cid_as_a_number(): void
     {
-        config(['auth.sign_in_provider' => 'handover']);
+        $this->signInThroughProvider([...self::connectMember(1234567), 'cid' => 1234567], provider: 'handover')->assertRedirect('/');
 
-        $this->signInThroughProvider([...self::connectMember(1234567), 'cid' => 1234567])->assertRedirect('/');
+        $this->assertSame(1234567, User::query()->sole()->id);
+    }
 
-        $this->assertSame(1234567, User::query()->sole()->vatsim_cid);
+    public function test_the_same_cid_through_either_provider_lands_on_the_same_account(): void
+    {
+        $this->signInThroughProvider(self::connectMember(1234567, name: 'Through Connect'), stay: false);
+        $this->signInThroughProvider(self::connectMember(1234567, name: 'Through Handover'), provider: 'handover');
+
+        $user = User::query()->sole();
+        $this->assertSame('Through Handover', $user->name);
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_every_sign_in_brings_the_account_up_to_date_and_sends_them_where_they_were_going(): void
     {
-        $user = User::factory()->create(['vatsim_cid' => 1234567, 'name' => 'Old Name', 'rating' => ControllerRating::S1, 'subdivision' => 'SCA']);
+        $user = User::factory()->create(['id' => 1234567, 'name' => 'Old Name', 'rating' => ControllerRating::S1, 'subdivision' => 'SCA']);
 
         $this->get('/admin/users')->assertRedirect('/sign-in');
         $this->signInThroughProvider(self::connectMember(1234567, ControllerRating::C1, null, name: 'New Name'))->assertRedirect('/admin/users');
@@ -117,7 +107,7 @@ class SignInTest extends TestCase
 
     public function test_a_rating_the_hub_does_not_know_keeps_the_one_it_has(): void
     {
-        User::factory()->rated(ControllerRating::S3)->create(['vatsim_cid' => 1234567]);
+        User::factory()->rated(ControllerRating::S3)->create(['id' => 1234567]);
         $member = self::connectMember(1234567);
         $member['vatsim']['rating']['id'] = 99;
 
@@ -143,73 +133,87 @@ class SignInTest extends TestCase
         $this->signInThroughProvider(self::connectMember(1234567), returnTo: $returnTo)->assertRedirect('/');
     }
 
-    public function test_the_tokens_are_kept_encrypted_and_never_in_the_session(): void
+    #[TestWith(['vatsim'])]
+    #[TestWith(['handover'])]
+    public function test_cancelling_at_the_provider_lands_back_on_the_sign_in_page(string $provider): void
     {
-        $this->signInThroughProvider(self::connectMember(1234567));
-
-        $token = SignInToken::query()->sole();
-        $this->assertSame(['access-token', 'refresh-token', SignInProvider::Vatsim], [$token->access_token, $token->refresh_token, $token->provider]);
-        $stored = DB::table('sign_in_tokens')->sole();
-        $this->assertNotSame('access-token', $stored->access_token);
-        $this->assertNotSame('refresh-token', $stored->refresh_token);
-        $this->assertStringNotContainsString('access-token', serialize(session()->all()));
-        $this->assertNull(session('state'));
-        $this->assertNull(session('code_verifier'));
-    }
-
-    public function test_signing_in_again_replaces_the_tokens_and_signing_out_leaves_them(): void
-    {
-        $this->signInThroughProvider(self::connectMember(1234567), stay: false);
-        $this->providerTokensAnswer(['expires_in' => 60, 'access_token' => 'newer-access', 'refresh_token' => 'newer-refresh']);
-        $this->signInThroughProvider(self::connectMember(1234567));
-
-        $this->post('/logout')->assertRedirect('/');
-
-        $this->assertSame('newer-refresh', SignInToken::query()->sole()->refresh_token);
-    }
-
-    #[DataProvider('providers')]
-    public function test_declining_at_the_provider_lands_back_with_a_retry(string $provider, string $label): void
-    {
-        config(['auth.sign_in_provider' => $provider]);
+        Exceptions::fake();
         Http::fake();
+        $this->setUpSignInProvider($provider);
 
-        $this->get("/auth/{$provider}?return=".urlencode('/events/15'));
+        $this->get("/auth/{$provider}");
         $this->get("/auth/{$provider}/callback?error=access_denied&state=".session('state'))
-            ->assertRedirect('/events/15')
-            ->assertSessionHasErrors(['signIn' => "Sign-in was cancelled on {$label}."]);
+            ->assertRedirect('/sign-in')
+            ->assertSessionHasErrors(['signIn' => 'Sign-in didn’t complete. Please try again.']);
 
         $this->assertGuest();
         Http::assertNothingSent();
-        $this->assertTrue(Inertia::getFlashed()['signInRetry'] ?? false);
+        Exceptions::assertNothingReported();
     }
 
-    public function test_a_callback_whose_state_does_not_match_is_expired(): void
+    public function test_a_callback_whose_state_does_not_match_fails(): void
     {
+        Exceptions::fake();
         Http::fake();
         $this->get('/auth/vatsim');
+        $state = session('state');
 
         $this->get('/auth/vatsim/callback?code=code&state=forged')
-            ->assertRedirect('/')
-            ->assertSessionHasErrors(['signIn' => 'Your sign-in took too long or was started in another tab. Please try again.']);
+            ->assertRedirect('/sign-in')
+            ->assertSessionHasErrors(['signIn' => 'Sign-in didn’t complete. Please try again.']);
         // The state is used once: the right one doesn't work after a wrong one either.
-        $this->get('/auth/vatsim/callback?code=code&state=forged')->assertSessionHasErrors('signIn');
+        $this->get("/auth/vatsim/callback?code=code&state={$state}")->assertSessionHasErrors('signIn');
 
         $this->assertGuest();
         Http::assertNothingSent();
+        Exceptions::assertNothingReported();
     }
 
-    public function test_a_provider_that_fails_is_unavailable_and_is_logged_without_any_secrets(): void
+    public function test_a_provider_that_fails_is_reported_without_any_secrets(): void
     {
-        Log::spy();
+        Exceptions::fake();
         $this->providerTokensAnswer(['error' => 'server_error'], 503);
 
         $this->signInThroughProvider(self::connectMember(1234567))
-            ->assertSessionHasErrors(['signIn' => 'VATSIM isn’t responding right now. Please try again in a few minutes.']);
+            ->assertRedirect('/sign-in')
+            ->assertSessionHasErrors(['signIn' => 'Sign-in didn’t complete. Please try again.']);
 
         $this->assertGuest();
         $this->assertSame(0, User::query()->count());
-        Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context) => $context === ['provider' => 'vatsim', 'status' => 503, 'error' => 'server_error']);
+        Exceptions::assertReported(fn (RuntimeException $exception) => $exception->getMessage() === 'VATSIM could not complete a sign-in (status: 503, error: server_error).'
+            && $exception->getPrevious() === null);
+    }
+
+    public function test_a_provider_error_that_is_not_an_oauth_code_is_not_logged(): void
+    {
+        Exceptions::fake();
+        $this->providerTokensAnswer(['error' => "server_error\nforged log line"], 503);
+
+        $this->signInThroughProvider(self::connectMember(1234567))->assertRedirect('/sign-in');
+
+        Exceptions::assertReported(fn (RuntimeException $exception) => $exception->getMessage() === 'VATSIM could not complete a sign-in (status: 503, error: unrecognised).');
+    }
+
+    public function test_a_cancelled_tab_does_not_break_a_sign_in_started_in_another(): void
+    {
+        $this->get('/auth/vatsim');
+        $cancelledState = session('state');
+        $this->get('/auth/vatsim');
+
+        $this->get("/auth/vatsim/callback?error=access_denied&state={$cancelledState}")->assertRedirect('/sign-in');
+
+        $this->fakeTheProvider();
+        $this->providerMember = self::connectMember(1234567);
+        $this->get('/auth/vatsim/callback?code=the-code&state='.session('state'))->assertRedirect('/');
+        $this->assertAuthenticated();
+    }
+
+    public function test_after_a_failure_a_successful_retry_still_lands_where_they_started(): void
+    {
+        $this->get('/auth/vatsim?return='.urlencode('/events/15'));
+        $this->get('/auth/vatsim/callback?error=access_denied')->assertRedirect('/sign-in');
+
+        $this->signInThroughProvider(self::connectMember(1234567))->assertRedirect('/events/15');
     }
 
     /**
@@ -221,6 +225,7 @@ class SignInTest extends TestCase
             'no VATSIM details' => ['vatsim', 'vatsim'],
             'no email' => ['vatsim', 'personal.email'],
             'no name' => ['vatsim', 'personal.name_full'],
+            'no CID' => ['vatsim', 'cid'],
             'no continuous access' => ['vatsim', 'oauth.token_valid'],
             // Handover answers a scope it wasn't given with nulls.
             'a null rating from Handover' => ['handover', 'vatsim.rating.id'],
@@ -230,25 +235,28 @@ class SignInTest extends TestCase
     #[DataProvider('somethingWithheld')]
     public function test_a_member_who_withheld_something_the_hub_needs_is_turned_away(string $provider, string $withheld): void
     {
-        config(['auth.sign_in_provider' => $provider]);
+        Exceptions::fake();
         $member = self::connectMember(1234567);
         data_set($member, $withheld, null);
 
-        $this->signInThroughProvider($member)->assertSessionHasErrors('signIn');
+        $this->signInThroughProvider($member, provider: $provider)
+            ->assertRedirect('/sign-in')
+            ->assertSessionHasErrors(['signIn' => 'Your Sign-in Provider didn’t share everything the Hub needs. Please allow access to your name, email, VATSIM details and continued access when you sign in.']);
 
-        $this->assertStringContainsString('didn’t share everything the Hub needs', session('errors')->first('signIn'));
         $this->assertGuest();
         $this->assertSame(0, User::query()->count());
+        Exceptions::assertNothingReported();
     }
 
     #[TestWith([ControllerRating::Suspended])]
     #[TestWith([ControllerRating::Inactive])]
-    public function test_suspended_and_inactive_members_are_turned_away_without_a_retry(ControllerRating $rating): void
+    public function test_suspended_and_inactive_members_are_turned_away(ControllerRating $rating): void
     {
         $this->signInThroughProvider(self::connectMember(1234567, $rating))
+            ->assertRedirect('/sign-in')
             ->assertSessionHasErrors(['signIn' => 'Your VATSIM account is suspended or inactive, so you can’t sign in.']);
 
         $this->assertGuest();
-        $this->assertArrayNotHasKey('signInRetry', Inertia::getFlashed());
+        $this->assertSame(0, User::query()->count());
     }
 }

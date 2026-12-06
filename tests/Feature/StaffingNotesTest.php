@@ -146,7 +146,7 @@ class StaffingNotesTest extends TestCase
     public function test_a_booking_control_center_turned_down_is_noted_for_staff(): void
     {
         [$event, $shift] = $this->shiftEvent('EKCH_TWR');
-        $controller = User::factory()->controller()->create(['vatsim_cid' => 1000001]);
+        $controller = User::factory()->controller()->create(['id' => 1000001]);
         $booking = $event->occurrences()->sole()->bookings()->create(['position_shift_id' => $shift->id, 'user_id' => $controller->id]);
         PushedBooking::query()->create([
             'event_occurrence_id' => $booking->event_occurrence_id,
@@ -193,7 +193,7 @@ class StaffingNotesTest extends TestCase
     {
         Member::query()->create(['cid' => $cid, 'rating' => $rating, 'active_areas' => $active, 'endorsements' => $endorsements, 'synced_at' => now()]);
 
-        return User::factory()->controller()->create(['vatsim_cid' => $cid]);
+        return User::factory()->controller()->create(['id' => $cid]);
     }
 
     private function book(User $controller, Event $event, PositionShift $shift): void

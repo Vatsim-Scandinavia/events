@@ -69,10 +69,9 @@ This installs dependencies, creates a local `.env` from `.env.example` (switched
 
    The client must be allowed the `full_name`, `vatsim_details` and `email` scopes. People are matched by CID, and their name, email, rating and subdivision are refreshed each time they sign in.
 
-   VATSIM Scandinavia can sign in through [Handover](https://github.com/Vatsim-Scandinavia/handover) instead. Ask for a Handover OAuth client with the redirect URL `APP_URL/auth/handover/callback`, and add:
+   VATSIM Scandinavia can sign in through [Handover](https://github.com/Vatsim-Scandinavia/handover) too. Ask for a Handover OAuth client with the redirect URL `APP_URL/auth/handover/callback`, and add:
 
    ```env
-   AUTH_PROVIDER=handover
    HANDOVER_CLIENT_ID=your-client-id
    HANDOVER_SECRET=your-client-secret
    # Optional: defaults to /auth/handover/callback on APP_URL.
@@ -81,9 +80,9 @@ This installs dependencies, creates a local `.env` from `.env.example` (switched
    HANDOVER_BASE_URL=
    ```
 
-   Handover vouches for the same CIDs, so existing accounts carry over when you switch. Ratings and subdivisions are still refreshed from the VATSIM API each day.
+   Every provider with a client id and secret gets a button on the sign-in page, though setting up one is recommended. Handover vouches for the same CIDs, so a Member lands on the same account through either.
 
-   To skip VATSIM Connect, use the development links on the sign-in page (`/sign-in`). With `APP_ENV=local` it offers one-click sign-in as each of the sandbox's test members, CIDs 10000001 to 10000010, which are the seeded people. `APP_ENV=local` is the only thing that switches them on, so a server must never run with it: anyone who can reach such a server could sign in as those members.
+   To skip VATSIM Connect, use the development links on the sign-in page (`/sign-in`). With `APP_ENV=local` it offers one-click sign-in, through [spatie/laravel-login-link](https://github.com/spatie/laravel-login-link), as each of the sandbox's test members, CIDs 10000001 to 10000010, which are the seeded people. It only works with `APP_ENV=local` on `localhost`, `127.0.0.1` or a `.test` host, and the package is a dev dependency, so it isn't installed in the Docker image.
 
 3. Add example events and users (an Administrator, Event Staff, controllers of several ratings and an observer):
 
@@ -122,7 +121,6 @@ The hub ships as a Docker image. Each release is published as `ghcr.io/vatsim-sc
 **Background jobs.** These run through Laravel's scheduler (`php artisan schedule:work` in the Compose setup, or `php artisan schedule:run` every minute from cron):
 
 - `events:extend-repeats` (daily) adds new dates to events that repeat indefinitely.
-- `users:sync-vatsim` (daily) queues a refresh of each Account's Member Details from the sign-in provider, using the tokens they signed in with, so names, emails, ratings and subdivisions stay current between sign-ins. An outage or rate limit is retried later with a backoff, a token the provider refuses is dropped until the member signs in again, and anyone found suspended is signed out. Needs the queue worker running.
 - `model:prune` (daily) forgets Integration sync runs older than 90 days.
 - The syncs of Integrations switched on under Admin → Integrations, such as Control Center's roster (hourly), positions (daily) and booking push (hourly sweep), and the Discord roster messages sweep (every five minutes).
 

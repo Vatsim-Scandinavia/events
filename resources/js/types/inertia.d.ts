@@ -30,26 +30,29 @@ export type AuthUser = {
     rating: string | null;
     // The VATSIM subdivision code, e.g. "SCA"; null outside any subdivision.
     subdivision: string | null;
-    isAdministrator: boolean;
-    can: Record<PermissionName, boolean>;
+    // The policy abilities that decide which pages and links show.
+    can: Record<
+        'createEvent' | 'viewAnyUser' | 'viewAnyRole' | 'viewAnyFir' | 'viewAnyEventType' | 'viewAnyIntegration' | 'updateSiteSettings',
+        boolean
+    >;
 };
 
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             vacc: Vacc;
+            // APP_ENV, e.g. 'local' or 'production'.
+            environment: string;
             auth: {
                 user: AuthUser | null;
-                // The sign-in page, the configured provider's own path, and the button text.
-                signIn: { page: string; url: string; label: string };
+                // The sign-in page and the button text.
+                signIn: { page: string; label: string };
             };
             // IANA time zone event times are shown in, 'UTC' (zulu) by default.
             displayTimezone: string;
         };
         flashDataType: {
             success?: string;
-            // A failed sign-in that trying again could fix.
-            signInRetry?: boolean;
         };
     }
 }

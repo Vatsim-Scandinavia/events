@@ -14,9 +14,11 @@ use App\Integrations\RunSync;
 use App\Integrations\Setting;
 use App\Integrations\Syncable;
 use App\Models\IntegrationRun;
+use App\Models\IntegrationSetting;
 use App\Services\DisplayTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -24,7 +26,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Lets admins switch Integrations and their features on, set them up, and watch their syncs.
+ * Lets Administrators switch Integrations and their features on, set them up, and watch their
+ * syncs (see IntegrationSettingPolicy).
  *
  * An Integration can only be switched on once its connection test passes. Secrets are never
  * sent back to the page: it only learns whether one is set.
@@ -36,6 +39,8 @@ class IntegrationController extends Controller
 
     public function index(Integrations $integrations, DisplayTime $time): Response
     {
+        Gate::authorize('viewAny', IntegrationSetting::class);
+
         return Inertia::render('Admin/Integrations/Index', [
             'integrations' => $integrations->all()->values()->map(function (Integration $integration) use ($integrations, $time) {
                 $lastRun = IntegrationRun::query()->where('integration', $integration->key())->latest('started_at')->latest('id')->first();
@@ -58,6 +63,8 @@ class IntegrationController extends Controller
 
     public function edit(string $integration, Integrations $integrations, DisplayTime $time): Response
     {
+        Gate::authorize('view', IntegrationSetting::class);
+
         $integration = $this->find($integration, $integrations);
         $locked = $integrations->locked($integration);
         $configuration = $integrations->configuration($integration);
@@ -119,6 +126,8 @@ class IntegrationController extends Controller
 
     public function update(Request $request, string $integration, Integrations $integrations, Controllers $controllers): RedirectResponse
     {
+        Gate::authorize('update', IntegrationSetting::class);
+
         $integration = $this->find($integration, $integrations);
         $validated = $this->validated($request, $integration, $integrations);
         $wasOn = $this->featuresOn($integration, $integrations);
@@ -152,6 +161,8 @@ class IntegrationController extends Controller
 
     public function test(string $integration, Integrations $integrations): RedirectResponse
     {
+        Gate::authorize('update', IntegrationSetting::class);
+
         $integration = $this->find($integration, $integrations);
 
         try {
@@ -167,6 +178,8 @@ class IntegrationController extends Controller
 
     public function sync(string $integration, string $feature, Integrations $integrations): RedirectResponse
     {
+        Gate::authorize('update', IntegrationSetting::class);
+
         $integration = $this->find($integration, $integrations);
         $syncing = $integration->feature($feature);
 
@@ -189,6 +202,8 @@ class IntegrationController extends Controller
      */
     public function approve(Request $request, string $integration, IntegrationRun $run, Integrations $integrations): RedirectResponse
     {
+        Gate::authorize('update', IntegrationSetting::class);
+
         $integration = $this->find($integration, $integrations);
         $feature = $integration->feature($run->feature);
 

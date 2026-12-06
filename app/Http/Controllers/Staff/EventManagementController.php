@@ -113,7 +113,7 @@ class EventManagementController extends Controller
                 ])->values(),
             ],
             'types' => $this->types(),
-            'firs' => $this->firs(),
+            'firs' => $this->firs($event),
             'timezones' => DateTimeZone::listIdentifiers(),
             'integrationFields' => $this->integrationFields($integrations, $event),
         ]);
@@ -221,14 +221,16 @@ class EventManagementController extends Controller
     }
 
     /**
-     * The FIRs the signed-in user may add events to.
+     * The FIRs the signed-in user may add events to, plus the edited event's own FIR, which
+     * saving it there again doesn't need the right to add events to (see EventRequest).
      *
+     * @param  Event|null  $event  The event being edited, or null on the create page.
      * @return list<array{id: int, icao: string, name: string}>
      */
-    private function firs(): array
+    private function firs(?Event $event = null): array
     {
         return Fir::query()->orderBy('icao')->get(['id', 'icao', 'name'])
-            ->filter(fn (Fir $fir) => Gate::allows('manage-events', $fir))
+            ->filter(fn (Fir $fir) => $event?->fir()->is($fir) || Gate::allows('create', [Event::class, $fir]))
             ->values()
             ->toArray();
     }

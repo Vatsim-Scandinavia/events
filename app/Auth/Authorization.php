@@ -3,9 +3,9 @@
 namespace App\Auth;
 
 use App\Enums\Permission;
-use App\Models\Fir;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -13,13 +13,32 @@ use Illuminate\Support\Collection;
  * taking away roles happens elsewhere.
  *
  * Callers normally ask through Laravel's gates and policies (`can`, `authorize`, `@can`), which
- * are defined on top of this. Administrators may do everything, everywhere.
+ * are defined on top of this. Administrators may do everything, everywhere, but the checks here
+ * don't know that: Gate::before lets them through every ability (see AppServiceProvider), so
+ * asking anything here other than through the gate leaves them out. Queries can't ask the gate
+ * row by row, so the query helpers count them themselves: firsWhere for the list filters, and
+ * whereAdministrator for Controllers' who-may-staff queries.
  */
 final class Authorization
 {
+    /**
+     * Whether the user holds Administrator, which only ever applies Hub-wide. The one definition
+     * of an Administrator: checks recognise them through Gate::before, never by calling this.
+     */
     public function isAdministrator(User $user): bool
     {
         return $user->roles->contains(fn (Role $role) => Roles::isAdministrator($role) && $role->pivot->fir_id === null);
+    }
+
+    /**
+     * Narrow a query of users to Administrators, by the same definition as isAdministrator, for
+     * queries that can't ask the gate.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function whereAdministrator(Builder $query): void
+    {
+        $query->whereHas('roles', fn (Builder $roles) => $roles->where('name', Roles::ADMINISTRATOR)->whereNull('role_assignments.fir_id'));
     }
 
     /**
@@ -27,10 +46,6 @@ final class Authorization
      */
     public function holds(User $user, Permission $permission, Where $where): bool
     {
-        if ($this->isAdministrator($user)) {
-            return true;
-        }
-
         return $this->rolesAt($user, $where)->contains(fn (Role $role) => $role->grants($permission));
     }
 
@@ -41,10 +56,6 @@ final class Authorization
      */
     public function permissionsAt(User $user, Where $where): Collection
     {
-        if ($this->isAdministrator($user)) {
-            return collect(Roles::all());
-        }
-
         return $this->rolesAt($user, $where)
             ->flatMap(fn (Role $role) => $role->permissions->pluck('value'))
             ->unique()
@@ -55,10 +66,17 @@ final class Authorization
      * The FIRs (by id) where the user holds any of the permissions, or null when they hold one
      * Hub-wide, which covers every FIR.
      *
+     * List filters use this as a query, so Gate::before never runs for it: it counts an
+     * Administrator as covering every FIR itself, to agree with the policies.
+     *
      * @return list<int>|null
      */
     public function firsWhere(User $user, Permission ...$permissions): ?array
     {
+        if ($this->isAdministrator($user)) {
+            return null;
+        }
+
         foreach ($permissions as $permission) {
             if ($this->holds($user, $permission, Where::hub())) {
                 return null;
@@ -90,41 +108,6 @@ final class Authorization
     public function within(User $user, iterable $permissions, Where $where): bool
     {
         return collect($permissions)->diff($this->permissionsAt($user, $where))->isEmpty();
-    }
-
-    /**
-     * Whether the user may give or take away the role there: they must manage users there, and
-     * the role must allow no more than they can do there, so managing users never becomes a way
-     * to gain permissions.
-     *
-     * Administrator also runs the Hub's configuration, which no permission covers, so only
-     * Administrators can hand it out or take it away.
-     */
-    public function mayGrant(User $user, Role $role, Where $where): bool
-    {
-        if (Roles::isAdministrator($role)) {
-            return $this->isAdministrator($user);
-        }
-
-        return $this->managesUsers($user, $where) && $this->within($user, $role->permissions->pluck('value'), $where);
-    }
-
-    /**
-     * Where the user may give the role: Hub-wide (null) and the FIRs (by id), in that order.
-     * Empty when they can't give it anywhere.
-     *
-     * @param  Collection<int, Fir>  $firs
-     * @return list<int|null>
-     */
-    public function grantableIn(User $user, Role $role, Collection $firs): array
-    {
-        $places = Roles::isAdministrator($role) ? [null] : [null, ...$firs->all()];
-
-        return collect($places)
-            ->filter(fn (?Fir $fir) => $this->mayGrant($user, $role, Where::at($fir)))
-            ->map(fn (?Fir $fir) => $fir?->id)
-            ->values()
-            ->all();
     }
 
     /**
