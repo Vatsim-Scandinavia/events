@@ -140,7 +140,7 @@ Releases are cut by [release-please](https://github.com/googleapis/release-pleas
 
 1. After each push to `dev`, release-please keeps a Release PR open. It holds the next version, worked out from the commits since the last release (`feat:` bumps the minor version, `fix:` the patch, a `!` such as `feat!:` the major), and its [CHANGELOG.md](CHANGELOG.md) entry.
 2. Edit the Release PR's changelog if it needs it, calling out anything breaking, and merge it when you want to release.
-3. CI then tags the release and publishes it on GitHub, publishes the image it tested for that commit as `:v2.1.0`, `:v2.1` and `:v2`, and moves `master` to the release. `master` always points at the latest release, so never commit to it directly.
+3. CI then tags the release and publishes it on GitHub, publishes the image it tested for that commit as `:v2.1.0`, `:v2.1` and `:v2`, and moves `main` to the release. `main` always points at the latest release, so never commit to it directly.
 
 A tag with a suffix, such as `v2.1.0-rc.1`, is a pre-release for trying out on a staging server. Push it on a commit of `dev` whose CI run has finished, and that commit's image is published under that tag alone.
 
