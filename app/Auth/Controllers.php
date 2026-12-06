@@ -32,7 +32,7 @@ use Illuminate\Validation\ValidationException;
  * lets them through the `staff` ability. Queries can't ask the gate, so controllersFor and
  * onlyByRuleCount count them themselves.
  */
-final class Controllers
+class Controllers
 {
     public function __construct(private VaccIdentity $identity, private Integrations $integrations, private Authorization $authorization) {}
 

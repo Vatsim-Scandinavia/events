@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Http;
  * Control Center's API (v1), read with the hub's API key. Anything that goes wrong becomes a
  * ConnectionFailed with a message safe to show admins: it never contains the key.
  */
-final class ControlCenterApi
+class ControlCenterApi
 {
     public function __construct(private Configuration $configuration) {}
 

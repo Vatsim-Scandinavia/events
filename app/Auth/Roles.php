@@ -17,7 +17,7 @@ use Illuminate\Support\Collection;
  * whatever its stored permissions say, and applies across the hub. Someone holding no role at
  * all is a Pilot.
  */
-final class Roles
+class Roles
 {
     public const string ADMINISTRATOR = 'Administrator';
 

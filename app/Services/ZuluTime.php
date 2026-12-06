@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
  * shortcut: minutes are counted on the clock at $start, so a span crossing a DST switch is off by
  * the switch; resolve through local dates if that ever matters.
  */
-final class ZuluTime
+class ZuluTime
 {
     public const string PATTERN = '/^([01]\d|2[0-3]):[0-5]\d$/';
 

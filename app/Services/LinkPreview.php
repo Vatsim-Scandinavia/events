@@ -8,7 +8,7 @@ use App\Models\Event;
  * What a page tells sites that unfurl its link, such as Discord: Open Graph and description
  * tags in the server-rendered head, since crawlers don't run the app's JavaScript.
  */
-final class LinkPreview
+class LinkPreview
 {
     /** The home page's tagline, the description of every page without its own. */
     public const string TAGLINE = 'Fly-ins, controller events and group flights in our airspace, all in one place. Book your slot and get the briefing you need before you push back or plug in.';

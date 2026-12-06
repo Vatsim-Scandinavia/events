@@ -19,7 +19,7 @@ use Illuminate\Support\Collection;
  * row by row, so the query helpers count them themselves: firsWhere for the list filters, and
  * whereAdministrator for Controllers' who-may-staff queries.
  */
-final class Authorization
+class Authorization
 {
     /**
      * Whether the user holds Administrator, which only ever applies Hub-wide. The one definition

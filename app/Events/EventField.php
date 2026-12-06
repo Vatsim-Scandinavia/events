@@ -6,7 +6,7 @@ namespace App\Events;
  * One field an Integration feature adds to the Event form, such as a Discord webhook. The core
  * shows it and hands back what was entered, without knowing what it's for.
  */
-final readonly class EventField
+readonly class EventField
 {
     /**
      * @param  string  $key  Unique across features, in snake_case, e.g. "discord_roster_webhook".

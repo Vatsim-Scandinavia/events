@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
  * but cleaned first, removing scripts, event handlers and links to other sites; the
  * cleaned SVG doubles as the favicon, since GD can't draw SVG.
  */
-final class SiteLogo
+class SiteLogo
 {
     private const string DISK = 'public';
 

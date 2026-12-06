@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
  * Stores uploaded event banners on the public disk. Every banner is converted to
  * WebP, whatever it was uploaded as, and scaled down when it is wider than needed.
  */
-final class EventBanners
+class EventBanners
 {
     private const string DISK = 'public';
 

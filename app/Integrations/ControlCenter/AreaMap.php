@@ -9,7 +9,7 @@ use App\Models\Fir;
  * per line, or separated by commas when set in the environment. Control Center names areas
  * rather than coding them, so they're matched without regard to case.
  */
-final readonly class AreaMap
+readonly class AreaMap
 {
     /**
      * @param  array<string, string>  $firs  Lowercased area name => FIR ICAO code.

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
  * Each detail comes from the server's environment when it is set there, which locks it.
  * Otherwise it is whatever an admin saved on the settings page, and failing that a default.
  */
-final class VaccIdentity
+class VaccIdentity
 {
     public const string DEFAULT_NAME = 'Example vACC';
 

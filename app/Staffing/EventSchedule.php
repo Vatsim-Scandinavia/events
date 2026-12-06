@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
  * Moving a date keeps its staffing: shifts are offsets from the start so they follow
  * on their own, and the roster and controllers' availability move by the same amount.
  */
-final class EventSchedule
+class EventSchedule
 {
     /**
      * The most dates an event can be set to repeat on.

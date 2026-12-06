@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Reading uploads into GD and writing them back out, shared by banners and logos.
  */
-final class GdImages
+class GdImages
 {
     /**
      * Decode an upload as a true-colour image. Decoding takes about four bytes per pixel,

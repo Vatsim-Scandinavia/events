@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
  *
  * Who may give or take away a role is decided by RoleAssignmentPolicy, before calling this.
  */
-final class RoleAssignments
+class RoleAssignments
 {
     /**
      * Give the user a role Hub-wide, or only in the given FIR.
