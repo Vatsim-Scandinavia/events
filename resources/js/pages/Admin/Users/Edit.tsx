@@ -51,7 +51,7 @@ type AssignableRole = {
     // Where the signed-in user may give it: null for across the hub, otherwise a FIR's id.
     grantableIn: (number | null)[];
     // Only ever given Hub-wide (see Roles::isHubWideOnly).
-    hubOnly: boolean;
+    hubWideOnly: boolean;
 };
 
 type EditUserProps = {
@@ -215,7 +215,7 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
                                         aria-label="Where it applies"
                                         value={form.data.fir_id}
                                         onChange={(e) => form.setData('fir_id', e.target.value === '' ? '' : Number(e.target.value))}
-                                        disabled={!picked || picked.hubOnly}
+                                        disabled={!picked || picked.hubWideOnly}
                                     >
                                         {(!picked || places.includes(null)) && <option value="">Across the hub</option>}
                                         {firs

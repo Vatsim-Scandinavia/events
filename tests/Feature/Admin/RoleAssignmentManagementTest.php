@@ -151,7 +151,8 @@ class RoleAssignmentManagementTest extends TestCase
             ->where('assignments.0.canRemove', false)
             ->where('roles.0.name', Roles::ADMINISTRATOR)
             ->where('roles.0.grantableIn', [])
-            ->where('roles.0.hubOnly', true)
+            ->where('roles.0.hubWideOnly', true)
+            ->missing('roles.0.hubOnly')
             ->where('roles.2.name', 'User Manager')
             ->where('roles.2.grantableIn', [null])
         );

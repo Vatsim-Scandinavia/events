@@ -77,7 +77,7 @@ class UserController extends Controller
             'name' => $role->name,
             'permissions' => Roles::permissionLabels($role),
             'grantableIn' => $this->placesToGive($request->user(), $role, $everyFir),
-            'hubOnly' => Roles::isHubWideOnly($role),
+            'hubWideOnly' => Roles::isHubWideOnly($role),
         ]);
         $controller = $this->controller($request->user(), $user, $everyFir, $authorization, $controllers);
         $firs = $this->firsOffered($everyFir, $roles->pluck('grantableIn')->push($controller['grantableIn']));
