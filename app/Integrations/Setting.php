@@ -8,7 +8,7 @@ namespace App\Integrations;
  * Setting it in the environment locks it: add it to config/integrations.php under the
  * Integration's key, read from $envVariable. Secrets are never sent back to the page.
  */
-final readonly class Setting
+readonly class Setting
 {
     /**
      * @param  list<mixed>  $rules  Validation rules for a value that is entered.

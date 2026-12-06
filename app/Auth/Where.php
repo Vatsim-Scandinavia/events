@@ -12,7 +12,7 @@ use App\Models\Fir;
  * - in($fir): held Hub-wide, or in that FIR.
  * - anywhere(): held Hub-wide, or in at least one FIR.
  */
-final readonly class Where
+readonly class Where
 {
     private function __construct(public ?Fir $fir, private bool $anywhere) {}
 

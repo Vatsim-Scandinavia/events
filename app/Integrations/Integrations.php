@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
  * A setting comes from the server's environment when it is set there, which locks it.
  * Otherwise it is whatever an admin saved on the Integrations page.
  */
-final class Integrations
+class Integrations
 {
     /**
      * Every registered Integration, by key.

@@ -7,7 +7,7 @@ use App\Enums\IntegrationRunStatus;
 /**
  * How a sync went: what it changed, or why it held its changes back for an Administrator.
  */
-final readonly class SyncResult
+readonly class SyncResult
 {
     /**
      * @param  list<string>  $warnings  Things admins should look at, that didn't stop the sync.

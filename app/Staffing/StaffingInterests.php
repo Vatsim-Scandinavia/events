@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Controllers showing interest in staffing an open-interest event.
  */
-final class StaffingInterests
+class StaffingInterests
 {
     /**
      * Why someone can't show interest in the date right now, or null when they can. Reasons

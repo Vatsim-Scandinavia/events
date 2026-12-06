@@ -33,7 +33,7 @@ use Illuminate\Support\Collection;
  * Positions and roster entries come in the order staff set, each with the Section it falls
  * under, so the pages can show a heading wherever the Section changes.
  */
-final class StaffingPresenter
+class StaffingPresenter
 {
     public function __construct(
         private DisplayTime $display,

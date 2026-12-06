@@ -11,7 +11,7 @@ use Carbon\CarbonImmutable;
  *
  * Times people type stay in UTC: see ZuluTime.
  */
-final class DisplayTime
+class DisplayTime
 {
     public function __construct(public readonly string $timezone = 'UTC') {}
 

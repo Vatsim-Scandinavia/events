@@ -16,7 +16,7 @@ use LogicException;
  * shifts it's a shift, booked or open; on one staffed through Staffing Interest it's a Roster
  * Entry. So a Roster Entry is one kind of roster item, not another name for it.
  */
-final readonly class RosterItem
+readonly class RosterItem
 {
     /**
      * @param  ?EventSection  $section  The Section the position falls under.

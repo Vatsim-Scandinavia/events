@@ -23,7 +23,7 @@ use Illuminate\Support\Collection;
  *
  * Items come in the order staff set for positions, then by start, each with its Section.
  */
-final class Roster
+class Roster
 {
     /**
      * @param  Collection<int, RosterItem>  $items

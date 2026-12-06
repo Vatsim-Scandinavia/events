@@ -13,7 +13,7 @@ use Illuminate\Foundation\Events\Dispatchable;
  * once the change is committed, for Integrations to follow; the core itself
  * never listens.
  */
-final class StaffingChanged implements ShouldDispatchAfterCommit
+class StaffingChanged implements ShouldDispatchAfterCommit
 {
     use Dispatchable;
 

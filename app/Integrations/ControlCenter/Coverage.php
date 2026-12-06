@@ -13,7 +13,7 @@ use App\Enums\ControllerRating;
  * Facility endorsements (major airports) are ignored: the API doesn't say which positions need
  * one. Anything it can't tell, such as a position with another suffix, is no warning.
  */
-final readonly class Coverage
+readonly class Coverage
 {
     /** @var array<string, ControllerRating> */
     private const array REQUIRED = [

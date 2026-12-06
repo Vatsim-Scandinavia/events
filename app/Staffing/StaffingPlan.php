@@ -23,7 +23,7 @@ use Illuminate\Validation\ValidationException;
  * roster entries carry their id when they already exist; anything left out is removed.
  * Times are minutes from the start of the event (shifts) or occurrence (roster).
  */
-final class StaffingPlan
+class StaffingPlan
 {
     private const string CALLSIGN = '/^[A-Z0-9]+(_[A-Z0-9]+)+$/';
 

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Http;
  * Redirects are never followed, so it only ever reaches Discord. The URL is a secret, so it
  * never appears in what's thrown.
  */
-final readonly class Webhook
+readonly class Webhook
 {
     /** Discord's error codes for a message or webhook it doesn't know. */
     private const int UNKNOWN_MESSAGE = 10008;

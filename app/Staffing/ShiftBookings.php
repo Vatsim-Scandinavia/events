@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Controllers booking pre-defined shifts, first come, first served.
  */
-final class ShiftBookings
+class ShiftBookings
 {
     /**
      * Why someone can't book shifts on the date right now, or null when they can. Reasons

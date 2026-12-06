@@ -6,7 +6,7 @@ namespace App\Integrations;
  * What a sync gets to work with: its Integration's configuration, and whether an Administrator
  * approved removing more than the limit allows.
  */
-final readonly class SyncContext
+readonly class SyncContext
 {
     public function __construct(
         public Configuration $configuration,

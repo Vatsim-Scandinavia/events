@@ -18,7 +18,7 @@ use Illuminate\Support\Collection;
  * What an Event's Roster message says: its next upcoming date that isn't cancelled, and who
  * works which position then. Never more than the public Event page shows.
  */
-final class RosterMessageContent
+class RosterMessageContent
 {
     /** Discord's limit on an embed's description. */
     private const int MAX_LENGTH = 4096;

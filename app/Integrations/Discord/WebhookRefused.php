@@ -9,4 +9,4 @@ use RuntimeException;
  * won't help. The code is Discord's error code. The message is shown to staff, so it must never
  * contain the webhook.
  */
-final class WebhookRefused extends RuntimeException {}
+class WebhookRefused extends RuntimeException {}
