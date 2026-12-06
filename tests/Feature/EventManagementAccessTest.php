@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\Fir;
 use App\Models\User;
 use App\Policies\EventPolicy;
+use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
@@ -56,8 +57,8 @@ class EventManagementAccessTest extends TestCase
         $event = Event::factory()->draft()->create(['fir_id' => $this->ekdk->id]);
 
         $this->actingAs($user);
-        foreach ($this->visitEveryEventRoute($event, []) as $route => $response) {
-            $this->assertSame(403, $response->status(), "Expected {$route} to be refused.");
+        foreach ($this->everyEventRoute($event, []) as $route => $visit) {
+            $this->assertSame(403, $visit()->status(), "Expected {$route} to be refused.");
         }
 
         $event = $event->fresh();
@@ -72,8 +73,10 @@ class EventManagementAccessTest extends TestCase
 
         $this->actingAs(User::factory()->create());
         $this->get('/events/create')->assertForbidden();
-        foreach ($this->visitEveryEventRoute($event, $this->validSchedule()) as $route => $response) {
+        foreach ($this->everyEventRoute($event, $this->validEvent()) as $route => $visit) {
+            $response = $visit();
             $this->assertTrue($response->isSuccessful() || $response->isRedirect(), "Expected {$route} to be let through, got {$response->status()}.");
+            $response->assertSessionHasNoErrors();
         }
 
         $this->assertModelMissing($event);
@@ -85,13 +88,7 @@ class EventManagementAccessTest extends TestCase
         $event = Event::factory()->draft()->create(['fir_id' => $this->ekdk->id]);
 
         $this->actingAs(User::factory()->create())
-            ->put("/events/{$event->getRouteKey()}", [
-                ...$this->validSchedule(),
-                'fir_id' => $this->ekdk->id,
-                'name' => 'Copenhagen Fly-in',
-                'airports' => ['EKCH'],
-                'routes' => [],
-            ])
+            ->put("/events/{$event->getRouteKey()}", $this->validEvent())
             ->assertSessionHasNoErrors();
 
         $this->assertSame('Copenhagen Fly-in', $event->fresh()->name);
@@ -130,36 +127,43 @@ class EventManagementAccessTest extends TestCase
     }
 
     /**
-     * Open the edit page, preview and save the schedule, publish, cancel and restore the event
-     * and its date, then delete it.
+     * Each route on an event, in order: open the edit page, preview and save the event, publish,
+     * cancel and restore the event and its date, then delete it. Each is visited only when
+     * called, so its response can be checked before the next one.
      *
      * @param  Event  $event  The event whose routes are visited, on its only date.
-     * @param  array<string, mixed>  $input  What the schedule preview and save send.
-     * @return array<string, TestResponse>
+     * @param  array<string, mixed>  $input  What the preview and the save send.
+     * @return array<string, Closure(): TestResponse>
      */
-    private function visitEveryEventRoute(Event $event, array $input): array
+    private function everyEventRoute(Event $event, array $input): array
     {
         $occurrence = $event->occurrences()->sole();
 
         return [
-            'edit page' => $this->get("/events/{$event->getRouteKey()}/edit"),
-            'preview the schedule' => $this->postJson("/events/{$event->getRouteKey()}/schedule", $input),
-            'save' => $this->put("/events/{$event->getRouteKey()}", $input),
-            'publish' => $this->post("/events/{$event->getRouteKey()}/publish"),
-            'cancel a date' => $this->post("/occurrences/{$occurrence->id}/cancel"),
-            'restore a date' => $this->delete("/occurrences/{$occurrence->id}/cancel"),
-            'cancel the event' => $this->post("/events/{$event->getRouteKey()}/cancel"),
-            'restore the event' => $this->delete("/events/{$event->getRouteKey()}/cancel"),
-            'delete' => $this->delete("/events/{$event->getRouteKey()}"),
+            'edit page' => fn () => $this->get("/events/{$event->getRouteKey()}/edit"),
+            'preview the schedule' => fn () => $this->postJson("/events/{$event->getRouteKey()}/schedule", $input),
+            'save' => fn () => $this->put("/events/{$event->getRouteKey()}", $input),
+            'publish' => fn () => $this->post("/events/{$event->getRouteKey()}/publish"),
+            'cancel a date' => fn () => $this->post("/occurrences/{$occurrence->id}/cancel"),
+            'restore a date' => fn () => $this->delete("/occurrences/{$occurrence->id}/cancel"),
+            'cancel the event' => fn () => $this->post("/events/{$event->getRouteKey()}/cancel"),
+            'restore the event' => fn () => $this->delete("/events/{$event->getRouteKey()}/cancel"),
+            'delete' => fn () => $this->delete("/events/{$event->getRouteKey()}"),
         ];
     }
 
     /**
-     * @return array<string, string>
+     * An event in EKDK, valid both to save and to preview its schedule.
+     *
+     * @return array<string, mixed>
      */
-    private function validSchedule(): array
+    private function validEvent(): array
     {
         return [
+            'fir_id' => $this->ekdk->id,
+            'name' => 'Copenhagen Fly-in',
+            'airports' => ['EKCH'],
+            'routes' => [],
             'starts_at' => '2026-11-10 18:00',
             'ends_at' => '2026-11-10 21:00',
             'repeats' => 'none',
