@@ -23,15 +23,15 @@ final class RoleAssignments
     /**
      * Give the user a role Hub-wide, or only in the given FIR.
      *
-     * @throws ValidationException when Administrator is given in a single FIR, or the user holds
-     *                             the role there already
+     * @throws ValidationException when a Hub-wide-only role is given in a single FIR, or the user
+     *                             holds the role there already
      */
     public function give(User $user, Role|string $role, ?Fir $fir = null): RoleAssignment
     {
         $role = $role instanceof Role ? $role : Role::findByName($role);
 
         if ($fir !== null && Roles::isHubWideOnly($role)) {
-            throw ValidationException::withMessages(['roles' => 'Administrator always applies across the hub.']);
+            throw ValidationException::withMessages(['roles' => "{$role->name} always applies across the hub."]);
         }
 
         $assignment = $user->roleAssignments()->firstOrCreate(['role_id' => $role->id, 'fir_id' => $fir?->id]);
