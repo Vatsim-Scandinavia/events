@@ -74,12 +74,15 @@ class User extends Authenticatable
     /**
      * The Account for the CID a Sign-in Provider vouches for, created on their first sign-in, with the
      * Member Details it sent written onto it. When another session's first sign-in creates the Account
-     * between the lookup and the save, the details go onto that one instead.
+     * between the lookup and the save, the details go onto that one instead. The save runs in its own
+     * transaction, a savepoint inside another, so PostgreSQL doesn't abort the enclosing one when it fails.
      */
     public static function signIn(SocialiteUser $member): self
     {
+        $user = static::query()->firstOrNew(['id' => $member->getId()]);
+
         try {
-            return static::query()->firstOrNew(['id' => $member->getId()])->applySignInDetails($member);
+            return $user->getConnection()->transaction(fn () => $user->applySignInDetails($member));
         } catch (UniqueConstraintViolationException) {
             return static::query()->findOrFail($member->getId())->applySignInDetails($member);
         }

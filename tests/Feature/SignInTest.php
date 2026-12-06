@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\ControllerRating;
 use App\Enums\NameDisplay;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
@@ -96,13 +97,20 @@ class SignInTest extends TestCase
 
     public function test_a_first_sign_in_that_loses_the_race_to_create_the_account_signs_in_to_the_one_that_won(): void
     {
-        // Another session's first sign-in for the same CID creates the Account after this one looked.
-        User::creating(function (User $user): void {
-            DB::table('users')->insertOrIgnore(['id' => $user->id, 'name' => 'Other Session', 'rating' => ControllerRating::S1->value]);
+        // Another session's first sign-in for the same CID creates the Account just after this one looked it up.
+        $otherSessionSignedIn = false;
+        DB::listen(function (QueryExecuted $query) use (&$otherSessionSignedIn): void {
+            if ($otherSessionSignedIn || ! str_starts_with($query->sql, 'select') || ! in_array(1234567, $query->bindings, true)) {
+                return;
+            }
+
+            $otherSessionSignedIn = true;
+            DB::table('users')->insert(['id' => 1234567, 'name' => 'Other Session', 'rating' => ControllerRating::S1->value]);
         });
 
         $this->signInThroughProvider(self::connectMember(1234567, ControllerRating::S2, name: 'This Session'))->assertRedirect('/');
 
+        $this->assertTrue($otherSessionSignedIn);
         $user = User::query()->sole();
         $this->assertSame([1234567, 'This Session', ControllerRating::S2], [$user->id, $user->name, $user->rating]);
         $this->assertAuthenticatedAs($user);
