@@ -214,7 +214,7 @@ jobs:
           cache-from: type=gha
 
   # Keeps a Release PR open on dev. Merging it lands here: the release is tagged and published
-  # on GitHub, the image this run tested is retagged as the version, and master moves to it.
+  # on GitHub, the image this run tested is retagged as the version, and main moves to it.
   release:
     name: Release
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
@@ -262,10 +262,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Master only ever points at the latest release. Never forced: if someone committed
-      # to master directly, this fails and master has to be put back by hand.
-      - name: Move master to the release
+      # Main only ever points at the latest release. Never forced: if someone committed
+      # to main directly, this fails and main has to be put back by hand.
+      - name: Move main to the release
         if: steps.release.outputs.release_created
         env:
           RELEASE_SHA: ${{ steps.release.outputs.sha }}
-        run: git push origin "$RELEASE_SHA:refs/heads/master"
+        run: git push origin "$RELEASE_SHA:refs/heads/main"
