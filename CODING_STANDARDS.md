@@ -813,9 +813,9 @@ Logs, error trackers and queued job payloads live longer than the database and a
 
 ### Branches
 
-Once a project is live, `master` must always be stable and safe to deploy. Clean up stale branches.
+Once a project is live, `main` must always be stable and safe to deploy. Clean up stale branches.
 
-- Do not commit directly to `master`. Every change reaches `master` through a branch, usually squash-merged.
+- Do not commit directly to `main`. Every change reaches `main` through a branch, usually squash-merged.
 - Branch names use lowercase letters and hyphens, and make their purpose clear.
 
   ```
@@ -829,7 +829,7 @@ Pull requests are useful for peer review, for checking that a branch merges clea
 
 ### Merging and rebasing
 
-- Rebase your branch on `master` regularly to keep conflicts small.
+- Rebase your branch on `main` regularly to keep conflicts small.
 - If a push is rejected, rebase first with `git rebase`.
 
 ### Commits
