@@ -224,6 +224,7 @@ class EventManagementController extends Controller
      * The FIRs the signed-in user may add events to, plus the edited event's own FIR, which
      * saving it there again doesn't need the right to add events to (see EventRequest).
      *
+     * @param  Event|null  $event  The event being edited, or null on the create page.
      * @return list<array{id: int, icao: string, name: string}>
      */
     private function firs(?Event $event = null): array

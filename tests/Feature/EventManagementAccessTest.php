@@ -69,7 +69,7 @@ class EventManagementAccessTest extends TestCase
 
     public function test_the_routes_on_an_existing_event_are_checked_by_the_event_policy_alone(): void
     {
-        $this->letAnyoneManageEveryEventAndCreateOnlyIn();
+        $this->letAnyoneManageEveryEventButCreateNone();
         $event = Event::factory()->draft()->create(['fir_id' => $this->ekdk->id]);
 
         $this->actingAs(User::factory()->create());
@@ -78,6 +78,10 @@ class EventManagementAccessTest extends TestCase
             $response = $visit();
             $this->assertTrue($response->isSuccessful() || $response->isRedirect(), "Expected {$route} to be let through, got {$response->status()}.");
             $response->assertSessionHasNoErrors();
+
+            if ($route === 'save') {
+                $this->assertSame('Copenhagen Fly-in', $event->fresh()->name);
+            }
         }
 
         $this->assertModelMissing($event);
@@ -85,7 +89,7 @@ class EventManagementAccessTest extends TestCase
 
     public function test_saving_an_event_that_stays_in_its_fir_needs_only_update_on_it(): void
     {
-        $this->letAnyoneManageEveryEventAndCreateOnlyIn();
+        $this->letAnyoneManageEveryEventButCreateNone();
         $event = Event::factory()->draft()->create(['fir_id' => $this->ekdk->id]);
 
         $this->actingAs(User::factory()->create())
@@ -109,6 +113,12 @@ class EventManagementAccessTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('firs', [$esaa->only('id', 'icao', 'name')]));
     }
 
+    /** Lets anyone manage every event, though nobody may create one anywhere. */
+    private function letAnyoneManageEveryEventButCreateNone(): void
+    {
+        $this->letAnyoneManageEveryEventAndCreateOnlyIn();
+    }
+
     /** Lets anyone manage every event, though they may create events only in the given FIRs. */
     private function letAnyoneManageEveryEventAndCreateOnlyIn(Fir ...$firs): void
     {
@@ -119,7 +129,9 @@ class EventManagementAccessTest extends TestCase
 
             public function create(User $user, ?Fir $fir = null): bool
             {
-                return $fir === null ? self::$firsToCreateIn !== [] : in_array($fir->id, self::$firsToCreateIn, true);
+                return $fir === null
+                    ? self::$firsToCreateIn !== []
+                    : in_array($fir->id, self::$firsToCreateIn, true);
             }
 
             public function update(User $user, Event $event): bool
