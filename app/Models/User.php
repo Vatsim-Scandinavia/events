@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
@@ -71,10 +72,27 @@ class User extends Authenticatable
     }
 
     /**
+     * The Account for the CID a Sign-in Provider vouches for, created on their first sign-in, with the
+     * Member Details it sent written onto it. When another session's first sign-in creates the Account
+     * between the lookup and the save, the details go onto that one instead. The save runs in its own
+     * transaction, a savepoint inside another, so PostgreSQL doesn't abort the enclosing one when it fails.
+     */
+    public static function signIn(SocialiteUser $member): self
+    {
+        $user = static::query()->firstOrNew(['id' => $member->getId()]);
+
+        try {
+            return $user->getConnection()->transaction(fn () => $user->applySignInDetails($member));
+        } catch (UniqueConstraintViolationException) {
+            return static::query()->findOrFail($member->getId())->applySignInDetails($member);
+        }
+    }
+
+    /**
      * Write the Member Details a Sign-in Provider sent onto the Account and save it. A rating the
      * Hub doesn't know leaves the one it has; the Controller Rule is worked out live from these.
      */
-    public function applySignInDetails(SocialiteUser $member): self
+    private function applySignInDetails(SocialiteUser $member): self
     {
         $this->fill([
             'name' => $member->getName(),
