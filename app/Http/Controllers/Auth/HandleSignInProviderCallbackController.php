@@ -62,7 +62,7 @@ class HandleSignInProviderCallbackController extends Controller
             return $this->failed('auth.suspended');
         }
 
-        $user = User::query()->firstOrNew(['id' => $member->getId()])->applySignInDetails($member);
+        $user = User::signIn($member);
         $controllers->signedIn($user);
 
         Auth::login($user);

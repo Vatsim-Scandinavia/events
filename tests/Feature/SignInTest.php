@@ -7,6 +7,7 @@ use App\Enums\NameDisplay;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -90,6 +91,20 @@ class SignInTest extends TestCase
 
         $user = User::query()->sole();
         $this->assertSame('Through Handover', $user->name);
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_a_first_sign_in_that_loses_the_race_to_create_the_account_signs_in_to_the_one_that_won(): void
+    {
+        // Another session's first sign-in for the same CID creates the Account after this one looked.
+        User::creating(function (User $user): void {
+            DB::table('users')->insertOrIgnore(['id' => $user->id, 'name' => 'Other Session', 'rating' => ControllerRating::S1->value]);
+        });
+
+        $this->signInThroughProvider(self::connectMember(1234567, ControllerRating::S2, name: 'This Session'))->assertRedirect('/');
+
+        $user = User::query()->sole();
+        $this->assertSame([1234567, 'This Session', ControllerRating::S2], [$user->id, $user->name, $user->rating]);
         $this->assertAuthenticatedAs($user);
     }
 
