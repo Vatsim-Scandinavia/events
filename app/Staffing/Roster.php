@@ -17,7 +17,8 @@ use Illuminate\Support\Collection;
  * Center) reads it from here, so none of them can show more than the others:
  *
  * - A Draft's Roster shows only to those who can see the Draft or manage its staffing.
- * - On an Event staffed through shifts, every shift shows, booked or open.
+ * - On an Event staffed through shifts, every shift shows, booked or open. A position with no
+ *   shifts has nothing to book, so nothing of it shows.
  * - On one staffed through Staffing Interest, the Roster Entries show once the roster is
  *   published, and before that to staff who can see staffing (see EventPolicy).
  *
