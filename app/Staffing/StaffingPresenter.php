@@ -252,7 +252,11 @@ class StaffingPresenter
      * What Integrations have to say about one booking or Roster Entry, for staff and for the
      * controller who works it.
      *
-     * @param  array<string, list<string>>  $notes
+     * @param  string  $key  The note's key, as `shift_booking:{id}` or `roster_entry:{id}`.
+     * @param  int  $controllerId  The CID of the controller who works it.
+     * @param  ?User  $viewer  Who is looking, if anyone is signed in.
+     * @param  array<string, list<string>>  $notes  Every note on the date, by key.
+     * @param  bool  $asStaff  Whether the viewer sees staffing as staff do.
      * @return list<string>
      */
     private function notesAbout(string $key, int $controllerId, ?User $viewer, array $notes, bool $asStaff): array
