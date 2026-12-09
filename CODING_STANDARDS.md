@@ -617,7 +617,7 @@ Every dependency is attack surface.
 
 - Commit `composer.lock` and `package-lock.json`.
 - Run `composer audit` and `npm audit` in CI, so known vulnerabilities fail the build.
-- Use Dependabot with a `cooldown`, so brand-new releases are not installed right away. Most malicious releases are caught within days.
+- Use Renovate with a `minimumReleaseAge`, so brand-new releases are not installed right away. Most malicious releases are caught within days.
 - Before adding a package, check who maintains it, how widely it is used and whether it is still maintained.
 - Pin third-party GitHub Actions to a full commit SHA, not a tag. Give each workflow only the `permissions` it needs.
 - Never run code from a fork in a `pull_request_target` workflow. It has access to secrets.
