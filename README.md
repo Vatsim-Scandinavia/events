@@ -112,11 +112,11 @@ php artisan users:make-admin <vatsim-cid>
 | Type-check TypeScript | `npm run typecheck` |
 | Build the frontend | `npm run build` |
 
-Backend code lives in `app/`, with staffing rules in `app/Staffing`. Pages are in `resources/js/pages`, shared components in `resources/js/components`. CI runs the tests, type check, lint and formatting on every push to `dev` and every pull request to `dev`. Pull request titles follow [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `refactor:`…), because each pull request is squashed into one commit on `dev` and the changelog is written from them.
+Backend code lives in `app/`, with staffing rules in `app/Staffing`. Pages are in `resources/js/pages`, shared components in `resources/js/components`. CI runs the tests, type check, lint and formatting on every push to `main` and every pull request to `main`. Pull request titles follow [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `refactor:`…), because each pull request is squashed into one commit on `main` and the changelog is written from them.
 
 ## Deploying
 
-The hub ships as a Docker image. Each release is published as `ghcr.io/vatsim-scandinavia/events:v2.0.0`, and `:v2.0` and `:v2` follow the newest release of their line; every push to `dev` publishes `:dev`. [compose.yaml](compose.yaml) runs `:v2` unless `HUB_VERSION` in `.env` names another tag, such as `v2.0.0` to pin a release or `dev`. It runs the image with a scheduler, a queue worker and one storage volume for uploads, logs and SQLite; its comments cover the settings. Starting the container migrates the database, which also creates the built-in roles, and caches the configuration.
+The hub ships as a Docker image. Each release is published as `ghcr.io/vatsim-scandinavia/events:v2.0.0`, and `:v2.0` and `:v2` follow the newest release of their line; every push to `main` publishes `:main`. [compose.yaml](compose.yaml) runs `:v2` unless `HUB_VERSION` in `.env` names another tag, such as `v2.0.0` to pin a release or `main`. It runs the image with a scheduler, a queue worker and one storage volume for uploads, logs and SQLite; its comments cover the settings. Starting the container migrates the database, which also creates the built-in roles, and caches the configuration.
 
 **Background jobs.** These run through Laravel's scheduler (`php artisan schedule:work` in the Compose setup, or `php artisan schedule:run` every minute from cron):
 
@@ -136,13 +136,13 @@ The hub ships as a Docker image. Each release is published as `ghcr.io/vatsim-sc
 
 Versions follow [semantic versioning](https://semver.org): a breaking change, such as an upgrade that needs more than pulling the new image, bumps the major version.
 
-Releases are cut by [release-please](https://github.com/googleapis/release-please) from the commits on `dev`:
+Releases are cut by [release-please](https://github.com/googleapis/release-please) from the commits on `main`:
 
-1. After each push to `dev`, release-please keeps a Release PR open. It holds the next version, worked out from the commits since the last release (`feat:` bumps the minor version, `fix:` the patch, a `!` such as `feat!:` the major), and its [CHANGELOG.md](CHANGELOG.md) entry.
+1. After each push to `main`, release-please keeps a Release PR open. It holds the next version, worked out from the commits since the last release (`feat:` bumps the minor version, `fix:` the patch, a `!` such as `feat!:` the major), and its [CHANGELOG.md](CHANGELOG.md) entry.
 2. Edit the Release PR's changelog if it needs it, calling out anything breaking, and merge it when you want to release.
-3. CI then tags the release and publishes it on GitHub, publishes the image it tested for that commit as `:v2.1.0`, `:v2.1` and `:v2`, and moves `main` to the release. `main` always points at the latest release, so never commit to it directly.
+3. CI then tags the release and publishes it on GitHub, and publishes the image it tested for that commit as `:v2.1.0`, `:v2.1` and `:v2`.
 
-A tag with a suffix, such as `v2.1.0-rc.1`, is a pre-release for trying out on a staging server. Push it on a commit of `dev` whose CI run has finished, and that commit's image is published under that tag alone.
+A tag with a suffix, such as `v2.1.0-rc.1`, is a pre-release for trying out on a staging server. Push it on a commit of `main` whose CI run has finished, and that commit's image is published under that tag alone.
 
 ## License
 
