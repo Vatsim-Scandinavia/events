@@ -3,6 +3,16 @@
 ## [2.0.0](https://github.com/Vatsim-Scandinavia/events/compare/v1.2.2...v2.0.0) (2026-12-09)
 
 
+### ⚠ BREAKING CHANGES
+
+* 2.0 is a rewrite of the Hub, not an upgrade of 1.x. It shares no code or database schema with 1.2.2, so a 1.x install can't be migrated in place: install 2.0 fresh, with its own database. Calendars, events and staffing from 1.x are not carried over.
+* The 1.x API is gone: the token-authenticated `/api/calendars`, `/api/events` and `/api/staffings` endpoints, including the ones that wrote data. 2.0 has a read-only public API under `/api/v1` with events, occurrences and an occurrence's roster.
+* Start from the new `.env.example`, because most settings changed:
+  * Sign-in uses VATSIM Connect (`VATSIM_CONNECT_*`) and/or VATSIM Scandinavia's Handover (`HANDOVER_*`) instead of the generic `OAUTH_*` settings.
+  * Control Center and Discord are Integrations, set up under Admin → Integrations. `CC_API_URL` and `CC_API_TOKEN` became `CONTROL_CENTER_URL` and `CONTROL_CENTER_TOKEN`, and `DISCORD_WEBHOOK` became `DISCORD_EVENTS_WEBHOOK`. Setting any of them locks that value.
+  * The `APP_OWNER_*`, `APP_LOGO`, `MAIL_*`, `SENTRY_LARAVEL_DSN`, `SPATIE_LOGIN_LINK_HOST` and Pusher settings are gone. The vACC is now described by `VACC_*`.
+* Deploy the image `ghcr.io/vatsim-scandinavia/events:v2` with [compose.yaml](https://github.com/Vatsim-Scandinavia/events/blob/main/compose.yaml). It serves HTTP on port 80 only (1.x also exposed 443), so terminate TLS at a reverse proxy, and it needs the scheduler and queue worker that `compose.yaml` runs beside it. Starting the container migrates the database itself.
+
 ### Features
 
 * add a sign-in page with local-only dev links and drop the playground ([b51f409](https://github.com/Vatsim-Scandinavia/events/commit/b51f40988f9a8e9baeada01f7b1916fa994bb3cb))
