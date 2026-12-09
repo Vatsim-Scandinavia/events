@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Staffing;
 
+use App\Auth\RoleAssignments;
+use App\Enums\Permission;
 use App\Enums\StaffingMode;
 use App\Models\Event;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -110,6 +113,26 @@ class DraftStaffingTest extends TestCase
         $this->actingAs($staff)->get("/events/{$draft->getRouteKey()}")->assertInertia(fn (Assert $page) => $page
             ->where('staffing.draft', true)
             ->where('staffing.mode', 'shifts')
+        );
+    }
+
+    public function test_someone_who_only_manages_staffing_sees_a_drafts_bookings_on_the_planner(): void
+    {
+        $draft = Event::factory()->draft()->withShifts()->create([
+            'starts_at' => Carbon::parse('2026-11-20 16:00', 'UTC'),
+            'ends_at' => Carbon::parse('2026-11-20 20:00', 'UTC'),
+        ]);
+        $occurrence = $draft->occurrences()->sole();
+        $shift = $draft->positions()->create(['callsign' => 'EKCH_TWR'])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        $controller = User::factory()->controller()->create();
+        $shift->bookings()->create(['event_occurrence_id' => $occurrence->id, 'user_id' => $controller->id]);
+        $staffingStaff = User::factory()->create();
+        app(RoleAssignments::class)->give($staffingStaff, Role::create(['name' => 'Staffing Staff', 'permissions' => [Permission::ManageStaffing->value]]));
+
+        $this->actingAs($staffingStaff)->get("/events/{$draft->getRouteKey()}/staffing")->assertInertia(fn (Assert $page) => $page
+            ->where('positions.0.callsign', 'EKCH_TWR')
+            ->where('positions.0.shifts.0.id', $shift->id)
+            ->where('positions.0.shifts.0.booking.controller.id', $controller->id)
         );
     }
 }

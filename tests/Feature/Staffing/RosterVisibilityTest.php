@@ -2,11 +2,14 @@
 
 namespace Tests\Feature\Staffing;
 
+use App\Auth\RoleAssignments;
+use App\Enums\Permission;
 use App\Enums\RosterState;
 use App\Enums\StaffingMode;
 use App\Models\Event;
 use App\Models\EventOccurrence;
 use App\Models\EventPosition;
+use App\Models\Role;
 use App\Models\User;
 use App\Staffing\Roster;
 use App\Staffing\RosterItem;
@@ -36,6 +39,18 @@ class RosterVisibilityTest extends TestCase
         $this->assertSame(RosterState::Draft, Roster::of($occurrence, User::factory()->controller()->create())->state());
         $this->assertSame(RosterState::Shown, Roster::of($occurrence, User::factory()->staff()->create())->state());
         $this->assertCount(1, Roster::of($occurrence, User::factory()->staff()->create())->items());
+    }
+
+    public function test_a_drafts_roster_shows_to_those_who_manage_its_staffing(): void
+    {
+        $occurrence = $this->occurrenceOf(Event::factory()->draft()->withShifts());
+        $occurrence->event->positions()->create(['callsign' => 'EKCH_TWR'])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        $staffingStaff = User::factory()->create();
+        app(RoleAssignments::class)->give($staffingStaff, Role::create(['name' => 'Staffing Staff', 'permissions' => [Permission::ManageStaffing->value]]));
+
+        $this->assertFalse($staffingStaff->can('view', $occurrence->event));
+        $this->assertSame(RosterState::Shown, Roster::of($occurrence, $staffingStaff)->state());
+        $this->assertCount(1, Roster::of($occurrence, $staffingStaff)->items());
     }
 
     public function test_every_shift_shows_booked_or_open(): void
