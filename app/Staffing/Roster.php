@@ -13,10 +13,10 @@ use Illuminate\Support\Collection;
 
 /**
  * Who works which position, and when, on an Occurrence, as someone may see it. Every place
- * that shows a Roster (the Event page, the public API, Discord, Control Center) reads it
- * from here, so none of them can show more than the others:
+ * that shows a Roster (the Event page, the staffing planner, the public API, Discord, Control
+ * Center) reads it from here, so none of them can show more than the others:
  *
- * - A Draft's Roster shows only to those who can see the Draft.
+ * - A Draft's Roster shows only to those who can see the Draft or manage its staffing.
  * - On an Event staffed through shifts, every shift shows, booked or open.
  * - On one staffed through Staffing Interest, the Roster Entries show once the roster is
  *   published, and before that to staff who can see staffing (see EventPolicy).
@@ -41,7 +41,7 @@ class Roster
         $event = $occurrence->event;
 
         $state = match (true) {
-            $event->isDraft() && ! $viewer?->can('view', $event) => RosterState::Draft,
+            $event->isDraft() && ! $viewer?->can('view', $event) && ! $viewer?->can('manageStaffing', $event) => RosterState::Draft,
             $event->staffing_mode === StaffingMode::None => RosterState::NotStaffed,
             $event->staffing_mode === StaffingMode::OpenInterest
                 && ! $occurrence->isRosterPublished()
