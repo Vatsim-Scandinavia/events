@@ -1,11 +1,11 @@
 name: PR title
 
-# Pull requests are squashed, so the title becomes the commit on dev, and release-please
+# Pull requests are squashed, so the title becomes the commit on main, and release-please
 # builds the changelog and the next version from it. feat: is a minor, fix: a patch, ! a major.
 
 on:
   pull_request:
-    branches: [dev]
+    branches: [main]
     types: [opened, edited, synchronize, reopened]
 
 permissions:

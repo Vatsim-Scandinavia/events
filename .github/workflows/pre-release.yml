@@ -3,7 +3,7 @@ name: Pre-release
 # Releases come from release-please, in CI. This is only for trying a version out on staging:
 # pushing a tag such as v2.1.0-rc.1 publishes the image CI already tested for that commit
 # under that tag alone (never v2.1, v2 or latest) and marks it as a pre-release on GitHub.
-# CI publishes an image for every push to dev, so tag a commit on dev.
+# CI publishes an image for every push to main, so tag a commit on main.
 
 on:
   push:
@@ -36,7 +36,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           if ! docker buildx imagetools inspect "$IMAGE:sha-$GITHUB_SHA" > /dev/null; then
-            echo "::error::No image for $GITHUB_SHA. Tag a commit on dev whose CI run has finished."
+            echo "::error::No image for $GITHUB_SHA. Tag a commit on main whose CI run has finished."
             exit 1
           fi
           docker buildx imagetools create -t "$IMAGE:$TAG" "$IMAGE:sha-$GITHUB_SHA"
