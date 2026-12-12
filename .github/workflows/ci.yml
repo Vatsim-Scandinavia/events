@@ -40,6 +40,9 @@ jobs:
       - name: Check frontend formatting
         run: npm run format:check
 
+      - name: Run frontend tests
+        run: npm test
+
       - name: Build frontend
         run: npm run build
 
