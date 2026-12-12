@@ -103,14 +103,16 @@ class DiscordRosterMessagesTest extends TestCase
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
 
         $this->assertSame(['GET 123', 'POST 123'], $this->methods());
-        $this->assertSame(['parse' => []], $this->calls[1][1]['allowed_mentions']);
-        $embed = $this->calls[1][1]['embeds'][0];
-        $this->assertSame('Copenhagen Tuesday', $embed['title']);
-        $this->assertSame(url("/events/{$event->getRouteKey()}"), $embed['url']);
-        $this->assertSame(
-            "**Tue 10 Nov 2026, 16:00–20:00z**\n\n**EKCH\\_TWR**\n`16:00–18:00z` *open*\n`18:00–20:00z` *open*\n\n[Book on the Hub](".url("/events/{$event->getRouteKey()}").')',
-            $embed['description'],
-        );
+        $sent = $this->calls[1][1];
+        $this->assertSame(['parse' => []], $sent['allowed_mentions']);
+        $this->assertSame(1 << 15, $sent['flags']);
+        [$card] = $sent['components'];
+        $this->assertSame(0x2B6CB0, $card['accent_color']);
+        $this->assertSame([
+            '## Copenhagen Tuesday'."\n🗓️ <t:{$this->tuesday()}:F> · `16:00–20:00z`\n**2 of 2 shifts open**",
+            "**EKCH\\_TWR**\n`16:00–18:00z` *open*\n`18:00–20:00z` *open*",
+        ], $this->texts($sent));
+        $this->assertSame([['type' => 2, 'style' => 5, 'label' => 'Book on the Hub', 'url' => url("/events/{$event->getRouteKey()}")]], end($card['components'])['components']);
 
         $message = RosterMessage::query()->sole();
         $this->assertSame('900', $message->message_id);
@@ -154,7 +156,8 @@ class DiscordRosterMessagesTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertSame(['GET 123', 'POST 123', 'PATCH 123 messages/900'], $this->methods());
-        $this->assertStringContainsString("`16:00–18:00z` Jane \\*Doe\\* (1234567)\n`18:00–20:00z` *open*", $this->calls[2][1]['embeds'][0]['description']);
+        $this->assertStringContainsString("`16:00–18:00z` Jane \\*Doe\\* (1234567)\n`18:00–20:00z` *open*", $this->lastText());
+        $this->assertStringContainsString('**1 of 2 shifts open**', $this->lastText());
 
         // Nothing changed: the sweep leaves it alone.
         app(RosterMessages::class)->sweep();
@@ -179,14 +182,14 @@ class DiscordRosterMessagesTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $plan(false);
-        $this->assertStringContainsString('Roster not published yet.', $this->lastDescription());
-        $this->assertStringNotContainsString('Kim', $this->lastDescription());
+        $this->assertStringContainsString('Roster not published yet.', $this->lastText());
+        $this->assertStringNotContainsString('Kim', $this->lastText());
 
         $plan(true);
-        $this->assertStringContainsString("**EKCH\\_TWR**\n`16:00–18:00z` Kim (1000001)", $this->lastDescription());
+        $this->assertStringContainsString("**EKCH\\_TWR**\n`16:00–18:00z` Kim (1000001)", $this->lastText());
 
         $this->actingAs($this->staff)->delete("/occurrences/{$occurrence->id}/roster/publish")->assertSessionHasNoErrors();
-        $this->assertStringContainsString('Roster not published yet.', $this->lastDescription());
+        $this->assertStringContainsString('Roster not published yet.', $this->lastText());
         $this->assertSame(['POST 123'], array_values(array_filter($this->methods(), fn (string $call) => str_starts_with($call, 'POST'))));
     }
 
@@ -196,17 +199,18 @@ class DiscordRosterMessagesTest extends TestCase
         $event->update(['repeats' => RepeatInterval::Weekly, 'repeat_count' => 2]);
         $event->occurrences()->create(['starts_at' => '2026-11-17 16:00', 'ends_at' => '2026-11-17 20:00']);
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
-        $this->assertStringStartsWith('**Tue 10 Nov 2026', $this->lastDescription());
+        $this->assertStringContainsString("<t:{$this->tuesday()}:F>", $this->lastText());
 
         $this->travelTo(Carbon::parse('2026-11-10 20:01', 'UTC'));
         app(RosterMessages::class)->sweep();
         $this->assertSame('PATCH 123 messages/900', $this->lastCall());
-        $this->assertStringStartsWith('**Tue 17 Nov 2026', $this->lastDescription());
+        $this->assertStringContainsString('<t:'.Carbon::parse('2026-11-17 16:00', 'UTC')->timestamp.':F>', $this->lastText());
 
         $this->travelTo(Carbon::parse('2026-11-17 20:01', 'UTC'));
         app(RosterMessages::class)->sweep();
         $this->assertSame('PATCH 123 messages/900', $this->lastCall());
-        $this->assertSame('No upcoming dates.', $this->lastDescription());
+        $this->assertSame("## Copenhagen Tuesday\nNo upcoming dates.", $this->lastText());
+        $this->assertSame(0x6B7280, $this->lastSent()['components'][0]['accent_color']);
     }
 
     public function test_the_sweep_runs_every_five_minutes_while_it_is_on(): void
@@ -220,10 +224,11 @@ class DiscordRosterMessagesTest extends TestCase
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
 
         $this->actingAs($this->staff)->post("/events/{$event->getRouteKey()}/cancel")->assertSessionHasNoErrors();
-        $this->assertSame('Event cancelled.', $this->lastDescription());
+        $this->assertSame("## Copenhagen Tuesday\nEvent cancelled.", $this->lastText());
+        $this->assertSame(0x6B7280, $this->lastSent()['components'][0]['accent_color']);
 
         $this->actingAs($this->staff)->delete("/events/{$event->getRouteKey()}/cancel")->assertSessionHasNoErrors();
-        $this->assertStringStartsWith('**Tue 10 Nov 2026', $this->lastDescription());
+        $this->assertStringContainsString("<t:{$this->tuesday()}:F>", $this->lastText());
 
         $this->actingAs($this->staff)->delete("/events/{$event->getRouteKey()}")->assertSessionHasNoErrors();
         $this->assertSame('DELETE 123 messages/900', $this->lastCall());
@@ -399,12 +404,63 @@ class DiscordRosterMessagesTest extends TestCase
 
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
 
-        $description = $this->lastDescription();
-        $this->assertLessThanOrEqual(4096, mb_strlen($description));
-        $this->assertMatchesRegularExpression('/…and \d+ more\. \[See the Hub\]\('.preg_quote(url("/events/{$event->getRouteKey()}"), '/').'\)$/', $description);
+        $texts = $this->texts($this->lastSent());
+        $this->assertLessThanOrEqual(4000, array_sum(array_map(mb_strlen(...), $texts)));
+        $this->assertMatchesRegularExpression('/\n\n…and \d+ more on the Hub\.$/', end($texts));
+        $this->assertSame('Book on the Hub', end($this->lastSent()['components'][0]['components'])['components'][0]['label']);
     }
 
-    public function test_sections_head_their_positions_and_one_without_a_label_is_a_rule(): void
+    public function test_sections_past_discords_component_limit_are_run_into_the_last_block(): void
+    {
+        [$event] = $this->shiftEvent();
+
+        foreach (range(1, 20) as $number) {
+            EventSection::factory()->for($event)->create(['label' => "Area {$number}", 'sort' => $number * 2]);
+            $event->positions()->create(['callsign' => "EKDK_{$number}_CTR", 'sort' => $number * 2 + 1])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 240]);
+        }
+
+        $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
+
+        $this->assertLessThanOrEqual(40, $this->countComponents($this->lastSent()['components']));
+        $this->assertStringContainsString("### Area 16\n**EKDK\\_16\\_CTR**", $this->lastText());
+        $this->assertStringContainsString("### Area 20\n**EKDK\\_20\\_CTR**", $this->lastText());
+    }
+
+    public function test_a_fully_booked_event_says_so(): void
+    {
+        [$event] = $this->shiftEvent();
+        $controller = User::factory()->controller()->create();
+
+        foreach (PositionShift::query()->get() as $shift) {
+            $shift->bookings()->create(['event_occurrence_id' => $event->occurrences()->sole()->id, 'user_id' => $controller->id]);
+        }
+
+        $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
+
+        $this->assertStringContainsString("`16:00–20:00z`\n✅ Fully booked", $this->lastText());
+    }
+
+    public function test_a_roster_message_posted_as_an_embed_is_edited_into_the_card(): void
+    {
+        [$event] = $this->shiftEvent();
+        RosterMessage::query()->create([
+            'event_id' => $event->id,
+            'webhook' => self::WEBHOOK,
+            'channel_id' => 'channel-123',
+            'posted_webhook' => self::WEBHOOK,
+            'message_id' => '700',
+            'rendered_hash' => 'hash-of-the-embed',
+        ]);
+
+        app(RosterMessages::class)->sweep();
+
+        $this->assertSame(['PATCH 123 messages/700'], $this->methods());
+        $this->assertSame(1 << 15, $this->lastSent()['flags']);
+        $this->assertSame([], $this->lastSent()['embeds']);
+        $this->assertNull($this->lastSent()['content']);
+    }
+
+    public function test_each_section_is_a_block_under_its_label_and_one_without_a_label_is_set_off_by_a_line(): void
     {
         [$event] = $this->shiftEvent();
         $event->positions()->sole()->update(['sort' => 1]);
@@ -417,10 +473,13 @@ class DiscordRosterMessagesTest extends TestCase
 
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
 
-        $this->assertSame(
-            "**Tue 10 Nov 2026, 16:00–20:00z**\n\n__**Kastrup**__\n**EKCH\\_TWR**\n`16:00–18:00z` *open*\n`18:00–20:00z` *open*\n\n───────────\n**EKCH\\_APP**\n`16:00–20:00z` *open*\n\n[Book on the Hub](".url("/events/{$event->getRouteKey()}").')',
-            $this->lastDescription(),
-        );
+        $card = $this->lastSent()['components'][0]['components'];
+        $this->assertSame([
+            "### Kastrup\n**EKCH\\_TWR**\n`16:00–18:00z` *open*\n`18:00–20:00z` *open*",
+            "**EKCH\\_APP**\n`16:00–20:00z` *open*",
+        ], array_slice($this->texts($this->lastSent()), 1));
+        // The heading, then a line, the Kastrup block, a line and the unlabelled block.
+        $this->assertSame([true, true], [$card[1]['divider'], $card[3]['divider']]);
     }
 
     /**
@@ -514,10 +573,47 @@ class DiscordRosterMessagesTest extends TestCase
         return $this->calls[array_key_last($this->calls)][0];
     }
 
-    private function lastDescription(): string
+    /**
+     * The last message sent, rather than deleted.
+     *
+     * @return array<string, mixed>
+     */
+    private function lastSent(): array
     {
-        $sent = collect($this->calls)->filter(fn (array $call) => isset($call[1]['embeds']))->last();
+        return collect($this->calls)->filter(fn (array $call) => isset($call[1]['components']))->last()[1];
+    }
 
-        return $sent[1]['embeds'][0]['description'];
+    /**
+     * All the text of the last message sent, block after block.
+     */
+    private function lastText(): string
+    {
+        return implode("\n\n", $this->texts($this->lastSent()));
+    }
+
+    /**
+     * The text blocks inside a message's card, in order.
+     *
+     * @param  array<string, mixed>  $message
+     * @return list<string>
+     */
+    private function texts(array $message): array
+    {
+        return collect($message['components'][0]['components'])->where('type', 10)->pluck('content')->values()->all();
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $components
+     * @return int
+     */
+    private function countComponents(array $components): int
+    {
+        return collect($components)->sum(fn (array $component) => 1 + $this->countComponents($component['components'] ?? []));
+    }
+
+    /** When the Event's date starts, as Discord timestamps count it. */
+    private function tuesday(): int
+    {
+        return Carbon::parse('2026-11-10 16:00', 'UTC')->timestamp;
     }
 }
