@@ -86,10 +86,13 @@ class RosterMessage extends Model
      * apart from the model, so a form save of a new webhook meanwhile isn't overwritten.
      *
      * @param  array{id: string, channel_id: ?string, name: ?string}  $reply
+     * @return void
      */
     protected function posted(array $reply): void
     {
-        self::query()->whereKey($this->id)->whereNull('channel_id')
+        self::query()
+            ->whereKey($this->id)
+            ->whereNull('channel_id')
             ->update(['channel_id' => $reply['channel_id'], 'webhook_name' => $reply['name']]);
     }
 }

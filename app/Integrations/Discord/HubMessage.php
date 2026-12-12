@@ -28,46 +28,8 @@ trait HubMessage
      */
     public function show(array $content): bool
     {
-        $hash = hash('sha256', (string) json_encode($content));
-        $webhook = $this->webhookToPostThrough();
-
         try {
-            if ($this->message_id !== null && $this->posted_webhook !== $webhook) {
-                $this->deleteInDiscord();
-                $this->forget(withdrawn: false);
-                $this->save();
-            }
-
-            if ($this->message_id !== null && $this->rendered_hash === $hash && $this->failure === null) {
-                return true;
-            }
-
-            if ($this->message_id !== null) {
-                if ((new Webhook((string) $this->posted_webhook))->edit($this->message_id, $content)) {
-                    $this->fill(['rendered_hash' => $hash, 'failure' => null])->save();
-
-                    return true;
-                }
-
-                $reposts = $this->repostsWhenDeletedInDiscord();
-                $this->forget(withdrawn: ! $reposts);
-
-                if (! $reposts) {
-                    $this->save();
-
-                    return false;
-                }
-            }
-
-            if ($webhook === null) {
-                return false;
-            }
-
-            $reply = (new Webhook($webhook))->post($content);
-            $this->fill(['posted_webhook' => $webhook, 'message_id' => $reply['id'], 'rendered_hash' => $hash, 'failure' => null])->save();
-            $this->posted($reply);
-
-            return true;
+            return $this->postOrEdit($content);
         } catch (WebhookRefused $refused) {
             $this->fill(['failure' => $refused->getMessage()])->save();
 
@@ -128,8 +90,109 @@ trait HubMessage
      * Learns what Discord's reply to a new message tells about it.
      *
      * @param  array{id: string, channel_id: ?string, name: ?string}  $reply
+     * @return void
      */
     protected function posted(array $reply): void {}
+
+    /**
+     * @param  array<string, mixed>  $content
+     * @return bool
+     *
+     * @throws ConnectionFailed
+     * @throws WebhookRefused
+     */
+    private function postOrEdit(array $content): bool
+    {
+        $hash = hash('sha256', (string) json_encode($content));
+        $webhook = $this->webhookToPostThrough();
+
+        if ($this->isPostedThroughAnotherWebhook($webhook)) {
+            $this->deleteInDiscord();
+            $this->forget(withdrawn: false);
+            $this->save();
+        }
+
+        if ($this->message_id === null) {
+            return $this->postThrough($webhook, $content, $hash);
+        }
+
+        if ($this->alreadyShows($hash)) {
+            return true;
+        }
+
+        $isEdited = (new Webhook((string) $this->posted_webhook))->edit($this->message_id, $content);
+
+        if (! $isEdited) {
+            return $this->afterDeletedInDiscord($webhook, $content, $hash);
+        }
+
+        $this->fill(['rendered_hash' => $hash, 'failure' => null])->save();
+
+        return true;
+    }
+
+    private function isPostedThroughAnotherWebhook(?string $webhook): bool
+    {
+        return $this->message_id !== null && $this->posted_webhook !== $webhook;
+    }
+
+    /**
+     * Whether Discord already shows this content, with no failure left to clear.
+     */
+    private function alreadyShows(string $hash): bool
+    {
+        return $this->rendered_hash === $hash && $this->failure === null;
+    }
+
+    /**
+     * Posts it again, or takes it as Withdrawn by staff, depending on the kind.
+     *
+     * @param  ?string  $webhook
+     * @param  array<string, mixed>  $content
+     * @param  string  $hash
+     * @return bool
+     *
+     * @throws ConnectionFailed
+     * @throws WebhookRefused
+     */
+    private function afterDeletedInDiscord(?string $webhook, array $content, string $hash): bool
+    {
+        $reposts = $this->repostsWhenDeletedInDiscord();
+
+        $this->forget(withdrawn: ! $reposts);
+
+        if (! $reposts) {
+            $this->save();
+
+            return false;
+        }
+
+        return $this->postThrough($webhook, $content, $hash);
+    }
+
+    /**
+     * @param  ?string  $webhook
+     * @param  array<string, mixed>  $content
+     * @param  string  $hash
+     * @return bool false when there's no webhook to post through
+     *
+     * @throws ConnectionFailed
+     * @throws WebhookRefused
+     */
+    private function postThrough(?string $webhook, array $content, string $hash): bool
+    {
+        if ($webhook === null) {
+            return false;
+        }
+
+        $reply = (new Webhook($webhook))->post($content);
+
+        $this->fill(['posted_webhook' => $webhook, 'message_id' => $reply['id'], 'rendered_hash' => $hash, 'failure' => null])->save();
+
+        $this->posted($reply);
+
+        return true;
+    }
 
     /**
      * One Discord no longer knows, or won't let delete, leaves nothing more to try.
