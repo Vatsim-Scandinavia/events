@@ -31,7 +31,7 @@ class StaffingPlan
 
     /**
      * @param  array{
-     *     positions: list<array{kind?: string, key?: int, callsign?: string, frequency?: string|null, id?: int|null, label?: string|null}>,
+     *     positions: list<array{kind?: string, key?: int, callsign?: string, frequency?: string|null, id?: int|null, label?: string}>,
      *     shifts?: list<array{id?: int|null, position: int, start: int, end: int}>,
      *     roster?: list<array{id?: int|null, position: int, user_id: int, start: int, end: int}>,
      *     publish?: bool,
@@ -82,8 +82,8 @@ class StaffingPlan
     }
 
     /**
-     * @param  list<array{kind?: string, key?: int, callsign?: string, frequency?: string|null, id?: int|null, label?: string|null}>  $planned
-     * @return Collection<int, array{kind: 'position', key: int, callsign: string, frequency: string|null}|array{kind: 'section', id: int|null, label: string|null}>
+     * @param  list<array{kind?: string, key?: int, callsign?: string, frequency?: string|null, id?: int|null, label?: string}>  $planned
+     * @return Collection<int, array{kind: 'position', key: int, callsign: string, frequency: string|null}|array{kind: 'section', id: int|null, label: string}>
      */
     private function positionsAndSections(Event $event, array $planned): Collection
     {
@@ -99,7 +99,7 @@ class StaffingPlan
                     $this->fail('A section was removed by someone else. Reload the page and try again.');
                 }
 
-                return ['kind' => 'section', 'id' => $id, 'label' => filled($position['label'] ?? null) ? trim($position['label']) : null];
+                return ['kind' => 'section', 'id' => $id, 'label' => trim($position['label'])];
             }
 
             $callsign = strtoupper(trim($position['callsign']));
@@ -205,7 +205,7 @@ class StaffingPlan
     /**
      * Saves the positions and Sections, numbered in the order they were planned.
      *
-     * @param  Collection<int, array{kind: 'position', key: int, callsign: string, frequency: string|null}|array{kind: 'section', id: int|null, label: string|null}>  $rows
+     * @param  Collection<int, array{kind: 'position', key: int, callsign: string, frequency: string|null}|array{kind: 'section', id: int|null, label: string}>  $rows
      * @return array<int, int> position ids by plan key
      */
     private function savePositionsAndSections(Event $event, Collection $rows): array

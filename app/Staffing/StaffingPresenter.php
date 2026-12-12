@@ -231,7 +231,7 @@ class StaffingPresenter
     }
 
     /**
-     * @return array{id: int, label: string|null}|null
+     * @return array{id: int, label: string}|null
      */
     private function section(?EventSection $section): ?array
     {

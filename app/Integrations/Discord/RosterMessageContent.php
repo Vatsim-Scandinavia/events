@@ -141,7 +141,9 @@ class RosterMessageContent
                     $blocks[] = rtrim($text);
                 }
 
-                $text = $section?->label !== null ? '### '.Discord::plain($section->label)."\n" : '';
+                $text = $section !== null
+                    ? '### '.Discord::plain($section->label)."\n"
+                    : '';
                 $firstInBlock = true;
             }
 

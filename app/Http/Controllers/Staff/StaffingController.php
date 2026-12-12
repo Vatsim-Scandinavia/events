@@ -74,7 +74,7 @@ class StaffingController extends Controller
             'positions.*.callsign' => ['exclude_if:positions.*.kind,section', 'required', 'string', 'max:20'],
             'positions.*.frequency' => ['exclude_if:positions.*.kind,section', 'nullable', 'string', 'max:10'],
             'positions.*.id' => ['exclude_unless:positions.*.kind,section', 'nullable', 'integer'],
-            'positions.*.label' => ['exclude_unless:positions.*.kind,section', 'nullable', 'string', 'max:40'],
+            'positions.*.label' => ['exclude_unless:positions.*.kind,section', 'required', 'string', 'max:40'],
             'shifts' => ['sometimes', 'array'],
             'shifts.*.id' => ['nullable', 'integer'],
             'shifts.*.position' => ['required', 'integer'],
@@ -88,6 +88,7 @@ class StaffingController extends Controller
             'roster.*.end' => ['required', 'integer'],
             'publish' => ['sometimes', 'boolean'],
         ], [
+            'positions.*.label.required' => 'One or more sections haven’t been named.',
             'positions.*.label.max' => 'Keep section names to 40 characters.',
         ]);
 

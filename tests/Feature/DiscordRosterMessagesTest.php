@@ -460,12 +460,12 @@ class DiscordRosterMessagesTest extends TestCase
         $this->assertNull($this->lastSent()['content']);
     }
 
-    public function test_each_section_is_a_block_under_its_label_and_one_without_a_label_is_set_off_by_a_line(): void
+    public function test_each_section_is_a_block_under_its_label_set_off_by_a_gap(): void
     {
         [$event] = $this->shiftEvent();
         $event->positions()->sole()->update(['sort' => 1]);
         EventSection::factory()->for($event)->create(['label' => 'Kastrup', 'sort' => 0]);
-        EventSection::factory()->for($event)->create(['label' => null, 'sort' => 2]);
+        EventSection::factory()->for($event)->create(['label' => 'Approach', 'sort' => 2]);
         $event->positions()->create(['callsign' => 'EKCH_APP', 'sort' => 3])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 240]);
         // A Section with nothing under it on this date isn't shown.
         EventSection::factory()->for($event)->create(['label' => 'Billund', 'sort' => 4]);
@@ -476,10 +476,10 @@ class DiscordRosterMessagesTest extends TestCase
         $card = $this->lastSent()['components'][0]['components'];
         $this->assertSame([
             "### Kastrup\n**EKCH\\_TWR**\n`16:00–18:00z` *open*\n`18:00–20:00z` *open*",
-            "**EKCH\\_APP**\n`16:00–20:00z` *open*",
+            "### Approach\n**EKCH\\_APP**\n`16:00–20:00z` *open*",
         ], array_slice($this->texts($this->lastSent()), 1));
-        // The heading, then a line, the Kastrup block, a line and the unlabelled block.
-        $this->assertSame([true, true], [$card[1]['divider'], $card[3]['divider']]);
+        // The heading, then a line, the Kastrup block, a gap and the Approach block.
+        $this->assertSame([true, false], [$card[1]['divider'], $card[3]['divider']]);
     }
 
     /**
