@@ -5,6 +5,7 @@ namespace App\Integrations\Discord;
 use App\Integrations\Configuration;
 use App\Integrations\ConnectionFailed;
 use App\Integrations\Integration;
+use App\Integrations\Integrations;
 use App\Integrations\Setting;
 
 /**
@@ -105,6 +106,16 @@ class Discord extends Integration
         if ($configuration->hasFeature('clearing')) {
             $this->checkBot($configuration->get('bot_token'));
         }
+    }
+
+    /**
+     * The webhook Announcements and Reminders are posted through, or null when none is set.
+     */
+    public function eventsWebhook(): ?string
+    {
+        $webhook = app(Integrations::class)->configuration($this)->get('events_webhook');
+
+        return filled($webhook) ? (string) $webhook : null;
     }
 
     /**

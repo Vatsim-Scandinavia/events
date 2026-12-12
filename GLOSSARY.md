@@ -66,6 +66,10 @@ Who works which position during one Occurrence.
 
 ## Discord
 
+**Hub message**:
+A message the Hub posts in Discord and keeps up to date: an Announcement, a Reminder or a Roster message.
+_Avoid_: Discord message (that is any message in a channel, including what people write)
+
 **Roster channel**:
 A text channel in the vACC's Discord server that belongs to exactly one Event and keeps the Roster of its next Occurrence, plus any coordination about that Occurrence.
 _Avoid_: Staffing channel, event channel
@@ -92,5 +96,5 @@ _Avoid_: Notification, alert
 The one Discord role whose members want a ping before each Occurrence.
 
 **Withdrawing**:
-Deleting an Announcement or Reminder from the Events channel once it no longer points at anything still to come, or once an Announcement has been up long enough to go stale.
-_Avoid_: Clearing (that is for Roster channels only), purge
+Deleting a Hub message once there is nothing left for it to show: an Announcement or Reminder that no longer points at anything still to come, an Announcement up long enough to go stale, or a Roster message whose Event no longer has a Roster channel. An Announcement or Reminder that staff delete in Discord counts as Withdrawn and is never posted again; a Roster message comes back.
+_Avoid_: Clearing (that removes what people wrote in a Roster channel), purge

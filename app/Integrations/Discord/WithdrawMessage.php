@@ -9,9 +9,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
 /**
- * Withdraws an Announcement or Reminder through the webhook it was posted with, once its
- * feature is switched off and nothing keeps it up to date. Encrypted on the queue, as it
- * carries the webhook.
+ * Deletes a Hub message through the webhook it was posted with, once its feature is switched
+ * off and nothing keeps it up to date. Encrypted on the queue, as it carries the webhook.
  */
 class WithdrawMessage implements ShouldBeEncrypted, ShouldQueue
 {

@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Enums\NameDisplay;
 use App\Enums\RepeatInterval;
+use App\Integrations\ConnectionFailed;
 use App\Integrations\Discord\RosterMessage;
 use App\Integrations\Discord\RosterMessages;
 use App\Integrations\Discord\UpdateRosterMessage;
 use App\Integrations\Discord\Webhook;
+use App\Integrations\Discord\WithdrawMessage;
 use App\Models\Event;
 use App\Models\EventPosition;
 use App\Models\EventSection;
@@ -18,6 +20,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Fakes\FakeDiscord;
 use Tests\Fakes\FakeDiscordChannel;
@@ -359,6 +362,31 @@ class DiscordRosterMessagesTest extends TestCase
         $this->assertTrue($this->rosterChannel()->isEmpty());
         $this->assertSame(0, RosterMessage::query()->count());
         $this->actingAs($this->staff)->get("/events/{$event->getRouteKey()}/edit")->assertInertia(fn (Assert $page) => $page->where('integrationFields', []));
+    }
+
+    public function test_switching_off_keeps_trying_to_delete_the_messages_for_as_long_as_an_outage_could_last(): void
+    {
+        [$event] = $this->shiftEvent();
+        $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
+        Queue::fake();
+
+        $this->actingAs(User::factory()->admin()->create())->put('/admin/integrations/discord', [
+            'enabled' => true,
+            'features' => [],
+            'settings' => [],
+        ])->assertSessionHasNoErrors();
+
+        $deletion = Queue::pushed(WithdrawMessage::class)->sole();
+        $this->assertNull($deletion->tries ?? null);
+        $this->assertEquals(now()->addWeek(), $deletion->retryUntil());
+
+        $this->discord->goesDown();
+        $this->travel(6)->days();
+        $this->assertThrows(fn () => app()->call([$deletion, 'handle']), ConnectionFailed::class);
+
+        $this->discord->comesBack();
+        app()->call([$deletion, 'handle']);
+        $this->assertTrue($this->rosterChannel()->isEmpty());
     }
 
     public function test_a_long_roster_is_cut_short_with_a_link_to_the_hub(): void

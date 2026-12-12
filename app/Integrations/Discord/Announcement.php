@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Announcement extends Model
 {
-    use EventsChannelMessage;
+    use HubMessage;
 
     protected $table = 'discord_announcements';
 
@@ -45,6 +45,14 @@ class Announcement extends Model
             'announced_at' => 'immutable_datetime',
             'withdrawn_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * The webhook that posted it, or the events webhook for a new one.
+     */
+    protected function webhookToPostThrough(): ?string
+    {
+        return $this->posted_webhook ?? app(Discord::class)->eventsWebhook();
     }
 
     /**

@@ -100,11 +100,9 @@ class EventAnnouncements extends Feature
      */
     public function switchedOff(): void
     {
-        foreach (Announcement::query()->whereNotNull('message_id')->get() as $announcement) {
-            WithdrawMessage::dispatch((string) $announcement->posted_webhook, (string) $announcement->message_id)->afterCommit();
+        foreach (Announcement::query()->get() as $announcement) {
+            $announcement->withdrawLater();
         }
-
-        Announcement::query()->delete();
     }
 
     public function needsAttention(): array
