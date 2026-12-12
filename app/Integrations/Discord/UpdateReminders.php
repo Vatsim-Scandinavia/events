@@ -25,11 +25,6 @@ class UpdateReminders implements ShouldBeUniqueUntilProcessing, ShouldQueue
     /** How long a Reminder that gave up stays on the Integrations page after its date ends. */
     public const int GAVE_UP_SHOWN_HOURS = 24;
 
-    protected function lockPrefix(): string
-    {
-        return 'reminders';
-    }
-
     /**
      * @throws ConnectionFailed to try again later
      */

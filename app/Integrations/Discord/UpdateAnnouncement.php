@@ -20,11 +20,6 @@ class UpdateAnnouncement implements ShouldBeUniqueUntilProcessing, ShouldQueue
     use CoalescedPerEvent;
     use Queueable;
 
-    protected function lockPrefix(): string
-    {
-        return 'announcement';
-    }
-
     /**
      * @throws ConnectionFailed to try again later
      */

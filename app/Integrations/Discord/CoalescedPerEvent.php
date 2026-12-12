@@ -45,15 +45,12 @@ trait CoalescedPerEvent
     }
 
     /**
+     * The lock is named after the job's class as well, so different jobs for one Event don't wait on each other.
+     *
      * @return list<object>
      */
     public function middleware(): array
     {
-        return [(new WithoutOverlapping("{$this->lockPrefix()}-{$this->eventId}"))->releaseAfter(10)->expireAfter(120)];
+        return [(new WithoutOverlapping((string) $this->eventId))->releaseAfter(10)->expireAfter(120)];
     }
-
-    /**
-     * What the lock on one Event's job is named after, so different jobs for it don't wait on each other.
-     */
-    abstract protected function lockPrefix(): string;
 }

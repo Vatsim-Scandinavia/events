@@ -20,11 +20,6 @@ class UpdateRosterMessage implements ShouldBeUniqueUntilProcessing, ShouldQueue
     use CoalescedPerEvent;
     use Queueable;
 
-    protected function lockPrefix(): string
-    {
-        return 'roster';
-    }
-
     /**
      * @throws ConnectionFailed to try again later
      */

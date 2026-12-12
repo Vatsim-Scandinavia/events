@@ -49,9 +49,10 @@ trait HubMessage
                     return true;
                 }
 
-                $this->forget(withdrawn: ! $this->repostsWhenDeletedInDiscord());
+                $reposts = $this->repostsWhenDeletedInDiscord();
+                $this->forget(withdrawn: ! $reposts);
 
-                if (! $this->repostsWhenDeletedInDiscord()) {
+                if (! $reposts) {
                     $this->save();
 
                     return false;
@@ -127,7 +128,6 @@ trait HubMessage
      * Learns what Discord's reply to a new message tells about it.
      *
      * @param  array{id: string, channel_id: ?string, name: ?string}  $reply
-     * @return void
      */
     protected function posted(array $reply): void {}
 
