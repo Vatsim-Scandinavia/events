@@ -33,7 +33,7 @@ class ShiftBookings
             $occurrence->hasStarted() => BookingRefusal::Started,
             $occurrence->isCancelled() => BookingRefusal::Cancelled,
             // For now controllers only book the next date; the one after opens once it is over.
-            $event->currentOccurrence()?->isNot($occurrence) => BookingRefusal::NotNextDate,
+            $event->occurrenceToShow()?->isNot($occurrence) => BookingRefusal::NotNextDate,
             $user === null => BookingRefusal::SignInNeeded,
             ! $user->can('staff', $event) => BookingRefusal::NotController,
             default => null,

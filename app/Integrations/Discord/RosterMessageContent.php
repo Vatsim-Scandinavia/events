@@ -31,11 +31,7 @@ class RosterMessageContent
     {
         $url = route('events.show', $event);
         $heading = '## '.Discord::plain($event->name);
-        $occurrence = $event->isCancelled() ? null : $event->occurrences()
-            ->whereNull('cancelled_at')
-            ->where('ends_at', '>', now())
-            ->orderBy('starts_at')
-            ->first();
+        $occurrence = $event->nextOccurrence();
 
         if ($occurrence === null) {
             $status = $event->isCancelled() ? 'Event cancelled.' : 'No upcoming dates.';

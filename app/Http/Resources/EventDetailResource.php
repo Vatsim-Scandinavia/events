@@ -21,7 +21,7 @@ class EventDetailResource extends EventResource
      */
     public function toArray(Request $request): array
     {
-        $next = $this->currentOccurrence() ?? $this->resource;
+        $next = $this->occurrenceToShow() ?? $this->resource;
         $startsAt = $next->starts_at->utc();
         $endsAt = $next->ends_at->utc();
 

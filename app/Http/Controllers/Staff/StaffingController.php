@@ -107,6 +107,6 @@ class StaffingController extends Controller
             return $event->occurrences()->whereKey($request->integer('occurrence'))->firstOrFail();
         }
 
-        return $event->currentOccurrence() ?? abort(404);
+        return $event->occurrenceToShow() ?? abort(404);
     }
 }

@@ -34,7 +34,7 @@ class StaffingInterests
             $occurrence->interestWindowState() === 'upcoming' => InterestRefusal::NotOpenYet,
             $occurrence->interestWindowState() === 'closed' => InterestRefusal::Closed,
             // For now controllers only staff the next date; the one after opens once it is over.
-            $event->currentOccurrence()?->isNot($occurrence) => InterestRefusal::NotNextDate,
+            $event->occurrenceToShow()?->isNot($occurrence) => InterestRefusal::NotNextDate,
             $user === null => InterestRefusal::SignInNeeded,
             ! $user->can('staff', $event) => InterestRefusal::NotController,
             default => null,

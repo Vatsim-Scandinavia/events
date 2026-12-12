@@ -57,7 +57,7 @@ class EventController extends Controller
         abort_unless(Gate::allows('view', $event), 404);
 
         // Controllers only staff the next date for now, so the public page always shows that one.
-        $occurrence = $event->currentOccurrence() ?? abort(404);
+        $occurrence = $event->occurrenceToShow() ?? abort(404);
 
         return Inertia::render('Events/Show', [
             'event' => (new EventDetailResource($event))->resolve(),
