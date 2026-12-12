@@ -16,12 +16,13 @@ import { cn } from '@/lib/utils';
  */
 const isAllowedLink = (url: string) => /^(https?|mailto):/i.test(url.trim());
 
+// markdownLinks: typed or pasted [text](url) becomes a link rather than being saved as escaped text.
 const DescriptionLink = Link.extend({
     // Tiptap checks typed, pasted and HTML links against isAllowedUri, but not links read from Markdown.
     parseMarkdown(token, helpers) {
         return isAllowedLink(token.href ?? '') && this.parent ? this.parent(token, helpers) : helpers.parseInline(token.tokens ?? []);
     },
-}).configure({ openOnClick: false, isAllowedUri: isAllowedLink });
+}).configure({ openOnClick: false, markdownLinks: true, isAllowedUri: isAllowedLink });
 
 /**
  * Edits an event description visually while reading and writing Markdown, so what is stored

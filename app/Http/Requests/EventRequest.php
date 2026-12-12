@@ -7,6 +7,7 @@ use App\Events\EventFields;
 use App\Integrations\Integrations;
 use App\Models\Event;
 use App\Models\Fir;
+use App\Services\EventDescription;
 use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -73,7 +74,12 @@ class EventRequest extends EventScheduleRequest
             }],
             'name' => ['required', 'string', 'max:120'],
             'event_type_id' => ['nullable', 'integer', Rule::exists('event_types', 'id')],
-            'description' => ['nullable', 'string', 'max:5000'],
+            // 5,000 characters as readers see them; the raw cap keeps the Markdown within its column.
+            'description' => ['nullable', 'string', 'max:16000', function (string $attribute, string $value, Closure $fail) {
+                if (EventDescription::visibleLength($value) > 5000) {
+                    $fail('The description must not be longer than 5,000 characters, not counting link addresses.');
+                }
+            }],
             'summary' => ['nullable', 'string', 'max:200'],
             'airports' => ['required', 'array', 'min:1', 'max:12'],
             'airports.*' => ['string', 'regex:/^[A-Z0-9]{4}$/'],
