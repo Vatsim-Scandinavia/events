@@ -4,7 +4,8 @@ import { cn } from '@/lib/utils';
  * How an event description's HTML looks, shared by the event page and the editor so they match.
  */
 export const descriptionClasses = cn(
-    'space-y-3 leading-relaxed text-muted-foreground',
+    // Long words and link addresses wrap instead of widening the page.
+    'space-y-3 leading-relaxed wrap-anywhere text-muted-foreground',
     '[&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-4',
     '[&_h1]:text-xl [&_h1,&_h2,&_h3,&_h4]:font-semibold [&_h1,&_h2,&_h3,&_h4]:text-foreground [&_h2]:text-lg',
     '[&_ol]:list-decimal [&_strong]:text-foreground [&_ul]:list-disc [&_ul,&_ol]:pl-5',

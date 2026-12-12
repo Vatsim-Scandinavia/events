@@ -32,6 +32,14 @@ class EventDescription implements ExtensionInterface, NodeRendererInterface
         ], [new self]);
     }
 
+    /**
+     * How many characters a reader sees, so link addresses don't count against the limit.
+     */
+    public static function visibleLength(string $markdown): int
+    {
+        return mb_strlen(trim(html_entity_decode(strip_tags(self::toHtml($markdown) ?? ''), ENT_QUOTES | ENT_HTML5)));
+    }
+
     public function register(EnvironmentBuilderInterface $environment): void
     {
         $environment->addRenderer(Image::class, $this, 10);

@@ -177,6 +177,17 @@ class EventManagementTest extends TestCase
         $this->assertSame(200, mb_strlen($event->fresh()->summary));
     }
 
+    public function test_link_addresses_do_not_count_against_the_description_limit(): void
+    {
+        $link = '[Charts]('.'https://example.com/'.str_repeat('a', 200).')';
+
+        $this->actingAs($this->staff)->post('/events', $this->payload(['description' => str_repeat('a', 4994).$link]))->assertSessionHasNoErrors();
+        $event = Event::query()->sole();
+
+        $this->put("/events/{$event->getRouteKey()}", $this->payload(['fir_id' => $event->fir_id, 'description' => str_repeat('a', 4995).$link]))->assertSessionHasErrors('description');
+        $this->put("/events/{$event->getRouteKey()}", $this->payload(['fir_id' => $event->fir_id, 'description' => str_repeat('a', 5001)]))->assertSessionHasErrors('description');
+    }
+
     public function test_staff_can_mark_suggested_routes_as_mandatory(): void
     {
         $this->actingAs($this->staff)->post('/events', $this->payload(['routes' => [
