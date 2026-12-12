@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.1.1](https://github.com/Vatsim-Scandinavia/events/compare/v2.1.0...v2.1.1) (2026-12-12)
+
+
+### Bug fixes
+
+* repair links the old editor saved escaped in Event descriptions ([#353](https://github.com/Vatsim-Scandinavia/events/issues/353)) ([48fa2aa](https://github.com/Vatsim-Scandinavia/events/commit/48fa2aac0e51497d6d77ae4d255fdf597dc8bc52))
+
 ## [2.1.0](https://github.com/Vatsim-Scandinavia/events/compare/v2.0.1...v2.1.0) (2026-12-12)
 
 
