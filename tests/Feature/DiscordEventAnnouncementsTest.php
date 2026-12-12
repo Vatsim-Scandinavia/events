@@ -15,15 +15,18 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
-use Tests\Concerns\FakesDiscordWebhooks;
+use Tests\Fakes\FakeDiscord;
+use Tests\Fakes\FakeDiscordChannel;
+use Tests\Fakes\FakeDiscordMessage;
 use Tests\TestCase;
 
 class DiscordEventAnnouncementsTest extends TestCase
 {
-    use FakesDiscordWebhooks;
     use RefreshDatabase;
 
     private const WEBHOOK = 'https://discord.com/api/webhooks/123/secret';
+
+    private FakeDiscord $discord;
 
     private Fir $copenhagen;
 
@@ -40,7 +43,7 @@ class DiscordEventAnnouncementsTest extends TestCase
         $this->copenhagen = Fir::factory()->create(['icao' => 'EKDK', 'name' => 'Copenhagen']);
         $this->staff = User::factory()->staff($this->copenhagen)->create();
 
-        $this->fakeDiscord();
+        $this->discord = FakeDiscord::install();
     }
 
     public function test_publishing_posts_an_announcement_of_the_next_date_that_is_not_cancelled(): void
@@ -52,8 +55,7 @@ class DiscordEventAnnouncementsTest extends TestCase
         $this->publish($event);
         $this->publish($event);
 
-        $this->assertSame(['POST 123?wait=true&with_components=true'], $this->methods());
-        $message = $this->calls[0][1];
+        $message = $this->announcement()->body;
         $this->assertSame(1 << 15, $message['flags']);
         $this->assertSame(['parse' => []], $message['allowed_mentions']);
 
@@ -74,19 +76,21 @@ class DiscordEventAnnouncementsTest extends TestCase
     {
         $event = $this->weeklyDraft();
         $this->publish($event);
+        $posted = $this->announcement()->id;
 
         $this->saveEvent($event, ['name' => 'Copenhagen Tuesday II']);
-        $this->assertSame('PATCH 123 messages/900?with_components=true', $this->lastCall());
-        $this->assertStringStartsWith('## Copenhagen Tuesday II', $this->lastText(0));
+        $this->assertSame($posted, $this->announcement()->id);
+        $this->assertStringStartsWith('## Copenhagen Tuesday II', $this->announcement()->texts()[0]);
 
         // Nothing changed, nothing sent.
+        $requests = $this->discord->requests();
         $this->sweep();
-        $this->assertCount(2, $this->calls);
+        $this->assertSame($requests, $this->discord->requests());
 
         $this->travelTo(Carbon::parse('2026-11-10 21:01', 'UTC'));
         $this->sweep();
-        $this->assertSame('PATCH 123 messages/900?with_components=true', $this->lastCall());
-        $this->assertStringStartsWith('🗓️ <t:'.Carbon::parse('2026-11-17 18:00', 'UTC')->timestamp.':F>', $this->lastText(2));
+        $this->assertSame($posted, $this->announcement()->id);
+        $this->assertStringStartsWith('🗓️ <t:'.Carbon::parse('2026-11-17 18:00', 'UTC')->timestamp.':F>', $this->announcement()->texts()[1]);
     }
 
     public function test_the_announcement_is_withdrawn_once_no_date_is_left_to_come_and_never_posted_again(): void
@@ -95,27 +99,27 @@ class DiscordEventAnnouncementsTest extends TestCase
         $this->publish($event);
 
         $this->actingAs($this->staff)->post("/events/{$event->getRouteKey()}/cancel")->assertSessionHasNoErrors();
-        $this->assertSame('DELETE 123 messages/900', $this->lastCall());
+        $this->assertTrue($this->eventsChannel()->isEmpty());
 
         $this->actingAs($this->staff)->delete("/events/{$event->getRouteKey()}/cancel")->assertSessionHasNoErrors();
         $this->sweep();
-        $this->assertCount(2, $this->calls);
+        $this->assertTrue($this->eventsChannel()->isEmpty());
     }
 
     public function test_the_last_date_ending_or_deleting_the_event_withdraws_it(): void
     {
         $ended = $this->weeklyDraft();
         $this->publish($ended);
+        $endedAnnouncement = $this->announcement()->id;
         $deleted = $this->weeklyDraft();
         $this->publish($deleted);
 
         $this->actingAs($this->staff)->delete("/events/{$deleted->getRouteKey()}")->assertSessionHasNoErrors();
-        $this->assertSame('DELETE 123 messages/901', $this->lastCall());
+        $this->assertSame([$endedAnnouncement], $this->eventsChannel()->ids());
 
         $this->travelTo(Carbon::parse('2026-11-24 21:01', 'UTC'));
         $this->sweep();
-        $this->assertSame('DELETE 123 messages/900', $this->lastCall());
-        $this->assertCount(4, $this->calls);
+        $this->assertTrue($this->eventsChannel()->isEmpty());
     }
 
     public function test_the_announcement_is_withdrawn_once_it_has_been_up_for_the_stale_limit(): void
@@ -130,14 +134,14 @@ class DiscordEventAnnouncementsTest extends TestCase
 
         $this->travelTo(Carbon::parse('2026-11-15 11:59', 'UTC'));
         $this->sweep();
-        $this->assertSame('PATCH 123 messages/900?with_components=true', $this->lastCall());
+        $this->assertStringStartsWith('🗓️ <t:'.Carbon::parse('2026-11-24 18:00', 'UTC')->timestamp.':F>', $this->announcement()->texts()[1]);
 
         $this->travelTo(Carbon::parse('2026-11-15 12:00', 'UTC'));
         $this->sweep();
-        $this->assertSame('DELETE 123 messages/900', $this->lastCall());
+        $this->assertTrue($this->eventsChannel()->isEmpty());
 
         $this->sweep();
-        $this->assertCount(3, $this->calls);
+        $this->assertTrue($this->eventsChannel()->isEmpty());
     }
 
     public function test_admins_can_shorten_the_stale_limit(): void
@@ -149,19 +153,21 @@ class DiscordEventAnnouncementsTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-03 12:00', 'UTC'));
         $this->sweep();
 
-        $this->assertSame('DELETE 123 messages/900', $this->lastCall());
+        $this->assertTrue($this->eventsChannel()->isEmpty());
     }
 
     public function test_an_announcement_deleted_in_discord_is_left_withdrawn(): void
     {
         $event = $this->weeklyDraft();
         $this->publish($event);
-        $this->deletedInDiscord[] = '900';
+        $posted = $this->announcement()->id;
+        $this->discord->deleteInDiscord($posted);
 
         $this->saveEvent($event, ['name' => 'Renamed']);
         $this->saveEvent($event, ['name' => 'Renamed again']);
 
-        $this->assertSame(['POST 123?wait=true&with_components=true', 'PATCH 123 messages/900?with_components=true'], $this->methods());
+        $this->assertTrue($this->eventsChannel()->isEmpty());
+        $this->assertSame(['POST webhooks/123', "PATCH webhooks/123/messages/{$posted}"], $this->discord->requests());
     }
 
     public function test_events_published_before_announcements_were_kept_are_left_alone(): void
@@ -174,7 +180,7 @@ class DiscordEventAnnouncementsTest extends TestCase
         $this->saveEvent($event, ['name' => 'Renamed']);
         $this->sweep();
 
-        $this->assertSame([], $this->calls);
+        $this->assertSame([], $this->discord->requests());
     }
 
     public function test_edits_go_through_the_webhook_that_posted_it_after_the_setting_changes(): void
@@ -185,22 +191,23 @@ class DiscordEventAnnouncementsTest extends TestCase
 
         $this->saveEvent($event, ['name' => 'Renamed']);
 
-        $this->assertSame('PATCH 123 messages/900?with_components=true', $this->lastCall());
+        $this->assertStringStartsWith('## Renamed', $this->announcement()->texts()[0]);
+        $this->assertTrue($this->discord->channel('channel-456')->isEmpty());
     }
 
     public function test_discord_being_down_never_stops_publishing_and_needs_attention_until_it_is_back(): void
     {
         $event = $this->weeklyDraft();
-        $this->discordDown = true;
+        $this->discord->goesDown();
 
         $this->publish($event);
 
         $this->assertFalse($event->fresh()->isDraft());
         $this->assertSame(['Copenhagen Tuesday @everyone: announcement not updated. Discord couldn’t take it (HTTP 503). Try again later.'], app(EventAnnouncements::class)->needsAttention());
 
-        $this->discordDown = false;
+        $this->discord->comesBack();
         $this->sweep();
-        $this->assertSame('POST 123?wait=true&with_components=true', $this->lastCall());
+        $this->assertStringStartsWith('## Copenhagen Tuesday @everyone', $this->announcement()->texts()[0]);
         $this->assertSame([], app(EventAnnouncements::class)->needsAttention());
     }
 
@@ -215,7 +222,7 @@ class DiscordEventAnnouncementsTest extends TestCase
             'settings' => [],
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame('DELETE 123 messages/900', $this->lastCall());
+        $this->assertTrue($this->eventsChannel()->isEmpty());
         $this->assertSame(0, Announcement::query()->count());
     }
 
@@ -227,7 +234,7 @@ class DiscordEventAnnouncementsTest extends TestCase
         $this->switchOn(enabled: false);
         $this->publish($this->weeklyDraft());
 
-        $this->assertSame([], $this->calls);
+        $this->assertSame([], $this->discord->requests());
     }
 
     public function test_the_sweep_runs_every_five_minutes_while_it_is_on(): void
@@ -250,7 +257,7 @@ class DiscordEventAnnouncementsTest extends TestCase
 
         $discord = app(Discord::class);
         $this->assertTrue(app(Integrations::class)->isOn($discord, $discord->feature('announcements')));
-        $this->assertSame(['GET 789'], $this->methods());
+        $this->assertSame(['GET webhooks/789'], $this->discord->requests());
     }
 
     public function test_announcements_stay_off_without_a_webhook_discord_knows_or_with_a_bad_stale_limit(): void
@@ -309,13 +316,16 @@ class DiscordEventAnnouncementsTest extends TestCase
     }
 
     /**
-     * The text of the last card sent, at its place among the card's components.
+     * The only Announcement in the events channel.
      */
-    private function lastText(int $index): string
+    private function announcement(): FakeDiscordMessage
     {
-        $sent = collect($this->calls)->filter(fn (array $call) => isset($call[1]['components']))->last();
+        return $this->eventsChannel()->sole();
+    }
 
-        return $sent[1]['components'][0]['components'][$index]['content'];
+    private function eventsChannel(): FakeDiscordChannel
+    {
+        return $this->discord->channel('channel-123');
     }
 
     /**

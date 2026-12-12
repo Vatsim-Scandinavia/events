@@ -13,17 +13,19 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
-use Tests\Concerns\FakesDiscordWebhooks;
+use Tests\Fakes\FakeDiscord;
+use Tests\Fakes\FakeDiscordChannel;
 use Tests\TestCase;
 
 class DiscordEventRemindersTest extends TestCase
 {
-    use FakesDiscordWebhooks;
     use RefreshDatabase;
 
     private const WEBHOOK = 'https://discord.com/api/webhooks/123/secret';
 
     private const ROLE = '112233445566778899';
+
+    private FakeDiscord $discord;
 
     private Fir $copenhagen;
 
@@ -40,7 +42,7 @@ class DiscordEventRemindersTest extends TestCase
         $this->copenhagen = Fir::factory()->create(['icao' => 'EKDK', 'name' => 'Copenhagen']);
         $this->staff = User::factory()->staff($this->copenhagen)->create();
 
-        $this->fakeDiscord();
+        $this->discord = FakeDiscord::install();
     }
 
     public function test_a_reminder_pinging_the_role_is_posted_the_lead_time_before_each_date(): void
@@ -50,14 +52,13 @@ class DiscordEventRemindersTest extends TestCase
 
         $this->travelTo(Carbon::parse('2026-11-10 15:59', 'UTC'));
         $this->sweep();
-        $this->assertSame([], $this->calls);
+        $this->assertTrue($this->eventsChannel()->isEmpty());
 
         $this->travelTo(Carbon::parse('2026-11-10 16:00', 'UTC'));
         $this->sweep();
         $this->sweep();
 
-        $this->assertSame(['POST 123?wait=true&with_components=true'], $this->methods());
-        $message = $this->calls[0][1];
+        $message = $this->eventsChannel()->sole()->body;
         $this->assertSame(1 << 15, $message['flags']);
         $this->assertSame(['parse' => [], 'roles' => [self::ROLE]], $message['allowed_mentions']);
 
@@ -80,7 +81,7 @@ class DiscordEventRemindersTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-10 16:00', 'UTC'));
         $this->sweep();
 
-        $message = $this->calls[0][1];
+        $message = $this->eventsChannel()->sole()->body;
         $this->assertSame(['parse' => []], $message['allowed_mentions']);
         $this->assertCount(1, $message['components']);
         $this->assertSame(17, $message['components'][0]['type']);
@@ -99,7 +100,7 @@ class DiscordEventRemindersTest extends TestCase
         $this->actingAs($this->staff)->post("/events/{$started->getRouteKey()}/publish")->assertSessionHasNoErrors();
         $this->sweep();
 
-        $this->assertSame(['POST 123?wait=true&with_components=true'], $this->methods());
+        $this->eventsChannel()->sole();
     }
 
     public function test_the_reminder_is_withdrawn_once_its_date_ends_and_cancelled_dates_get_none(): void
@@ -109,12 +110,15 @@ class DiscordEventRemindersTest extends TestCase
 
         $this->travelTo(Carbon::parse('2026-11-10 16:00', 'UTC'));
         $this->sweep();
+        $this->eventsChannel()->sole();
+
         $this->travelTo(Carbon::parse('2026-11-10 21:00', 'UTC'));
         $this->sweep();
+        $this->assertTrue($this->eventsChannel()->isEmpty());
+
         $this->travelTo(Carbon::parse('2026-11-17 16:00', 'UTC'));
         $this->sweep();
-
-        $this->assertSame(['POST 123?wait=true&with_components=true', 'DELETE 123 messages/900'], $this->methods());
+        $this->assertTrue($this->eventsChannel()->isEmpty());
     }
 
     public function test_cancelling_the_date_or_deleting_the_event_withdraws_its_reminder(): void
@@ -123,12 +127,13 @@ class DiscordEventRemindersTest extends TestCase
         $deleted = $this->tuesdays();
         $this->travelTo(Carbon::parse('2026-11-10 16:00', 'UTC'));
         $this->sweep();
+        $this->assertCount(2, $this->eventsChannel()->messages());
 
         $occurrence = $cancelled->occurrences()->orderBy('starts_at')->first();
         $this->actingAs($this->staff)->post("/occurrences/{$occurrence->id}/cancel")->assertSessionHasNoErrors();
         $this->actingAs($this->staff)->delete("/events/{$deleted->getRouteKey()}")->assertSessionHasNoErrors();
 
-        $this->assertEqualsCanonicalizing(['DELETE 123 messages/900', 'DELETE 123 messages/901'], array_slice($this->methods(), 2));
+        $this->assertTrue($this->eventsChannel()->isEmpty());
     }
 
     public function test_renaming_the_event_edits_its_reminder(): void
@@ -136,11 +141,13 @@ class DiscordEventRemindersTest extends TestCase
         $event = $this->tuesdays();
         $this->travelTo(Carbon::parse('2026-11-10 16:00', 'UTC'));
         $this->sweep();
+        $posted = $this->eventsChannel()->sole()->id;
 
         $event->update(['name' => 'Copenhagen Tuesday II']);
         $this->sweep();
 
-        $this->assertSame('PATCH 123 messages/900?with_components=true', $this->lastCall());
+        $this->assertSame($posted, $this->eventsChannel()->sole()->id);
+        $this->assertStringStartsWith('## ⏰ Copenhagen Tuesday II', $this->eventsChannel()->sole()->texts()[1]);
     }
 
     public function test_admins_can_change_the_lead_time(): void
@@ -150,30 +157,30 @@ class DiscordEventRemindersTest extends TestCase
 
         $this->travelTo(Carbon::parse('2026-11-10 17:29', 'UTC'));
         $this->sweep();
-        $this->assertSame([], $this->calls);
+        $this->assertTrue($this->eventsChannel()->isEmpty());
 
         $this->travelTo(Carbon::parse('2026-11-10 17:30', 'UTC'));
         $this->sweep();
-        $this->assertCount(1, $this->calls);
+        $this->eventsChannel()->sole();
     }
 
     public function test_a_reminder_discord_wont_take_is_tried_until_its_date_starts_then_needs_attention(): void
     {
         $this->tuesdays();
-        $this->discordDown = true;
+        $this->discord->goesDown();
 
         $this->travelTo(Carbon::parse('2026-11-10 16:00', 'UTC'));
         $this->sweep();
         $this->travelTo(Carbon::parse('2026-11-10 17:59', 'UTC'));
         $this->sweep();
-        $this->assertCount(2, $this->calls);
+        $this->assertSame(['POST webhooks/123', 'POST webhooks/123'], $this->discord->requests());
         $this->assertSame([], app(EventReminders::class)->needsAttention());
 
         $this->travelTo(Carbon::parse('2026-11-10 18:00', 'UTC'));
-        $this->discordDown = false;
+        $this->discord->comesBack();
         $this->sweep();
 
-        $this->assertCount(2, $this->calls);
+        $this->assertTrue($this->eventsChannel()->isEmpty());
         $this->assertSame(['Copenhagen Tuesday: reminder for Tue 10 Nov, 18:00z not posted. Discord couldn’t take it (HTTP 503). Try again later.'], app(EventReminders::class)->needsAttention());
     }
 
@@ -189,7 +196,7 @@ class DiscordEventRemindersTest extends TestCase
             'settings' => [],
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame('DELETE 123 messages/900', $this->lastCall());
+        $this->assertTrue($this->eventsChannel()->isEmpty());
         $this->assertSame(0, Reminder::query()->count());
     }
 
@@ -198,8 +205,9 @@ class DiscordEventRemindersTest extends TestCase
         $event = $this->tuesdays();
         $this->travelTo(Carbon::parse('2026-11-10 16:00', 'UTC'));
         $this->sweep();
-        // The webhook that posted it was deleted in Discord since.
-        Reminder::query()->sole()->update(['posted_webhook' => 'https://discord.com/api/webhooks/123/deleted']);
+        // The setting moved on to a new webhook, and the one that posted it was deleted in Discord.
+        $this->switchOn(settings: ['events_webhook' => 'https://discord.com/api/webhooks/456/new']);
+        $this->discord->deleteWebhook(self::WEBHOOK);
 
         $event->update(['name' => 'Copenhagen Tuesday II']);
         $this->sweep();
@@ -227,7 +235,7 @@ class DiscordEventRemindersTest extends TestCase
 
         $this->actingAs($admin)->put('/admin/integrations/discord', [...$payload, 'settings' => ['events_webhook' => self::WEBHOOK, 'event_notification_role' => self::ROLE]])
             ->assertSessionHasNoErrors();
-        $this->assertSame(['GET 123'], $this->methods());
+        $this->assertSame(['GET webhooks/123'], $this->discord->requests());
     }
 
     /**
@@ -258,6 +266,11 @@ class DiscordEventRemindersTest extends TestCase
             'features' => $features,
             'settings' => ['events_webhook' => self::WEBHOOK, 'event_notification_role' => self::ROLE, ...$settings],
         ]);
+    }
+
+    private function eventsChannel(): FakeDiscordChannel
+    {
+        return $this->discord->channel('channel-123');
     }
 
     private function scheduled(string $name): CallbackEvent
