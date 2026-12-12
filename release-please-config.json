@@ -17,8 +17,6 @@
         { "type": "chore", "section": "Chores", "hidden": true }
     ],
     "packages": {
-        ".": {
-            "release-as": "2.0.0"
-        }
+        ".": {}
     }
 }
