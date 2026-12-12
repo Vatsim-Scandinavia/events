@@ -7,6 +7,7 @@ use App\Enums\RepeatInterval;
 use App\Integrations\Discord\RosterMessage;
 use App\Integrations\Discord\RosterMessages;
 use App\Integrations\Discord\UpdateRosterMessage;
+use App\Integrations\Discord\Webhook;
 use App\Models\Event;
 use App\Models\EventPosition;
 use App\Models\EventSection;
@@ -14,14 +15,13 @@ use App\Models\Fir;
 use App\Models\IntegrationSetting;
 use App\Models\PositionShift;
 use App\Models\User;
-use Closure;
-use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Fakes\FakeDiscord;
+use Tests\Fakes\FakeDiscordChannel;
+use Tests\Fakes\FakeDiscordMessage;
 use Tests\TestCase;
 
 class DiscordRosterMessagesTest extends TestCase
@@ -32,22 +32,7 @@ class DiscordRosterMessagesTest extends TestCase
 
     private const OTHER_WEBHOOK = 'https://discord.com/api/webhooks/456/other-secret';
 
-    /**
-     * What Discord was asked to do, as "METHOD webhook-id path", with the body sent.
-     *
-     * @var list<array{0: string, 1: array<string, mixed>}>
-     */
-    private array $calls = [];
-
-    /** Messages deleted in Discord, by id. */
-    private array $deletedInDiscord = [];
-
-    private bool $discordDown = false;
-
-    private int $nextMessageId = 900;
-
-    /** Runs while Discord takes a post, before it answers. */
-    private ?Closure $whilePosting = null;
+    private FakeDiscord $discord;
 
     private Fir $copenhagen;
 
@@ -63,33 +48,7 @@ class DiscordRosterMessagesTest extends TestCase
         $this->copenhagen = Fir::factory()->create(['icao' => 'EKDK']);
         $this->staff = User::factory()->staff($this->copenhagen)->create();
 
-        Http::fake(function (Request $request) {
-            if (! str_starts_with($request->url(), 'https://discord.com/api/webhooks/')) {
-                return Http::response(null, 500);
-            }
-
-            $path = str($request->url())->after('/api/webhooks/')->before('?')->explode('/');
-            $call = strtoupper($request->method()).' '.$path[0].($path->count() > 2 ? ' '.$path->slice(2)->implode('/') : '');
-            $this->calls[] = [$call, $request->data()];
-
-            if ($this->discordDown) {
-                return Http::response(['message' => 'Service unavailable'], 503);
-            }
-
-            if ($path[1] === 'deleted') {
-                return Http::response(['message' => 'Unknown Webhook', 'code' => 10015], 404);
-            }
-
-            $messageId = $path[3] ?? null;
-
-            return match (true) {
-                $messageId !== null && in_array($messageId, $this->deletedInDiscord, true) => Http::response(['message' => 'Unknown Message', 'code' => 10008], 404),
-                $request->method() === 'GET' => Http::response(['id' => $path[0], 'channel_id' => "channel-{$path[0]}", 'name' => 'Event Hub']),
-                $request->method() === 'POST' => $this->posted($path[0]),
-                $request->method() === 'DELETE' => Http::response(null, 204),
-                default => Http::response(['id' => $messageId]),
-            };
-        });
+        $this->discord = FakeDiscord::install();
     }
 
     public function test_staff_set_the_webhook_on_the_event_and_a_message_shows_the_next_dates_shifts(): void
@@ -102,8 +61,7 @@ class DiscordRosterMessagesTest extends TestCase
 
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
 
-        $this->assertSame(['GET 123', 'POST 123'], $this->methods());
-        $sent = $this->calls[1][1];
+        $sent = $this->rosterMessage()->body;
         $this->assertSame(['parse' => []], $sent['allowed_mentions']);
         $this->assertSame(1 << 15, $sent['flags']);
         [$card] = $sent['components'];
@@ -111,11 +69,11 @@ class DiscordRosterMessagesTest extends TestCase
         $this->assertSame([
             '## Copenhagen Tuesday'."\n🗓️ <t:{$this->tuesday()}:F> · `16:00–20:00z`\n**2 of 2 shifts open**",
             "**EKCH\\_TWR**\n`16:00–18:00z` *open*\n`18:00–20:00z` *open*",
-        ], $this->texts($sent));
+        ], $this->rosterMessage()->texts());
         $this->assertSame([['type' => 2, 'style' => 5, 'label' => 'Book on the Hub', 'url' => url("/events/{$event->getRouteKey()}")]], end($card['components'])['components']);
 
         $message = RosterMessage::query()->sole();
-        $this->assertSame('900', $message->message_id);
+        $this->assertSame($this->rosterMessage()->id, $message->message_id);
         $this->assertSame('channel-123', $message->channel_id);
         $this->assertStringNotContainsString('roster-secret', (string) DB::table('discord_roster_messages')->value('webhook'));
 
@@ -141,8 +99,9 @@ class DiscordRosterMessagesTest extends TestCase
             'integration_fields' => [RosterMessages::FIELD => self::WEBHOOK],
         ])->assertSessionHasNoErrors()->assertRedirect();
 
-        // A new event is a Draft, so nothing is posted yet.
-        $this->assertSame(['GET 123'], $this->methods());
+        // A new event is a Draft, so nothing is posted yet, but the webhook was checked.
+        $this->assertTrue($this->rosterChannel()->isEmpty());
+        $this->assertSame('channel-123', RosterMessage::query()->value('channel_id'));
         $this->assertSame(Event::query()->sole()->id, RosterMessage::query()->sole()->event_id);
     }
 
@@ -150,18 +109,20 @@ class DiscordRosterMessagesTest extends TestCase
     {
         [$event, $shift] = $this->shiftEvent();
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
+        $posted = $this->rosterMessage()->id;
 
         $this->actingAs(User::factory()->controller()->create(['name' => 'Jane *Doe*', 'name_display' => NameDisplay::FullName, 'id' => 1234567]))
             ->post("/occurrences/{$event->occurrences()->sole()->id}/shifts/{$shift->id}/booking")
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(['GET 123', 'POST 123', 'PATCH 123 messages/900'], $this->methods());
-        $this->assertStringContainsString("`16:00–18:00z` Jane \\*Doe\\* (1234567)\n`18:00–20:00z` *open*", $this->lastText());
-        $this->assertStringContainsString('**1 of 2 shifts open**', $this->lastText());
+        $this->assertSame($posted, $this->rosterMessage()->id);
+        $this->assertStringContainsString("`16:00–18:00z` Jane \\*Doe\\* (1234567)\n`18:00–20:00z` *open*", $this->rosterMessage()->text());
+        $this->assertStringContainsString('**1 of 2 shifts open**', $this->rosterMessage()->text());
 
         // Nothing changed: the sweep leaves it alone.
+        $requests = $this->discord->requests();
         app(RosterMessages::class)->sweep();
-        $this->assertCount(3, $this->calls);
+        $this->assertSame($requests, $this->discord->requests());
     }
 
     public function test_an_interest_event_shows_its_roster_only_once_published(): void
@@ -182,15 +143,16 @@ class DiscordRosterMessagesTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $plan(false);
-        $this->assertStringContainsString('Roster not published yet.', $this->lastText());
-        $this->assertStringNotContainsString('Kim', $this->lastText());
+        $posted = $this->rosterMessage()->id;
+        $this->assertStringContainsString('Roster not published yet.', $this->rosterMessage()->text());
+        $this->assertStringNotContainsString('Kim', $this->rosterMessage()->text());
 
         $plan(true);
-        $this->assertStringContainsString("**EKCH\\_TWR**\n`16:00–18:00z` Kim (1000001)", $this->lastText());
+        $this->assertStringContainsString("**EKCH\\_TWR**\n`16:00–18:00z` Kim (1000001)", $this->rosterMessage()->text());
 
         $this->actingAs($this->staff)->delete("/occurrences/{$occurrence->id}/roster/publish")->assertSessionHasNoErrors();
-        $this->assertStringContainsString('Roster not published yet.', $this->lastText());
-        $this->assertSame(['POST 123'], array_values(array_filter($this->methods(), fn (string $call) => str_starts_with($call, 'POST'))));
+        $this->assertStringContainsString('Roster not published yet.', $this->rosterMessage()->text());
+        $this->assertSame($posted, $this->rosterMessage()->id);
     }
 
     public function test_the_message_moves_on_once_its_date_ends_and_says_when_none_are_left(): void
@@ -199,18 +161,19 @@ class DiscordRosterMessagesTest extends TestCase
         $event->update(['repeats' => RepeatInterval::Weekly, 'repeat_count' => 2]);
         $event->occurrences()->create(['starts_at' => '2026-11-17 16:00', 'ends_at' => '2026-11-17 20:00']);
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
-        $this->assertStringContainsString("<t:{$this->tuesday()}:F>", $this->lastText());
+        $this->assertStringContainsString("<t:{$this->tuesday()}:F>", $this->rosterMessage()->text());
+        $posted = $this->rosterMessage()->id;
 
         $this->travelTo(Carbon::parse('2026-11-10 20:01', 'UTC'));
         app(RosterMessages::class)->sweep();
-        $this->assertSame('PATCH 123 messages/900', $this->lastCall());
-        $this->assertStringContainsString('<t:'.Carbon::parse('2026-11-17 16:00', 'UTC')->timestamp.':F>', $this->lastText());
+        $this->assertSame($posted, $this->rosterMessage()->id);
+        $this->assertStringContainsString('<t:'.Carbon::parse('2026-11-17 16:00', 'UTC')->timestamp.':F>', $this->rosterMessage()->text());
 
         $this->travelTo(Carbon::parse('2026-11-17 20:01', 'UTC'));
         app(RosterMessages::class)->sweep();
-        $this->assertSame('PATCH 123 messages/900', $this->lastCall());
-        $this->assertSame("## Copenhagen Tuesday\nNo upcoming dates.", $this->lastText());
-        $this->assertSame(0x6B7280, $this->lastSent()['components'][0]['accent_color']);
+        $this->assertSame($posted, $this->rosterMessage()->id);
+        $this->assertSame("## Copenhagen Tuesday\nNo upcoming dates.", $this->rosterMessage()->text());
+        $this->assertSame(0x6B7280, $this->rosterMessage()->body['components'][0]['accent_color']);
     }
 
     public function test_the_sweep_runs_every_five_minutes_while_it_is_on(): void
@@ -224,14 +187,14 @@ class DiscordRosterMessagesTest extends TestCase
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
 
         $this->actingAs($this->staff)->post("/events/{$event->getRouteKey()}/cancel")->assertSessionHasNoErrors();
-        $this->assertSame("## Copenhagen Tuesday\nEvent cancelled.", $this->lastText());
-        $this->assertSame(0x6B7280, $this->lastSent()['components'][0]['accent_color']);
+        $this->assertSame("## Copenhagen Tuesday\nEvent cancelled.", $this->rosterMessage()->text());
+        $this->assertSame(0x6B7280, $this->rosterMessage()->body['components'][0]['accent_color']);
 
         $this->actingAs($this->staff)->delete("/events/{$event->getRouteKey()}/cancel")->assertSessionHasNoErrors();
-        $this->assertStringContainsString("<t:{$this->tuesday()}:F>", $this->lastText());
+        $this->assertStringContainsString("<t:{$this->tuesday()}:F>", $this->rosterMessage()->text());
 
         $this->actingAs($this->staff)->delete("/events/{$event->getRouteKey()}")->assertSessionHasNoErrors();
-        $this->assertSame('DELETE 123 messages/900', $this->lastCall());
+        $this->assertTrue($this->rosterChannel()->isEmpty());
         $this->assertSame(0, RosterMessage::query()->count());
     }
 
@@ -239,22 +202,27 @@ class DiscordRosterMessagesTest extends TestCase
     {
         [$event, $shift] = $this->shiftEvent();
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
-        $this->deletedInDiscord[] = '900';
+        $deleted = $this->rosterMessage()->id;
+        $this->discord->deleteInDiscord($deleted);
 
         $shift->update(['ends_offset' => 90]);
         UpdateRosterMessage::dispatch($event->id);
 
-        $this->assertSame(['PATCH 123 messages/900', 'POST 123'], array_slice($this->methods(), 2));
-        $this->assertSame('901', RosterMessage::query()->value('message_id'));
+        $this->assertNotSame($deleted, $this->rosterMessage()->id);
+        $this->assertStringContainsString('`16:00–17:30z` *open*', $this->rosterMessage()->text());
+        $this->assertSame($this->rosterMessage()->id, RosterMessage::query()->value('message_id'));
     }
 
     public function test_replacing_the_webhook_deletes_the_old_message_and_removing_it_deletes_the_message(): void
     {
         [$event] = $this->shiftEvent();
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
+        $old = $this->rosterMessage()->id;
 
         $this->saveEvent($event, [RosterMessages::FIELD => self::OTHER_WEBHOOK]);
-        $this->assertSame(['GET 456', 'DELETE 123 messages/900', 'POST 456'], array_slice($this->methods(), 2));
+        $this->assertSame(['GET webhooks/456', "DELETE webhooks/123/messages/{$old}", 'POST webhooks/456'], array_slice($this->discord->requests(), 2));
+        $this->assertTrue($this->rosterChannel()->isEmpty());
+        $this->discord->channel('channel-456')->sole();
         $this->assertSame('channel-456', RosterMessage::query()->value('channel_id'));
 
         // Saving again without touching it keeps it.
@@ -262,7 +230,7 @@ class DiscordRosterMessagesTest extends TestCase
         $this->assertSame(1, RosterMessage::query()->count());
 
         $this->saveEvent($event, [], removed: [RosterMessages::FIELD]);
-        $this->assertSame('DELETE 456 messages/901', $this->lastCall());
+        $this->assertTrue($this->discord->channel('channel-456')->isEmpty());
         $this->assertSame(0, RosterMessage::query()->count());
     }
 
@@ -277,8 +245,9 @@ class DiscordRosterMessagesTest extends TestCase
         $this->saveEvent($event, [RosterMessages::FIELD => 'https://discord.com/api/webhooks/123/'.str_repeat('a', 255)], errors: [
             'integration_fields.'.RosterMessages::FIELD => 'The Roster channel webhook field must not be greater than 255 characters.',
         ]);
-        $this->assertSame([], $this->calls);
+        $this->assertSame([], $this->discord->requests());
 
+        $this->discord->deleteWebhook('https://discord.com/api/webhooks/789/deleted');
         $this->saveEvent($event, [RosterMessages::FIELD => 'https://discord.com/api/webhooks/789/deleted'], errors: [
             'integration_fields.'.RosterMessages::FIELD => 'Discord doesn’t know the webhook. It may have been deleted; copy a new one.',
         ]);
@@ -293,7 +262,7 @@ class DiscordRosterMessagesTest extends TestCase
     public function test_a_webhook_set_while_discord_is_down_is_kept_and_posted_once_it_is_back(): void
     {
         [$event] = $this->shiftEvent();
-        $this->discordDown = true;
+        $this->discord->goesDown();
 
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
 
@@ -301,10 +270,10 @@ class DiscordRosterMessagesTest extends TestCase
         $this->actingAs($this->staff)->get("/events/{$event->getRouteKey()}/edit")->assertInertia(fn (Assert $page) => $page
             ->where('integrationFields.0.status', 'Saved, but not checked yet: Discord couldn’t be reached. The message is posted once it can be.'));
 
-        $this->discordDown = false;
+        $this->discord->comesBack();
         app(RosterMessages::class)->sweep();
 
-        $this->assertSame('POST 123', $this->lastCall());
+        $this->assertStringContainsString('## Copenhagen Tuesday', $this->rosterMessage()->text());
         $this->assertSame('channel-123', RosterMessage::query()->value('channel_id'));
         $this->assertSame('Event Hub', RosterMessage::query()->value('webhook_name'));
     }
@@ -312,16 +281,13 @@ class DiscordRosterMessagesTest extends TestCase
     public function test_a_webhook_replaced_while_its_message_is_being_posted_still_leaves_one_message(): void
     {
         [$event] = $this->shiftEvent();
-        $this->whilePosting = function () {
-            $this->whilePosting = null;
-            RosterMessage::query()->sole()->update(['webhook' => self::OTHER_WEBHOOK, 'channel_id' => 'channel-456']);
-        };
+        $this->discord->whilePosting(fn () => RosterMessage::query()->sole()->update(['webhook' => self::OTHER_WEBHOOK, 'channel_id' => 'channel-456']));
 
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
         app(RosterMessages::class)->sweep();
 
-        $this->assertSame(['GET 123', 'POST 123', 'DELETE 123 messages/900', 'POST 456'], $this->methods());
-        $this->assertSame('901', RosterMessage::query()->value('message_id'));
+        $this->assertTrue($this->rosterChannel()->isEmpty());
+        $this->assertSame($this->discord->channel('channel-456')->sole()->id, RosterMessage::query()->value('message_id'));
         $this->assertSame(self::OTHER_WEBHOOK, RosterMessage::query()->sole()->posted_webhook);
     }
 
@@ -329,17 +295,17 @@ class DiscordRosterMessagesTest extends TestCase
     {
         [$event] = $this->shiftEvent();
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
-        $this->discordDown = true;
+        $this->discord->goesDown();
 
         $this->saveEvent($event, [], removed: [RosterMessages::FIELD]);
 
         $this->assertSame(['Copenhagen Tuesday: roster message not updated. Discord couldn’t take it (HTTP 503). Try again later.'], app(RosterMessages::class)->needsAttention());
         $this->actingAs($this->staff)->get("/events/{$event->getRouteKey()}/edit")->assertInertia(fn (Assert $page) => $page->where('integrationFields.0.status', null));
 
-        $this->discordDown = false;
+        $this->discord->comesBack();
         app(RosterMessages::class)->sweep();
 
-        $this->assertSame('DELETE 123 messages/900', $this->lastCall());
+        $this->assertTrue($this->rosterChannel()->isEmpty());
         $this->assertSame(0, RosterMessage::query()->count());
     }
 
@@ -347,7 +313,7 @@ class DiscordRosterMessagesTest extends TestCase
     {
         [$event, $shift] = $this->shiftEvent();
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
-        $this->discordDown = true;
+        $this->discord->goesDown();
 
         $this->actingAs(User::factory()->controller()->create())
             ->post("/occurrences/{$event->occurrences()->sole()->id}/shifts/{$shift->id}/booking")
@@ -358,9 +324,9 @@ class DiscordRosterMessagesTest extends TestCase
         $this->saveEvent($event, []);
         $this->assertSame(['Copenhagen Tuesday: roster message not updated. Discord couldn’t take it (HTTP 503). Try again later.'], app(RosterMessages::class)->needsAttention());
 
-        $this->discordDown = false;
+        $this->discord->comesBack();
         app(RosterMessages::class)->sweep();
-        $this->assertSame('PATCH 123 messages/900', $this->lastCall());
+        $this->assertStringContainsString('**1 of 2 shifts open**', $this->rosterMessage()->text());
         $this->assertSame([], app(RosterMessages::class)->needsAttention());
     }
 
@@ -371,10 +337,12 @@ class DiscordRosterMessagesTest extends TestCase
         $this->switchOn(['announcements', 'roster'], ['events_webhook' => 'https://discord.com/api/webhooks/777/events']);
 
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
-        $this->assertSame(['GET 123'], $this->methods());
+        $this->assertTrue($this->rosterChannel()->isEmpty());
+        $this->assertTrue($this->discord->channel('channel-777')->isEmpty());
 
         $this->actingAs($this->staff)->post("/events/{$event->getRouteKey()}/publish")->assertSessionHasNoErrors();
-        $this->assertEqualsCanonicalizing(['GET 123', 'POST 777', 'POST 123'], $this->methods());
+        $this->rosterMessage();
+        $this->discord->channel('channel-777')->sole();
     }
 
     public function test_the_field_is_gone_while_roster_messages_are_off_and_switching_off_deletes_the_messages(): void
@@ -388,7 +356,7 @@ class DiscordRosterMessagesTest extends TestCase
             'settings' => ['events_webhook' => 'https://discord.com/api/webhooks/777/events'],
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame('DELETE 123 messages/900', $this->lastCall());
+        $this->assertTrue($this->rosterChannel()->isEmpty());
         $this->assertSame(0, RosterMessage::query()->count());
         $this->actingAs($this->staff)->get("/events/{$event->getRouteKey()}/edit")->assertInertia(fn (Assert $page) => $page->where('integrationFields', []));
     }
@@ -404,10 +372,10 @@ class DiscordRosterMessagesTest extends TestCase
 
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
 
-        $texts = $this->texts($this->lastSent());
+        $texts = $this->rosterMessage()->texts();
         $this->assertLessThanOrEqual(4000, array_sum(array_map(mb_strlen(...), $texts)));
         $this->assertMatchesRegularExpression('/\n\n…and \d+ more on the Hub\.$/', end($texts));
-        $this->assertSame('Book on the Hub', end($this->lastSent()['components'][0]['components'])['components'][0]['label']);
+        $this->assertSame('Book on the Hub', collect($this->rosterMessage()->card())->last()['components'][0]['label']);
     }
 
     public function test_sections_past_discords_component_limit_are_run_into_the_last_block(): void
@@ -421,9 +389,9 @@ class DiscordRosterMessagesTest extends TestCase
 
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
 
-        $this->assertLessThanOrEqual(40, $this->countComponents($this->lastSent()['components']));
-        $this->assertStringContainsString("### Area 16\n**EKDK\\_16\\_CTR**", $this->lastText());
-        $this->assertStringContainsString("### Area 20\n**EKDK\\_20\\_CTR**", $this->lastText());
+        $this->assertLessThanOrEqual(40, $this->countComponents($this->rosterMessage()->body['components']));
+        $this->assertStringContainsString("### Area 16\n**EKDK\\_16\\_CTR**", $this->rosterMessage()->text());
+        $this->assertStringContainsString("### Area 20\n**EKDK\\_20\\_CTR**", $this->rosterMessage()->text());
     }
 
     public function test_a_fully_booked_event_says_so(): void
@@ -437,27 +405,28 @@ class DiscordRosterMessagesTest extends TestCase
 
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
 
-        $this->assertStringContainsString("`16:00–20:00z`\n✅ Fully booked", $this->lastText());
+        $this->assertStringContainsString("`16:00–20:00z`\n✅ Fully booked", $this->rosterMessage()->text());
     }
 
     public function test_a_roster_message_posted_as_an_embed_is_edited_into_the_card(): void
     {
         [$event] = $this->shiftEvent();
+        ['id' => $embed] = (new Webhook(self::WEBHOOK))->post(['embeds' => [['title' => 'Copenhagen Tuesday']]]);
         RosterMessage::query()->create([
             'event_id' => $event->id,
             'webhook' => self::WEBHOOK,
             'channel_id' => 'channel-123',
             'posted_webhook' => self::WEBHOOK,
-            'message_id' => '700',
+            'message_id' => $embed,
             'rendered_hash' => 'hash-of-the-embed',
         ]);
 
         app(RosterMessages::class)->sweep();
 
-        $this->assertSame(['PATCH 123 messages/700'], $this->methods());
-        $this->assertSame(1 << 15, $this->lastSent()['flags']);
-        $this->assertSame([], $this->lastSent()['embeds']);
-        $this->assertNull($this->lastSent()['content']);
+        $this->assertSame($embed, $this->rosterMessage()->id);
+        $this->assertSame(1 << 15, $this->rosterMessage()->body['flags']);
+        $this->assertSame([], $this->rosterMessage()->body['embeds']);
+        $this->assertNull($this->rosterMessage()->body['content']);
     }
 
     public function test_each_section_is_a_block_under_its_label_set_off_by_a_gap(): void
@@ -473,11 +442,11 @@ class DiscordRosterMessagesTest extends TestCase
 
         $this->saveEvent($event, [RosterMessages::FIELD => self::WEBHOOK]);
 
-        $card = $this->lastSent()['components'][0]['components'];
+        $card = $this->rosterMessage()->card();
         $this->assertSame([
             "### Kastrup\n**EKCH\\_TWR**\n`16:00–18:00z` *open*\n`18:00–20:00z` *open*",
             "### Approach\n**EKCH\\_APP**\n`16:00–20:00z` *open*",
-        ], array_slice($this->texts($this->lastSent()), 1));
+        ], array_slice($this->rosterMessage()->texts(), 1));
         // The heading, then a line, the Kastrup block, a gap and the Approach block.
         $this->assertSame([true, false], [$card[1]['divider'], $card[3]['divider']]);
     }
@@ -545,61 +514,16 @@ class DiscordRosterMessagesTest extends TestCase
     }
 
     /**
-     * Discord's answer to a post: the message, with where it went and as whom.
+     * The only message in the Roster channel.
      */
-    private function posted(string $webhookId): PromiseInterface
+    private function rosterMessage(): FakeDiscordMessage
     {
-        if ($this->whilePosting) {
-            ($this->whilePosting)();
-        }
-
-        return Http::response([
-            'id' => (string) $this->nextMessageId++,
-            'channel_id' => "channel-{$webhookId}",
-            'author' => ['username' => 'Event Hub'],
-        ]);
+        return $this->rosterChannel()->sole();
     }
 
-    /**
-     * @return list<string>
-     */
-    private function methods(): array
+    private function rosterChannel(): FakeDiscordChannel
     {
-        return array_column($this->calls, 0);
-    }
-
-    private function lastCall(): string
-    {
-        return $this->calls[array_key_last($this->calls)][0];
-    }
-
-    /**
-     * The last message sent, rather than deleted.
-     *
-     * @return array<string, mixed>
-     */
-    private function lastSent(): array
-    {
-        return collect($this->calls)->filter(fn (array $call) => isset($call[1]['components']))->last()[1];
-    }
-
-    /**
-     * All the text of the last message sent, block after block.
-     */
-    private function lastText(): string
-    {
-        return implode("\n\n", $this->texts($this->lastSent()));
-    }
-
-    /**
-     * The text blocks inside a message's card, in order.
-     *
-     * @param  array<string, mixed>  $message
-     * @return list<string>
-     */
-    private function texts(array $message): array
-    {
-        return collect($message['components'][0]['components'])->where('type', 10)->pluck('content')->values()->all();
+        return $this->discord->channel('channel-123');
     }
 
     /**

@@ -11,14 +11,13 @@ use App\Models\Event;
 use App\Models\Fir;
 use App\Models\IntegrationSetting;
 use App\Models\User;
-use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Fakes\FakeDiscord;
+use Tests\Fakes\FakeDiscordChannel;
 use Tests\TestCase;
 
 class DiscordClearRosterChannelsTest extends TestCase
@@ -27,23 +26,7 @@ class DiscordClearRosterChannelsTest extends TestCase
 
     private const string Webhook = 'https://discord.com/api/webhooks/123/roster-secret';
 
-    private const string Token = 'bot-secret';
-
-    /** @var list<string> What the bot was asked to do, as "METHOD path". */
-    private array $botCalls = [];
-
-    /** @var array<string, array<string, bool>> Each channel's messages, by id, and whether they're pinned. */
-    private array $channels = [];
-
-    /** @var list<array{0: int, 1: array<string, mixed>}> Answers the bot gets before Discord's own, as status and body. */
-    private array $botAnswers = [];
-
-    private int $nextMessageId = 900;
-
-    private int $nextOffset = 0;
-
-    /** Runs while Discord lists a channel's messages, before it answers. */
-    private ?Closure $whileListing = null;
+    private FakeDiscord $discord;
 
     private Fir $copenhagen;
 
@@ -59,17 +42,7 @@ class DiscordClearRosterChannelsTest extends TestCase
         $this->copenhagen = Fir::factory()->create(['icao' => 'EKDK']);
         $this->staff = User::factory()->staff($this->copenhagen)->create();
 
-        Http::fake(function (Request $request) {
-            if (str_starts_with($request->url(), 'https://discord.com/api/webhooks/')) {
-                return $this->answerWebhook($request);
-            }
-
-            if (str_starts_with($request->url(), Bot::ApiUrl.'/')) {
-                return $this->answerBot($request);
-            }
-
-            return Http::response(null, 500);
-        });
+        $this->discord = FakeDiscord::install();
     }
 
     public function test_once_a_date_ends_everything_but_pins_and_the_roster_message_is_cleared(): void
@@ -83,17 +56,16 @@ class DiscordClearRosterChannelsTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-10 20:05', 'UTC'));
         app(ClearRosterChannels::class)->sweep();
 
-        $this->assertEqualsCanonicalizing([$rules, '900', $afterwards], $this->remaining());
-        $this->assertContains('POST channels/channel-123/messages/bulk-delete', $this->botCalls);
+        $this->assertEqualsCanonicalizing([$rules, $this->rosterMessageId(), $afterwards], $this->remaining());
         $this->assertNotContains($old, $this->remaining());
         $this->assertNotContains($during, $this->remaining());
-        Http::assertSent(fn (Request $request) => ! str_contains($request->url(), '/channels/') || $request->hasHeader('Authorization', 'Bot '.self::Token));
+        $this->assertContains('POST channels/channel-123/messages/bulk-delete', $this->botRequests());
         $this->assertSame('2026-11-10 20:00', RosterMessage::query()->sole()->cleared_through->format('Y-m-d H:i'));
 
         // Each date clears its channel once.
-        $this->botCalls = [];
+        $requests = $this->discord->requests();
         app(ClearRosterChannels::class)->sweep();
-        $this->assertSame([], $this->botCalls);
+        $this->assertSame($requests, $this->discord->requests());
     }
 
     public function test_messages_older_than_14_days_are_deleted_one_at_a_time_and_a_short_rate_limit_is_waited_out(): void
@@ -107,14 +79,14 @@ class DiscordClearRosterChannelsTest extends TestCase
             $this->say('2026-11-09 12:00');
         }
 
-        $this->botAnswers = [[429, ['message' => 'You are being rate limited.', 'retry_after' => 0.5, 'global' => false]]];
+        $this->discord->botRefusesNext(429, ['message' => 'You are being rate limited.', 'retry_after' => 0.5, 'global' => false]);
 
         app(ClearRosterChannels::class)->sweep();
 
-        $this->assertSame(['900'], $this->remaining());
-        $this->assertSame(2, count(array_keys($this->botCalls, 'POST channels/channel-123/messages/bulk-delete')));
-        $this->assertContains("DELETE channels/channel-123/messages/{$first}", $this->botCalls);
-        $this->assertContains("DELETE channels/channel-123/messages/{$second}", $this->botCalls);
+        $this->assertSame([$this->rosterMessageId()], $this->remaining());
+        $this->assertSame(2, count(array_keys($this->botRequests(), 'POST channels/channel-123/messages/bulk-delete')));
+        $this->assertContains("DELETE channels/channel-123/messages/{$first}", $this->botRequests());
+        $this->assertContains("DELETE channels/channel-123/messages/{$second}", $this->botRequests());
         Sleep::assertSleptTimes(1);
     }
 
@@ -127,7 +99,8 @@ class DiscordClearRosterChannelsTest extends TestCase
 
         $this->travelTo(Carbon::parse('2026-11-10 20:05', 'UTC'));
         app(ClearRosterChannels::class)->sweep();
-        $this->assertSame([], $this->botCalls);
+        $this->assertSame([], $this->botRequests());
+        $this->assertContains($chat, $this->remaining());
 
         $this->travelTo(Carbon::parse('2026-11-17 20:05', 'UTC'));
         app(ClearRosterChannels::class)->sweep();
@@ -138,12 +111,12 @@ class DiscordClearRosterChannelsTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-11-10 20:05', 'UTC'));
         $this->eventWithChannel(watch: false);
-        $this->say('2026-11-10 19:00');
+        $chat = $this->say('2026-11-10 19:00');
 
         app(ClearRosterChannels::class)->sweep();
         app(ClearRosterChannels::class)->sweep();
 
-        $this->assertSame([], $this->botCalls);
+        $this->assertContains($chat, $this->remaining());
     }
 
     public function test_nothing_is_cleared_unless_roster_messages_are_on_too(): void
@@ -156,7 +129,6 @@ class DiscordClearRosterChannelsTest extends TestCase
         $this->assertFalse(app(ClearRosterChannels::class)->isOn());
         ClearRosterChannel::dispatch($event->id);
 
-        $this->assertSame([], $this->botCalls);
         $this->assertContains($chat, $this->remaining());
         $this->artisan('schedule:list')->expectsOutputToContain('integrations:discord.clearing');
     }
@@ -167,7 +139,7 @@ class DiscordClearRosterChannelsTest extends TestCase
         Log::spy();
         $chat = $this->say('2026-11-10 19:00');
         $this->travelTo(Carbon::parse('2026-11-10 20:05', 'UTC'));
-        $this->botAnswers = [[403, ['message' => 'Missing Permissions', 'code' => 50013]]];
+        $this->discord->botRefusesNext(403, ['message' => 'Missing Permissions', 'code' => 50013]);
 
         app(ClearRosterChannels::class)->sweep();
 
@@ -177,10 +149,10 @@ class DiscordClearRosterChannelsTest extends TestCase
             ->where('integrationFields.0.status', "Posts as Event Hub in channel channel-123. Not cleared: {$failure}"));
         Log::shouldNotHaveReceived('warning');
 
-        $this->botCalls = [];
+        $requests = $this->discord->requests();
         $this->travelTo(Carbon::parse('2026-11-10 20:30', 'UTC'));
         app(ClearRosterChannels::class)->sweep();
-        $this->assertSame([], $this->botCalls);
+        $this->assertSame($requests, $this->discord->requests());
 
         $this->travelTo(Carbon::parse('2026-11-10 21:10', 'UTC'));
         app(ClearRosterChannels::class)->sweep();
@@ -198,7 +170,7 @@ class DiscordClearRosterChannelsTest extends TestCase
         $this->travelTo(Carbon::parse('2026-11-10 20:05', 'UTC'));
         app(ClearRosterChannels::class)->sweep();
 
-        $this->assertSame([], $this->botCalls);
+        $this->assertSame([], $this->botRequests());
         $this->assertContains($chat, $this->remaining());
         $this->assertContains(
             'Copenhagen Tuesday: roster channel not cleared. The channel is also the roster channel of Billund Friday. Give each event a channel of its own.',
@@ -211,8 +183,8 @@ class DiscordClearRosterChannelsTest extends TestCase
         $event = $this->eventWithChannel();
         $this->say('2026-11-10 19:00');
         $this->travelTo(Carbon::parse('2026-11-10 20:05', 'UTC'));
-        $this->whileListing = fn () => RosterMessage::query()->where('event_id', $event->id)
-            ->update(['channel_id' => 'channel-456', 'cleared_through' => null]);
+        $this->discord->whileListing(fn () => RosterMessage::query()->where('event_id', $event->id)
+            ->update(['channel_id' => 'channel-456', 'cleared_through' => null]));
 
         app(ClearRosterChannels::class)->sweep();
 
@@ -231,7 +203,7 @@ class DiscordClearRosterChannelsTest extends TestCase
             ->assertSessionHasErrors(['enabled' => 'Couldn’t connect, so it stays off: Enter the bot token first.']);
         $this->actingAs($admin)->put('/admin/integrations/discord', [...$payload, 'settings' => ['bot_token' => 'reset-token']])
             ->assertSessionHasErrors(['enabled' => 'Couldn’t connect, so it stays off: Discord doesn’t accept the bot token. It may have been reset; copy a new one.']);
-        $this->actingAs($admin)->put('/admin/integrations/discord', [...$payload, 'settings' => ['bot_token' => self::Token]])
+        $this->actingAs($admin)->put('/admin/integrations/discord', [...$payload, 'settings' => ['bot_token' => FakeDiscord::BotToken]])
             ->assertSessionHasNoErrors();
 
         $this->assertTrue(app(ClearRosterChannels::class)->isOn());
@@ -293,24 +265,47 @@ class DiscordClearRosterChannelsTest extends TestCase
     }
 
     /**
-     * Someone posts in channel-123 at that moment.
+     * Someone writes in the Roster channel at that moment.
      */
     private function say(string $at, bool $pinned = false): string
     {
-        $id = (string) ((int) Bot::idAt(Carbon::parse($at, 'UTC')) + $this->nextOffset++);
-        $this->channels['channel-123'][$id] = $pinned;
+        $id = $this->discord->peopleWrite('channel-123', 'Who takes EKCH_TWR?', Carbon::parse($at, 'UTC'));
+
+        if ($pinned) {
+            $this->discord->pin($id);
+        }
 
         return $id;
     }
 
     /**
-     * The ids of the messages still in channel-123.
+     * The ids of the messages still in the Roster channel.
      *
      * @return list<string>
      */
     private function remaining(): array
     {
-        return array_map('strval', array_keys($this->channels['channel-123'] ?? []));
+        return $this->rosterChannel()->ids();
+    }
+
+    private function rosterChannel(): FakeDiscordChannel
+    {
+        return $this->discord->channel('channel-123');
+    }
+
+    private function rosterMessageId(): string
+    {
+        return (string) RosterMessage::query()->value('message_id');
+    }
+
+    /**
+     * What the bot was asked to do, as "METHOD path".
+     *
+     * @return list<string>
+     */
+    private function botRequests(): array
+    {
+        return array_values(array_filter($this->discord->requests(), fn (string $request) => ! str_contains($request, 'webhooks/')));
     }
 
     /**
@@ -321,86 +316,7 @@ class DiscordClearRosterChannelsTest extends TestCase
         IntegrationSetting::query()->updateOrCreate(['key' => 'discord'], [
             'enabled' => true,
             'features' => $features,
-            'settings' => ['bot_token' => self::Token],
+            'settings' => ['bot_token' => FakeDiscord::BotToken],
         ]);
-    }
-
-    private function answerWebhook(Request $request): mixed
-    {
-        $webhookId = str($request->url())->after('/api/webhooks/')->before('/')->toString();
-
-        return match ($request->method()) {
-            'GET' => Http::response(['id' => $webhookId, 'channel_id' => "channel-{$webhookId}", 'name' => 'Event Hub']),
-            'POST' => $this->posted($webhookId),
-            'DELETE' => Http::response(null, 204),
-            default => Http::response(['id' => 'edited']),
-        };
-    }
-
-    private function posted(string $webhookId): mixed
-    {
-        $id = (string) $this->nextMessageId++;
-        $this->channels["channel-{$webhookId}"][$id] = false;
-
-        return Http::response(['id' => $id, 'channel_id' => "channel-{$webhookId}", 'author' => ['username' => 'Event Hub']]);
-    }
-
-    private function answerBot(Request $request): mixed
-    {
-        $path = str($request->url())->after(Bot::ApiUrl.'/')->before('?')->toString();
-        $this->botCalls[] = "{$request->method()} {$path}";
-
-        if (! $request->hasHeader('Authorization', 'Bot '.self::Token)) {
-            return Http::response(['message' => '401: Unauthorized', 'code' => 0], 401);
-        }
-
-        if ($this->botAnswers !== []) {
-            [$status, $body] = array_shift($this->botAnswers);
-
-            return Http::response($body, $status);
-        }
-
-        if ($path === 'users/@me') {
-            return Http::response(['id' => '42', 'username' => 'Event Hub Bot']);
-        }
-
-        $segments = explode('/', $path);
-        $channelId = $segments[1];
-        $messages = $this->channels[$channelId] ?? [];
-
-        if ($request->method() === 'GET') {
-            if ($this->whileListing) {
-                ($this->whileListing)();
-            }
-
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-            $listed = collect($messages)
-                ->filter(fn (bool $pinned, string|int $id) => (int) $id < (int) $query['before'])
-                ->sortKeysDesc()
-                ->take((int) $query['limit'])
-                ->map(fn (bool $pinned, string|int $id) => ['id' => (string) $id, 'pinned' => $pinned])
-                ->values()
-                ->all();
-
-            return Http::response($listed);
-        }
-
-        if ($request->method() === 'POST') {
-            foreach ($request->data()['messages'] as $id) {
-                unset($this->channels[$channelId][$id]);
-            }
-
-            return Http::response(null, 204);
-        }
-
-        $messageId = $segments[3];
-
-        if (! array_key_exists($messageId, $messages)) {
-            return Http::response(['message' => 'Unknown Message', 'code' => 10008], 404);
-        }
-
-        unset($this->channels[$channelId][$messageId]);
-
-        return Http::response(null, 204);
     }
 }
