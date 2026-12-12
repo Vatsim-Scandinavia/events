@@ -392,7 +392,8 @@ export default function Timeline({
                                                 autoFocus={row.section.isNew && row.section.name === ''}
                                                 value={row.section.name}
                                                 onChange={(event) => row.section!.onRename(event.target.value)}
-                                                className="h-7 w-72 max-w-full rounded-md bg-transparent px-2 text-xs font-semibold tracking-wide uppercase ring-1 ring-transparent outline-none placeholder:font-normal placeholder:tracking-normal placeholder:normal-case hover:ring-foreground/15 focus-visible:ring-ring"
+                                                aria-invalid={row.section.name.trim() === ''}
+                                                className="h-7 w-72 max-w-full rounded-md bg-transparent px-2 text-xs font-semibold tracking-wide uppercase ring-1 ring-transparent outline-none placeholder:font-normal placeholder:tracking-normal placeholder:normal-case hover:ring-foreground/15 focus-visible:ring-ring aria-invalid:not-focus:ring-destructive aria-invalid:not-focus:placeholder:text-destructive"
                                             />
                                         )}
                                         {!readOnly && onRemoveRow && (
