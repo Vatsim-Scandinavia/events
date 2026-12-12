@@ -24,7 +24,7 @@ class EventResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $next = $this->currentOccurrence() ?? $this->resource;
+        $next = $this->occurrenceToShow() ?? $this->resource;
         $display = app(DisplayTime::class);
 
         return [

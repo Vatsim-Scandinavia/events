@@ -215,11 +215,20 @@ class Event extends Model
     }
 
     /**
-     * The occurrence a visitor most likely cares about: the next one that hasn't ended
-     * and isn't cancelled, else the next one that hasn't ended, or the most recent one
-     * once they all have.
+     * The next date that hasn't ended and isn't cancelled, or null when there is none or
+     * the whole event is cancelled.
      */
-    public function currentOccurrence(): ?EventOccurrence
+    public function nextOccurrence(): ?EventOccurrence
+    {
+        return $this->occurrences()->upcoming()->first();
+    }
+
+    /**
+     * The date to show a visitor: the next one, else the next one that hasn't ended even
+     * though it's cancelled, or the most recent one once they all have. Unlike
+     * nextOccurrence(), there is always one to show while the event has any dates.
+     */
+    public function occurrenceToShow(): ?EventOccurrence
     {
         $occurrences = $this->occurrences;
         $upcoming = $occurrences->reject(fn (EventOccurrence $occurrence) => $occurrence->hasEnded());
@@ -388,13 +397,11 @@ class Event extends Model
     #[Scope]
     protected function upcoming(Builder $query): void
     {
-        $query->whereNull('cancelled_at')
-            ->whereHas('occurrences', fn (Builder $query) => $query->where('ends_at', '>', now())->whereNull('cancelled_at'))
+        $query->whereHas('occurrences', fn (Builder $occurrence) => $occurrence->upcoming())
             ->orderBy(EventOccurrence::query()
                 ->select('starts_at')
                 ->whereColumn('event_id', 'events.id')
-                ->where('ends_at', '>', now())
-                ->whereNull('cancelled_at')
+                ->upcoming()
                 ->orderBy('starts_at')
                 ->limit(1))
             ->with(['occurrences', 'fir', 'eventType']);

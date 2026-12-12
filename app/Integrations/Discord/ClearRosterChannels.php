@@ -93,12 +93,12 @@ class ClearRosterChannels extends Feature
             return null;
         }
 
-        if ($event->isCancelled() || $event->isDraft()) {
+        if ($event->isDraft()) {
             return null;
         }
 
         $endsAt = $event->occurrences()
-            ->whereNull('cancelled_at')
+            ->notCancelled()
             ->where('ends_at', '<=', now())
             ->where('ends_at', '>', $message->cleared_through)
             ->max('ends_at');

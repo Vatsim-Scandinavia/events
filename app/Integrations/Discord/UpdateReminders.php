@@ -63,14 +63,13 @@ class UpdateReminders implements ShouldBeUniqueUntilProcessing, ShouldQueue
      */
     private function due(?Event $event, int $leadMinutes): Collection
     {
-        if ($event === null || $event->isDraft() || $event->isCancelled()) {
+        if ($event === null || $event->isDraft()) {
             return collect();
         }
 
         return $event->occurrences()
-            ->whereNull('cancelled_at')
+            ->upcoming()
             ->where('starts_at', '<=', now()->addMinutes($leadMinutes))
-            ->where('ends_at', '>', now())
             ->get()
             ->keyBy('id');
     }

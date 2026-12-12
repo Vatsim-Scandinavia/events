@@ -4,7 +4,6 @@ namespace App\Integrations\Discord;
 
 use App\Integrations\ConnectionFailed;
 use App\Models\Event;
-use App\Models\EventOccurrence;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -41,7 +40,7 @@ class UpdateAnnouncement implements ShouldBeUniqueUntilProcessing, ShouldQueue
             return;
         }
 
-        $next = $this->nextDate($event);
+        $next = $event->isDraft() ? null : $event->nextOccurrence();
         $isStale = $announcement->announced_at !== null && $announcement->announced_at->addDays($feature->staleLimitDays())->lessThanOrEqualTo(now());
 
         if ($next === null || $isStale) {
@@ -54,21 +53,5 @@ class UpdateAnnouncement implements ShouldBeUniqueUntilProcessing, ShouldQueue
             $announcement->announced_at ??= now();
             $announcement->save();
         }
-    }
-
-    /**
-     * The date it shows: the next one that hasn't ended and isn't cancelled. None for a Draft
-     * or a cancelled Event.
-     */
-    private function nextDate(Event $event): ?EventOccurrence
-    {
-        if ($event->isDraft() || $event->isCancelled()) {
-            return null;
-        }
-
-        return $event->occurrences()
-            ->whereNull('cancelled_at')
-            ->where('ends_at', '>', now())
-            ->first();
     }
 }

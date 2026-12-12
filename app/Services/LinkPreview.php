@@ -43,7 +43,7 @@ class LinkPreview
      */
     public function event(Event $event): array
     {
-        $next = $event->currentOccurrence();
+        $next = $event->occurrenceToShow();
         $banner = $this->banners->url($event->banner_path);
         $logo = $this->identity->logo();
         $image = $banner ?? ($logo !== null && $logo['type'] !== 'image/svg+xml' ? $this->identity->effective()['logo'] : null);
@@ -65,7 +65,7 @@ class LinkPreview
      */
     private function nextDateAndPlace(Event $event): string
     {
-        $next = $event->currentOccurrence() ?? $event;
+        $next = $event->occurrenceToShow() ?? $event;
 
         return implode(' · ', array_filter([
             (new DisplayTime)->span($next->starts_at, $next->ends_at),

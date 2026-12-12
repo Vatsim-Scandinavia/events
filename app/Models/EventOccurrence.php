@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\StaffingMode;
 use App\Staffing\StaffingChanged;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -65,6 +67,31 @@ class EventOccurrence extends Model
     public function rosterEntries(): HasMany
     {
         return $this->hasMany(RosterEntry::class)->orderBy('starts_at');
+    }
+
+    /**
+     * Dates that aren't cancelled, on their own or because the whole event was. The query
+     * form of isCancelled().
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function notCancelled(Builder $query): void
+    {
+        $query->whereNull($query->qualifyColumn('cancelled_at'))
+            ->whereHas('event', fn (Builder $event) => $event->whereNull($event->qualifyColumn('cancelled_at')));
+    }
+
+    /**
+     * Dates still to come: not cancelled and not yet ended, so including one under way.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function upcoming(Builder $query): void
+    {
+        $query->notCancelled()
+            ->where($query->qualifyColumn('ends_at'), '>', now());
     }
 
     public function hasStarted(): bool

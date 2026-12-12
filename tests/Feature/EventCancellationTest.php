@@ -63,7 +63,7 @@ class EventCancellationTest extends TestCase
         $this->actingAs($this->staff)->post("/occurrences/{$this->first->id}/cancel")->assertSessionHasNoErrors();
 
         $this->assertTrue($this->first->fresh()->isCancelled());
-        $this->assertTrue($this->event->fresh()->currentOccurrence()->is($this->second));
+        $this->assertTrue($this->event->fresh()->occurrenceToShow()->is($this->second));
 
         $this->get("/events/{$this->event->getRouteKey()}")->assertInertia(fn (Assert $page) => $page
             ->where('staffing.occurrence.id', $this->second->id)

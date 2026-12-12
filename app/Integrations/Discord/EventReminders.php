@@ -76,10 +76,10 @@ class EventReminders extends Feature
     public function sweep(): void
     {
         $comingDue = EventOccurrence::query()
-            ->whereNull('cancelled_at')
+            ->notCancelled()
             ->where('starts_at', '<=', now()->addMinutes($this->leadMinutes()))
             ->where('starts_at', '>', now())
-            ->whereHas('event', fn (Builder $event) => $event->whereNotNull('published_at')->whereNull('cancelled_at'))
+            ->whereHas('event', fn (Builder $event) => $event->published())
             ->whereNotIn('id', Reminder::query()->select('event_occurrence_id'))
             ->pluck('event_id');
 
