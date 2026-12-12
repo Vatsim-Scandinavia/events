@@ -41,6 +41,10 @@ trait FakesDiscordWebhooks
                 return Http::response(['message' => 'Service unavailable'], 503);
             }
 
+            if ($path[1] === 'deleted') {
+                return Http::response(['message' => 'Unknown Webhook', 'code' => 10015], 404);
+            }
+
             $messageId = $path[3] ?? null;
 
             return match (true) {

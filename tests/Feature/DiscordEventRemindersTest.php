@@ -8,8 +8,11 @@ use App\Models\Event;
 use App\Models\Fir;
 use App\Models\IntegrationSetting;
 use App\Models\User;
+use Illuminate\Console\Scheduling\CallbackEvent;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Tests\Concerns\FakesDiscordWebhooks;
 use Tests\TestCase;
 
@@ -190,9 +193,23 @@ class DiscordEventRemindersTest extends TestCase
         $this->assertSame(0, Reminder::query()->count());
     }
 
+    public function test_a_posted_reminder_discord_wont_let_be_edited_needs_attention(): void
+    {
+        $event = $this->tuesdays();
+        $this->travelTo(Carbon::parse('2026-11-10 16:00', 'UTC'));
+        $this->sweep();
+        // The webhook that posted it was deleted in Discord since.
+        Reminder::query()->sole()->update(['posted_webhook' => 'https://discord.com/api/webhooks/123/deleted']);
+
+        $event->update(['name' => 'Copenhagen Tuesday II']);
+        $this->sweep();
+
+        $this->assertSame(['Copenhagen Tuesday II: reminder for Tue 10 Nov, 18:00z not updated. Discord doesn’t know the webhook. It may have been deleted; copy a new one.'], app(EventReminders::class)->needsAttention());
+    }
+
     public function test_the_sweep_runs_every_minute_while_it_is_on(): void
     {
-        $this->artisan('schedule:list')->expectsOutputToContain('integrations:discord.reminders');
+        $this->assertSame('* * * * *', $this->scheduled('integrations:discord.reminders')->expression);
     }
 
     public function test_reminders_need_a_webhook_discord_knows_and_a_role_id_that_looks_like_one(): void
@@ -241,6 +258,13 @@ class DiscordEventRemindersTest extends TestCase
             'features' => $features,
             'settings' => ['events_webhook' => self::WEBHOOK, 'event_notification_role' => self::ROLE, ...$settings],
         ]);
+    }
+
+    private function scheduled(string $name): CallbackEvent
+    {
+        Artisan::call('schedule:list');
+
+        return collect(app(Schedule::class)->events())->sole(fn (object $event) => $event->description === $name);
     }
 
     private function sweep(): void

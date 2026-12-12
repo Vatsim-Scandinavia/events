@@ -27,6 +27,13 @@ class Announcement extends Model
     protected $fillable = ['event_id', 'posted_webhook', 'message_id', 'rendered_hash', 'failure', 'announced_at', 'withdrawn_at'];
 
     /**
+     * The webhook is a secret, so it's never serialized.
+     *
+     * @var list<string>
+     */
+    protected $hidden = ['posted_webhook'];
+
+    /**
      * Anyone holding a webhook can post to its channel, so it's encrypted at rest.
      *
      * @return array<string, string>

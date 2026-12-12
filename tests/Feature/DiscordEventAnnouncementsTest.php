@@ -11,8 +11,10 @@ use App\Models\Event;
 use App\Models\Fir;
 use App\Models\IntegrationSetting;
 use App\Models\User;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Tests\Concerns\FakesDiscordWebhooks;
 use Tests\TestCase;
 
@@ -230,7 +232,10 @@ class DiscordEventAnnouncementsTest extends TestCase
 
     public function test_the_sweep_runs_every_five_minutes_while_it_is_on(): void
     {
-        $this->artisan('schedule:list')->expectsOutputToContain('integrations:discord.announcements');
+        Artisan::call('schedule:list');
+        $sweep = collect(app(Schedule::class)->events())->sole(fn (object $event) => $event->description === 'integrations:discord.announcements');
+
+        $this->assertSame('*/5 * * * *', $sweep->expression);
     }
 
     public function test_an_admin_can_switch_announcements_on_once_discord_knows_the_webhook(): void

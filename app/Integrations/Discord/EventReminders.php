@@ -122,19 +122,26 @@ class EventReminders extends Feature
     }
 
     /**
-     * Reminders that never made it before their date started.
+     * Reminders that never made it before their date started, and posted ones Discord
+     * wouldn't let be edited.
      */
     public function needsAttention(): array
     {
         $time = new DisplayTime;
 
         return Reminder::query()
-            ->whereNull('message_id')
             ->whereNotNull('failure')
-            ->whereHas('occurrence', fn (Builder $occurrence) => $occurrence->where('starts_at', '<=', now()))
+            ->where(fn (Builder $query) => $query
+                ->whereNotNull('message_id')
+                ->orWhereHas('occurrence', fn (Builder $occurrence) => $occurrence->where('starts_at', '<=', now())))
             ->with(['event', 'occurrence'])
             ->get()
-            ->map(fn (Reminder $reminder) => "{$reminder->event->name}: reminder for {$time->moment($reminder->occurrence->starts_at)} not posted. {$reminder->failure}")
+            ->map(function (Reminder $reminder) use ($time) {
+                $name = $reminder->event->name ?? "Deleted event {$reminder->event_id}";
+                $what = $reminder->message_id !== null ? 'not updated' : 'not posted';
+
+                return "{$name}: reminder for {$time->moment($reminder->occurrence->starts_at)} {$what}. {$reminder->failure}";
+            })
             ->all();
     }
 
