@@ -193,7 +193,7 @@ class FakeDiscord
 
         $channel = $this->channel("channel-{$webhookId}");
 
-        if (in_array($request->method(), ['POST', 'PATCH'], true) && array_key_exists('components', $request->data()) && ! $this->query($request, 'with_components')) {
+        if (in_array($request->method(), ['POST', 'PATCH'], true) && array_key_exists('components', $request->data()) && $this->query($request, 'with_components') !== 'true') {
             return Http::response(['message' => 'Components need with_components=true', 'code' => self::InvalidFormBody], 400);
         }
 
