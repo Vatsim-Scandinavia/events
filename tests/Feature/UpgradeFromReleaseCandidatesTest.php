@@ -14,7 +14,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use RuntimeException;
 use Tests\Fakes\FakeIntegration;
+use Tests\Fakes\FakeRosterSync;
 use Tests\TestCase;
 
 /**
@@ -32,6 +34,7 @@ class UpgradeFromReleaseCandidatesTest extends TestCase
         parent::setUp();
 
         config(['integrations.registered' => [FakeIntegration::class], 'integrations.settings' => []]);
+        FakeRosterSync::$decided = true;
 
         $this->copenhagen = Fir::factory()->create(['icao' => 'EKDK']);
     }
@@ -77,7 +80,7 @@ class UpgradeFromReleaseCandidatesTest extends TestCase
         $this->assertDatabaseEmpty('role_assignments');
     }
 
-    public function test_controller_roles_given_by_a_controller_source_become_source_grants(): void
+    public function test_controller_roles_given_automatically_become_source_grants_while_a_controller_source_is_in_charge(): void
     {
         IntegrationSetting::query()->create(['key' => 'fake', 'enabled' => true, 'features' => ['roster'], 'settings' => []]);
         $this->makeReleaseCandidateSchema();
@@ -89,6 +92,55 @@ class UpgradeFromReleaseCandidatesTest extends TestCase
 
         $grant = ControllerGrant::query()->sole();
         $this->assertSame([1000001, null, ControllerGrantOrigin::Source], [$grant->user_id, $grant->fir_id, $grant->origin]);
+    }
+
+    public function test_controller_roles_given_automatically_are_dropped_while_the_controller_source_has_not_decided(): void
+    {
+        IntegrationSetting::query()->create(['key' => 'fake', 'enabled' => true, 'features' => ['roster'], 'settings' => []]);
+        FakeRosterSync::$decided = false;
+        $this->makeReleaseCandidateSchema();
+        $controller = $this->insertControllerRole();
+        $this->insertReleaseCandidateAccount(1, 1000001);
+        DB::table('role_assignments')->insert(['user_id' => 1, 'role_id' => $controller, 'fir_id' => null, 'source' => 'automatic']);
+
+        $this->upgrade();
+
+        $this->assertDatabaseEmpty('controller_grants');
+    }
+
+    public function test_an_upgrade_stopped_part_way_is_finished_when_it_runs_again(): void
+    {
+        $this->makeReleaseCandidateSchema();
+        $this->insertReleaseCandidateAccount(1, 1000001);
+        $this->insertReleaseCandidateAccount(2, 1000002);
+        $eventStaff = Role::findByName('Event Staff');
+        DB::table('role_assignments')->insert(['user_id' => 2, 'role_id' => $eventStaff->id, 'fir_id' => null]);
+        $run = IntegrationRun::factory()->create(['approved_by' => 1]);
+        Schema::table('role_assignments', fn (Blueprint $table) => $table->dropForeign(['user_id']));
+        DB::table('role_assignments')->update(['user_id' => 1000002]);
+
+        $this->upgrade();
+
+        $this->assertTrue(User::query()->findOrFail(1000002)->roleAssignments()->where('role_id', $eventStaff->id)->exists());
+        $this->assertSame(1000001, $run->fresh()->approved_by);
+
+        User::query()->findOrFail(1000002)->delete();
+        $this->assertDatabaseMissing('role_assignments', ['role_id' => $eventStaff->id]);
+    }
+
+    public function test_accounts_are_left_alone_when_a_cid_is_also_another_accounts_id(): void
+    {
+        $this->makeReleaseCandidateSchema();
+        $this->insertReleaseCandidateAccount(1, 1000001);
+        $this->insertReleaseCandidateAccount(1000001, 1000002);
+
+        try {
+            $this->upgrade();
+            $this->fail('The upgrade went ahead.');
+        } catch (RuntimeException) {
+            $this->assertTrue(Schema::hasColumn('users', 'vatsim_cid'));
+            $this->assertEqualsCanonicalizing([1, 1000001], User::query()->pluck('id')->all());
+        }
     }
 
     public function test_the_assignment_source_and_the_book_positions_permission_are_removed(): void
@@ -105,6 +157,8 @@ class UpgradeFromReleaseCandidatesTest extends TestCase
     public function test_a_2_0_database_is_left_as_it_is(): void
     {
         $user = User::factory()->controller(fir: $this->copenhagen)->admin()->create();
+        $custom = Role::query()->create(['name' => 'Controller', 'permissions' => [Permission::ViewEvents]]);
+        $user->roleAssignments()->create(['role_id' => $custom->id]);
         $roles = DB::table('roles')->get();
 
         $this->upgrade();
@@ -112,7 +166,7 @@ class UpgradeFromReleaseCandidatesTest extends TestCase
         $this->assertSame([$user->id], User::query()->pluck('id')->all());
         $this->assertSame(ControllerGrantOrigin::Hand, ControllerGrant::query()->sole()->origin);
         $this->assertEquals($roles, DB::table('roles')->get());
-        $this->assertSame(1, $user->roleAssignments()->count());
+        $this->assertSame(2, $user->roleAssignments()->count());
     }
 
     /**

@@ -1,6 +1,6 @@
 <?php
 
-use App\Integrations\Integrations;
+use App\Auth\Controllers;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +17,9 @@ use Illuminate\Support\Facades\Schema;
  *   gave become hand grants, and those a Controller Source gave become source grants. Those the
  *   Controller Rule gave are dropped, because the rule is now worked out live.
  * - `role_assignments.source` is gone, and so is the `book-positions` permission.
+ *
+ * MySQL commits schema changes one by one, so every step checks what is left to do: if the upgrade
+ * stops part-way, running it again picks up where it stopped.
  */
 return new class extends Migration
 {
@@ -25,7 +28,7 @@ return new class extends Migration
      *
      * @var array<string, array{0: string, 1: string}>
      */
-    private const array ACCOUNT_REFERENCES = [
+    private const array AccountReferences = [
         'role_assignments' => ['user_id', 'cascade'],
         'shift_bookings' => ['user_id', 'cascade'],
         'staffing_interests' => ['user_id', 'cascade'],
@@ -36,13 +39,14 @@ return new class extends Migration
 
     public function up(): void
     {
-        if (Schema::hasColumn('users', 'vatsim_cid')) {
+        if ($this->accountsNeedKeyingByCid()) {
             $this->keyAccountsByCid();
         }
 
-        $this->turnControllerRoleIntoGrants();
-
+        // Only the release candidates had both the Controller role and who gave each assignment.
         if (Schema::hasColumn('role_assignments', 'source')) {
+            $this->turnControllerRoleIntoGrants();
+
             Schema::table('role_assignments', fn (Blueprint $table) => $table->dropColumn('source'));
         }
 
@@ -57,32 +61,83 @@ return new class extends Migration
         //
     }
 
+    /**
+     * Accounts still have their CID beside the id, or an earlier run stopped before every reference
+     * to them had its foreign key back.
+     */
+    private function accountsNeedKeyingByCid(): bool
+    {
+        return Schema::hasColumn('users', 'vatsim_cid')
+            || collect(self::AccountReferences)->contains(fn (array $reference, string $table) => ! $this->hasForeignKey($table, $reference[0]));
+    }
+
     private function keyAccountsByCid(): void
     {
-        foreach (self::ACCOUNT_REFERENCES as $table => [$column]) {
-            Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropForeign([$column]));
+        if (Schema::hasColumn('users', 'vatsim_cid')) {
+            $this->ensureCidsAndIdsDontOverlap();
+        }
 
-            DB::table($table)->whereNotNull($column)->update([
-                $column => DB::raw("(select vatsim_cid from users where users.id = {$table}.{$column})"),
-            ]);
+        foreach (self::AccountReferences as $table => [$column]) {
+            if ($this->hasForeignKey($table, $column)) {
+                Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropForeign([$column]));
+            }
+        }
+
+        if (Schema::hasColumn('users', 'vatsim_cid')) {
+            $this->moveAccountsToTheirCid();
+        }
+
+        Schema::table('users', fn (Blueprint $table) => $table->unsignedBigInteger('id')->change());
+
+        foreach (self::AccountReferences as $table => [$column, $onDelete]) {
+            if (! $this->hasForeignKey($table, $column)) {
+                Schema::table($table, fn (Blueprint $blueprint) => $blueprint->foreign($column)->references('id')->on('users')->onDelete($onDelete));
+            }
+        }
+
+        DB::table('sessions')->delete();
+    }
+
+    /**
+     * A reference still pointing at a surrogate id moves to that Account's CID, then each Account
+     * does. A reference already moved points at no surrogate id, so it is left alone.
+     */
+    private function moveAccountsToTheirCid(): void
+    {
+        foreach (self::AccountReferences as $table => [$column]) {
+            DB::table($table)
+                ->whereIn($column, DB::table('users')->whereColumn('id', '!=', 'vatsim_cid')->select('id'))
+                ->update([$column => DB::raw("(select vatsim_cid from users where users.id = {$table}.{$column})")]);
         }
 
         DB::table('users')->update(['id' => DB::raw('vatsim_cid')]);
 
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropUnique(['vatsim_cid']);
-        });
-
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn('vatsim_cid');
-            $table->unsignedBigInteger('id')->change();
-        });
-
-        foreach (self::ACCOUNT_REFERENCES as $table => [$column, $onDelete]) {
-            Schema::table($table, fn (Blueprint $blueprint) => $blueprint->foreign($column)->references('id')->on('users')->onDelete($onDelete));
+        if (Schema::hasIndex('users', ['vatsim_cid'], 'unique')) {
+            Schema::table('users', fn (Blueprint $table) => $table->dropUnique(['vatsim_cid']));
         }
 
-        DB::table('sessions')->delete();
+        Schema::table('users', fn (Blueprint $table) => $table->dropColumn('vatsim_cid'));
+    }
+
+    /**
+     * Moving an Account to its CID can't be told apart from a reference already moved when the CID
+     * is also another Account's surrogate id. CIDs start in the hundreds of thousands, so a Hub
+     * never gets there, but refuse rather than mix Accounts up.
+     */
+    private function ensureCidsAndIdsDontOverlap(): void
+    {
+        $overlap = DB::table('users')->whereColumn('id', '!=', 'vatsim_cid')
+            ->whereIn('vatsim_cid', DB::table('users')->whereColumn('id', '!=', 'vatsim_cid')->select('id'))
+            ->exists();
+
+        if ($overlap) {
+            throw new RuntimeException('An Account\'s CID is also another Account\'s id, so Accounts can\'t be keyed by CID safely. Nothing about Accounts was changed.');
+        }
+    }
+
+    private function hasForeignKey(string $table, string $column): bool
+    {
+        return collect(Schema::getForeignKeys($table))->contains(fn (array $foreignKey) => $foreignKey['columns'] === [$column]);
     }
 
     private function turnControllerRoleIntoGrants(): void
@@ -93,25 +148,27 @@ return new class extends Migration
             return;
         }
 
-        $sourceIsOn = app(Integrations::class)->controllerSource() !== null;
+        $sourceIsInCharge = app(Controllers::class)->sourceIsInCharge();
         $now = now();
 
         $grants = DB::table('role_assignments')->where('role_id', $role->id)->get()
             ->map(fn (object $assignment) => [
                 'user_id' => $assignment->user_id,
                 'fir_id' => $assignment->fir_id,
-                'origin' => match ($assignment->source ?? 'manual') {
+                'origin' => match ($assignment->source) {
                     'manual' => 'hand',
-                    default => $sourceIsOn ? 'source' : null,
+                    default => $sourceIsInCharge ? 'source' : null,
                 },
                 'created_at' => $assignment->created_at ?? $now,
                 'updated_at' => $now,
             ])
             ->filter(fn (array $grant) => $grant['origin'] !== null);
 
-        DB::table('controller_grants')->insertOrIgnore($grants->values()->all());
-        DB::table('role_assignments')->where('role_id', $role->id)->delete();
-        DB::table('roles')->where('id', $role->id)->delete();
+        DB::transaction(function () use ($grants, $role) {
+            DB::table('controller_grants')->insertOrIgnore($grants->values()->all());
+            DB::table('role_assignments')->where('role_id', $role->id)->delete();
+            DB::table('roles')->where('id', $role->id)->delete();
+        });
     }
 
     private function removePermission(string $permission): void
