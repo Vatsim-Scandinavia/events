@@ -70,8 +70,8 @@ class EventOccurrence extends Model
     }
 
     /**
-     * Dates that aren't cancelled, on their own or because the whole event was. The query
-     * form of isCancelled().
+     * Occurrences that aren't cancelled, on their own or because the whole Event was. The
+     * query form of isCancelled().
      *
      * @param  Builder<self>  $query
      */
@@ -83,7 +83,7 @@ class EventOccurrence extends Model
     }
 
     /**
-     * Dates still to come: not cancelled and not yet ended, so including one under way.
+     * Occurrences still to come: not cancelled and not yet ended, so including one under way.
      *
      * @param  Builder<self>  $query
      */

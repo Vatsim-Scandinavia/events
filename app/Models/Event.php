@@ -215,8 +215,8 @@ class Event extends Model
     }
 
     /**
-     * The next date that hasn't ended and isn't cancelled, or null when there is none or
-     * the whole event is cancelled.
+     * The next Occurrence that hasn't ended and isn't cancelled, or null when there is none
+     * or the whole Event is cancelled.
      */
     public function nextOccurrence(): ?EventOccurrence
     {
@@ -224,9 +224,9 @@ class Event extends Model
     }
 
     /**
-     * The date to show a visitor: the next one, else the next one that hasn't ended even
-     * though it's cancelled, or the most recent one once they all have. Unlike
-     * nextOccurrence(), there is always one to show while the event has any dates.
+     * The Occurrence to show a visitor: the next one, else the next one that hasn't ended
+     * even though it's cancelled, or the most recent one once they all have. Unlike
+     * nextOccurrence(), there is always one to show while the Event has any Occurrences.
      */
     public function occurrenceToShow(): ?EventOccurrence
     {
