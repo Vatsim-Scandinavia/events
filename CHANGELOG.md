@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.1.0](https://github.com/Vatsim-Scandinavia/events/compare/v2.0.1...v2.1.0) (2026-12-12)
+
+
+### Features
+
+* keep Discord Announcements up to date and post Reminders before each date ([#338](https://github.com/Vatsim-Scandinavia/events/issues/338)) ([38cef90](https://github.com/Vatsim-Scandinavia/events/commit/38cef9030b2b7f05f6b62254b74e42d0fcc192dc))
+* require every Section to have a name ([#343](https://github.com/Vatsim-Scandinavia/events/issues/343)) ([dab73a8](https://github.com/Vatsim-Scandinavia/events/commit/dab73a8caa2ae03d5ce67524cca5604570aca9d8))
+* show the Roster message as a Components V2 card ([#342](https://github.com/Vatsim-Scandinavia/events/issues/342)) ([7d9be5a](https://github.com/Vatsim-Scandinavia/events/commit/7d9be5a429c5f1d289bfcfde3f0eb057b3b069c1)), closes [#340](https://github.com/Vatsim-Scandinavia/events/issues/340)
+
+
+### Bug fixes
+
+* count Event descriptions as readers see them and wrap long links ([#352](https://github.com/Vatsim-Scandinavia/events/issues/352)) ([9b29ca3](https://github.com/Vatsim-Scandinavia/events/commit/9b29ca3fa68e73e177ea75887574c447416123bd))
+
 ## [2.0.1](https://github.com/Vatsim-Scandinavia/events/compare/v2.0.0...v2.0.1) (2026-12-12)
 
 
