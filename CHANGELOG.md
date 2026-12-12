@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1](https://github.com/Vatsim-Scandinavia/events/compare/v2.0.0...v2.0.1) (2026-12-12)
+
+
+### Bug fixes
+
+* upgrade databases made by the 2.0 release candidates ([#334](https://github.com/Vatsim-Scandinavia/events/issues/334)) ([d43194a](https://github.com/Vatsim-Scandinavia/events/commit/d43194ad49f34756acd0bc76a9d2f22f0c85860d))
+
 ## [2.0.0](https://github.com/Vatsim-Scandinavia/events/compare/v1.2.2...v2.0.0) (2026-12-09)
 
 
