@@ -114,11 +114,9 @@ class EventReminders extends Feature
      */
     public function switchedOff(): void
     {
-        foreach (Reminder::query()->whereNotNull('message_id')->get() as $reminder) {
-            WithdrawMessage::dispatch((string) $reminder->posted_webhook, (string) $reminder->message_id)->afterCommit();
+        foreach (Reminder::query()->get() as $reminder) {
+            $reminder->withdrawLater();
         }
-
-        Reminder::query()->delete();
     }
 
     /**

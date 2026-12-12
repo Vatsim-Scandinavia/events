@@ -174,11 +174,9 @@ class RosterMessages extends Feature implements EventFields
      */
     public function switchedOff(): void
     {
-        foreach (RosterMessage::query()->whereNotNull('message_id')->get() as $message) {
-            DeleteRosterMessage::dispatch((string) $message->posted_webhook, (string) $message->message_id)->afterCommit();
+        foreach (RosterMessage::query()->get() as $message) {
+            $message->withdrawLater();
         }
-
-        RosterMessage::query()->delete();
     }
 
     public function needsAttention(): array

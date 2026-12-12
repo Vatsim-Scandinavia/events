@@ -19,16 +19,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?string $webhook
  * @property ?string $channel_id Null until Discord confirms it.
  * @property ?string $webhook_name
- * @property ?string $posted_webhook
- * @property ?string $message_id
- * @property ?string $rendered_hash
- * @property ?string $failure
  * @property ?CarbonImmutable $cleared_through Null until Clearing first watches the channel.
  * @property ?string $clearing_failure
  * @property ?CarbonImmutable $clearing_failed_at When Clearing was last turned down for good, not for an outage.
  */
 class RosterMessage extends Model
 {
+    use HubMessage;
+
     protected $table = 'discord_roster_messages';
 
     /**
@@ -64,5 +62,35 @@ class RosterMessage extends Model
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
+    }
+
+    /**
+     * The webhook wanted on the Event. One posted through a webhook since replaced is deleted,
+     * then posted again through the new one.
+     */
+    protected function webhookToPostThrough(): ?string
+    {
+        return $this->webhook;
+    }
+
+    /**
+     * A Roster stays up while its Event has one: deleted in Discord, it's posted again.
+     */
+    protected function repostsWhenDeletedInDiscord(): bool
+    {
+        return true;
+    }
+
+    /**
+     * A webhook saved while Discord was down learns its channel from its first post. Written
+     * apart from the model, so a form save of a new webhook meanwhile isn't overwritten.
+     *
+     * @param  array{id: string, channel_id: ?string, name: ?string}  $reply
+     * @return void
+     */
+    protected function posted(array $reply): void
+    {
+        self::query()->whereKey($this->id)->whereNull('channel_id')
+            ->update(['channel_id' => $reply['channel_id'], 'webhook_name' => $reply['name']]);
     }
 }

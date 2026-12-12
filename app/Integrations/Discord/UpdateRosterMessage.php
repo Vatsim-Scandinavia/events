@@ -7,9 +7,6 @@ use App\Models\Event;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Queue\Middleware\WithoutOverlapping;
-use Illuminate\Support\Facades\DB;
-use Throwable;
 
 /**
  * Brings one Event's Roster message in line with its staffing and webhook as they are when the
@@ -20,45 +17,12 @@ use Throwable;
  */
 class UpdateRosterMessage implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
+    use CoalescedPerEvent;
     use Queueable;
 
-    /** How long to wait for more changes before editing. */
-    public const int COALESCE_SECONDS = 5;
-
-    public int $tries = 5;
-
-    /** Discord is down or rate-limiting: wait longer each time. */
-    public array $backoff = [10, 60, 300, 900];
-
-    public function __construct(public int $eventId) {}
-
-    /**
-     * Queue it once the change that caused it is committed. Discord being down never fails
-     * that change, even where the queue runs jobs straight away: the queue or the sweep tries
-     * again.
-     */
-    public static function soon(int $eventId): void
+    protected function lockPrefix(): string
     {
-        DB::afterCommit(function () use ($eventId) {
-            try {
-                static::dispatch($eventId)->delay(self::COALESCE_SECONDS);
-            } catch (Throwable $exception) {
-                report($exception);
-            }
-        });
-    }
-
-    public function uniqueId(): string
-    {
-        return (string) $this->eventId;
-    }
-
-    /**
-     * @return list<object>
-     */
-    public function middleware(): array
-    {
-        return [(new WithoutOverlapping((string) $this->eventId))->releaseAfter(10)->expireAfter(120)];
+        return 'roster';
     }
 
     /**
@@ -75,72 +39,26 @@ class UpdateRosterMessage implements ShouldBeUniqueUntilProcessing, ShouldQueue
 
         $event = Event::query()->find($this->eventId);
 
-        try {
-            // The old message goes before anything new is posted, so the channel never shows two.
-            if ($message->message_id !== null && ($event === null || $message->posted_webhook !== $message->webhook)) {
-                $this->deletePosted($message);
-            }
+        if ($event === null) {
+            $message->withdraw();
+            $message->delete();
 
-            if ($event === null) {
-                $message->delete();
-
-                return;
-            }
-
-            if ($message->webhook === null) {
-                // Unless a new webhook was set on the Event meanwhile.
-                RosterMessage::query()->whereKey($message->id)->whereNull('webhook')->delete();
-
-                return;
-            }
-
-            // Nothing is shown before the Event is public.
-            if ($event->isDraft()) {
-                return;
-            }
-
-            $content = RosterMessageContent::for($event);
-            $hash = hash('sha256', (string) json_encode($content));
-
-            if ($message->message_id !== null && $message->rendered_hash === $hash && $message->failure === null) {
-                return;
-            }
-
-            $webhook = new Webhook($message->webhook);
-
-            if ($message->message_id === null || ! $webhook->edit($message->message_id, $content)) {
-                $posted = $webhook->post($content);
-                $message->fill(['posted_webhook' => $message->webhook, 'message_id' => $posted['id']]);
-
-                // A webhook saved while Discord was down learns its channel from its first post.
-                RosterMessage::query()->whereKey($message->id)->whereNull('channel_id')
-                    ->update(['channel_id' => $posted['channel_id'], 'webhook_name' => $posted['name']]);
-            }
-
-            $message->fill(['rendered_hash' => $hash, 'failure' => null])->save();
-        } catch (WebhookRefused $refused) {
-            $message->update(['failure' => $refused->getMessage()]);
-        } catch (ConnectionFailed $failed) {
-            $message->update(['failure' => $failed->getMessage()]);
-
-            throw $failed;
-        }
-    }
-
-    /**
-     * Deletes the message through the webhook that posted it. One Discord no longer knows, or
-     * won't let delete it, leaves nothing more to try.
-     *
-     * @throws ConnectionFailed
-     */
-    private function deletePosted(RosterMessage $message): void
-    {
-        try {
-            (new Webhook((string) $message->posted_webhook))->delete((string) $message->message_id);
-        } catch (WebhookRefused) {
-            //
+            return;
         }
 
-        $message->fill(['posted_webhook' => null, 'message_id' => null, 'rendered_hash' => null])->save();
+        if ($message->webhook === null) {
+            $message->withdraw();
+            // Unless a new webhook was set on the Event meanwhile.
+            RosterMessage::query()->whereKey($message->id)->whereNull('webhook')->delete();
+
+            return;
+        }
+
+        // Nothing is shown before the Event is public, and an Event is never unpublished.
+        if ($event->isDraft()) {
+            return;
+        }
+
+        $message->show(RosterMessageContent::for($event));
     }
 }

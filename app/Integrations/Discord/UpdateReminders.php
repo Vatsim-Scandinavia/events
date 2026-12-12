@@ -8,10 +8,7 @@ use App\Models\EventOccurrence;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
-use Throwable;
 
 /**
  * Brings one Event's Reminders in line with its dates as they are when the job runs: posts one
@@ -22,47 +19,15 @@ use Throwable;
  */
 class UpdateReminders implements ShouldBeUniqueUntilProcessing, ShouldQueue
 {
+    use CoalescedPerEvent;
     use Queueable;
-
-    /** How long to wait for more changes before editing. */
-    public const int COALESCE_SECONDS = 5;
 
     /** How long a Reminder that gave up stays on the Integrations page after its date ends. */
     public const int GAVE_UP_SHOWN_HOURS = 24;
 
-    public int $tries = 5;
-
-    /** Discord is down or rate-limiting: wait longer each time. */
-    public array $backoff = [10, 60, 300, 900];
-
-    public function __construct(public int $eventId) {}
-
-    /**
-     * Queue it once the change that caused it is committed. Discord being down never fails
-     * that change: the queue or the sweep tries again.
-     */
-    public static function soon(int $eventId): void
+    protected function lockPrefix(): string
     {
-        DB::afterCommit(function () use ($eventId) {
-            try {
-                static::dispatch($eventId)->delay(self::COALESCE_SECONDS);
-            } catch (Throwable $exception) {
-                report($exception);
-            }
-        });
-    }
-
-    public function uniqueId(): string
-    {
-        return (string) $this->eventId;
-    }
-
-    /**
-     * @return list<object>
-     */
-    public function middleware(): array
-    {
-        return [(new WithoutOverlapping("reminders-{$this->eventId}"))->releaseAfter(10)->expireAfter(120)];
+        return 'reminders';
     }
 
     /**
@@ -147,15 +112,7 @@ class UpdateReminders implements ShouldBeUniqueUntilProcessing, ShouldQueue
         /** @var Event $event */
         $reminder ??= new Reminder(['event_id' => $this->eventId, 'event_occurrence_id' => $occurrenceId]);
 
-        try {
-            $reminder->show(EventsChannelContent::reminder($event, $occurrence, $roleId));
-        } catch (WebhookRefused $refused) {
-            $reminder->fill(['failure' => $refused->getMessage()])->save();
-        } catch (ConnectionFailed $failed) {
-            $reminder->fill(['failure' => $failed->getMessage()])->save();
-
-            throw $failed;
-        }
+        $reminder->show(EventsChannelContent::reminder($event, $occurrence, $roleId));
     }
 
     /**
