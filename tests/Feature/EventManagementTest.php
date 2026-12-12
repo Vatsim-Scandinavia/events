@@ -188,6 +188,20 @@ class EventManagementTest extends TestCase
         $this->put("/events/{$event->getRouteKey()}", $this->payload(['fir_id' => $event->fir_id, 'description' => str_repeat('a', 5001)]))->assertSessionHasErrors('description');
     }
 
+    public function test_upgrading_turns_links_the_editor_saved_escaped_into_links(): void
+    {
+        $url = 'https://wiki.example.com/books/charts/page/eftp-tampere-pirkkala';
+        $typed = Event::factory()->create(['description' => "Read the \\[Pilot Briefing\\]({$url}) first."]);
+        $pasted = Event::factory()->create(['description' => "\\[Pilot Briefing\\]([{$url}]({$url}))\n\\[Charts\\]([https://example.com/a\\_b](https://example.com/a_b))"]);
+        $literal = Event::factory()->create(['description' => 'Bring \\[your own\\] charts, \\[Unsafe\\](javascript:alert(1)) and [Kept](https://example.com).']);
+
+        (require database_path('migrations/2026_12_12_221819_repair_escaped_links_in_event_descriptions.php'))->up();
+
+        $this->assertSame("Read the [Pilot Briefing]({$url}) first.", $typed->fresh()->description);
+        $this->assertSame("[Pilot Briefing]({$url})\n[Charts](https://example.com/a_b)", $pasted->fresh()->description);
+        $this->assertSame('Bring \\[your own\\] charts, \\[Unsafe\\](javascript:alert(1)) and [Kept](https://example.com).', $literal->fresh()->description);
+    }
+
     public function test_staff_can_mark_suggested_routes_as_mandatory(): void
     {
         $this->actingAs($this->staff)->post('/events', $this->payload(['routes' => [
