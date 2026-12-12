@@ -37,6 +37,13 @@ class RosterMessage extends Model
     protected $fillable = ['event_id', 'webhook', 'channel_id', 'webhook_name', 'posted_webhook', 'message_id', 'rendered_hash', 'failure', 'cleared_through', 'clearing_failure', 'clearing_failed_at'];
 
     /**
+     * Webhooks are secrets, so they're never serialized.
+     *
+     * @var list<string>
+     */
+    protected $hidden = ['webhook', 'posted_webhook'];
+
+    /**
      * Anyone holding a webhook can post to its channel, so they're encrypted at rest.
      *
      * @return array<string, string>

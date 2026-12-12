@@ -5,24 +5,22 @@ namespace App\Integrations\Discord;
 use App\Events\EventPublished;
 use App\Integrations\Feature;
 use App\Integrations\Integrations;
-use App\Models\Event;
 use App\Models\EventOccurrence;
-use App\Services\DisplayTime;
-use App\Services\EventBanners;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\RequestException;
+use App\Staffing\StaffingChanged;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event as Events;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 
 /**
- * Announces each Event in the Hub-wide events channel once, when it's first published.
- * Discord being down or slow never stops staff publishing: failures are logged and skipped.
+ * Announces each Event in the Events channel when it's published, and keeps the Announcement
+ * showing its next date that isn't cancelled (UpdateAnnouncement) until it's Withdrawn. A sweep
+ * every few minutes moves Announcements on once their date ends, Withdraws stale ones and
+ * catches anything missed. Discord being down never stops staff.
+ *
+ * Switched off, it Withdraws every Announcement and forgets them.
  */
 class EventAnnouncements extends Feature
 {
-    /** How many upcoming dates to list before "and N more". */
-    private const MAX_DATES = 5;
+    public const int DEFAULT_STALE_LIMIT_DAYS = 14;
 
     public function key(): string
     {
@@ -36,7 +34,7 @@ class EventAnnouncements extends Feature
 
     public function description(): string
     {
-        return 'Posts each event in the events channel once, when it’s published.';
+        return 'Announces each event in the events channel when it’s published, keeps the announcement up to date and deletes it once nothing is left to come or it has been up for the stale limit.';
     }
 
     public function boot(): void
@@ -46,87 +44,80 @@ class EventAnnouncements extends Feature
                 return;
             }
 
-            $this->announce($published->event);
+            Announcement::query()->firstOrCreate(['event_id' => $published->event->id]);
+            UpdateAnnouncement::soon($published->event->id);
+        });
+
+        Events::listen(StaffingChanged::class, function (StaffingChanged $changed) {
+            if (! $this->isOn()) {
+                return;
+            }
+
+            $eventIds = EventOccurrence::query()->whereKey($changed->occurrenceIds)->distinct()->pluck('event_id')
+                // A deleted Event's dates are gone, but its Announcement is still there to Withdraw.
+                ->merge(Announcement::query()->whereDoesntHave('event')->pluck('event_id'));
+
+            foreach (Announcement::query()->whereIn('event_id', $eventIds)->whereNull('withdrawn_at')->pluck('event_id') as $eventId) {
+                UpdateAnnouncement::soon($eventId);
+            }
         });
     }
 
-    private function announce(Event $event): void
+    /**
+     * The sweep: it isn't a sync, so it doesn't record runs every five minutes.
+     */
+    public function scheduled(Schedule $schedule): void
     {
-        $webhook = (string) app(Integrations::class)->configuration(app(Discord::class))->get('events_webhook');
+        $schedule->call(fn () => $this->sweep())
+            ->name('integrations:discord.announcements')
+            ->everyFiveMinutes()
+            ->when(fn () => $this->isOn());
+    }
 
-        if (blank($webhook)) {
-            return;
-        }
-
-        try {
-            Http::withoutRedirecting()->timeout(5)->post($webhook, [
-                'embeds' => [$this->embed($event)],
-                // Event names are typed by staff, so never let them ping anyone.
-                'allowed_mentions' => ['parse' => []],
-            ])->throw();
-        } catch (ConnectionException|RequestException $e) {
-            // Connection errors name the URL they called, and the webhook URL is a secret.
-            Log::warning('Could not announce the event on Discord.', [
-                'event' => $event->id,
-                'exception' => str_replace($webhook, '[webhook]', $e->getMessage()),
-            ]);
+    /**
+     * Queue every Announcement not yet Withdrawn to be brought in line. Nothing is sent from
+     * here, and one that hasn't changed isn't edited.
+     */
+    public function sweep(): void
+    {
+        foreach (Announcement::query()->whereNull('withdrawn_at')->pluck('event_id') as $eventId) {
+            UpdateAnnouncement::soon($eventId);
         }
     }
 
     /**
-     * @return array<string, mixed>
+     * How many days an Announcement stays up before it's Withdrawn as stale.
      */
-    private function embed(Event $event): array
+    public function staleLimitDays(): int
     {
-        $embed = [
-            'title' => $event->name,
-            'url' => route('events.show', $event),
-            'description' => $event->summary !== null ? Discord::plain($event->summary) : null,
-            'fields' => array_values(array_filter([
-                $event->fir ? ['name' => 'FIR', 'value' => "{$event->fir->name} ({$event->fir->icao})", 'inline' => true] : null,
-                ['name' => 'Dates (UTC)', 'value' => $this->dates($event), 'inline' => false],
-                $this->rosterChannel($event),
-            ])),
-        ];
+        $days = (int) app(Integrations::class)->configuration(app(Discord::class))->get('announcement_stale_days');
 
-        if ($banner = app(EventBanners::class)->url($event->banner_path)) {
-            $embed['image'] = ['url' => $banner];
-        }
-
-        return array_filter($embed, fn (mixed $value) => $value !== null);
+        return $days > 0 ? $days : self::DEFAULT_STALE_LIMIT_DAYS;
     }
 
     /**
-     * Where to follow the Event's staffing, when it has a Roster channel.
-     *
-     * @return ?array{name: string, value: string, inline: bool}
+     * Announcements that would no longer be kept up to date are Withdrawn, and forgotten.
      */
-    private function rosterChannel(Event $event): ?array
+    public function switchedOff(): void
     {
-        $channelId = RosterMessage::query()->where('event_id', $event->id)->whereNotNull('webhook')->value('channel_id');
-
-        return $channelId ? ['name' => 'Roster channel', 'value' => "<#{$channelId}>", 'inline' => false] : null;
-    }
-
-    /**
-     * The dates still to come that aren't cancelled, one per line. An event that runs past
-     * midnight UTC shows the day it ends too.
-     */
-    private function dates(Event $event): string
-    {
-        $upcoming = $event->occurrences()->orderBy('starts_at')->get()
-            ->reject(fn (EventOccurrence $occurrence) => $occurrence->hasEnded() || $occurrence->isCancelled());
-
-        $lines = $upcoming->take(self::MAX_DATES)->map(fn (EventOccurrence $occurrence) => (new DisplayTime)->span($occurrence->starts_at, $occurrence->ends_at));
-
-        if ($upcoming->count() > self::MAX_DATES) {
-            $lines->push('and '.($upcoming->count() - self::MAX_DATES).' more');
+        foreach (Announcement::query()->whereNotNull('message_id')->get() as $announcement) {
+            WithdrawMessage::dispatch((string) $announcement->posted_webhook, (string) $announcement->message_id)->afterCommit();
         }
 
-        return $lines->implode("\n") ?: 'No upcoming dates.';
+        Announcement::query()->delete();
     }
 
-    private function isOn(): bool
+    public function needsAttention(): array
+    {
+        return Announcement::query()
+            ->whereNotNull('failure')
+            ->with('event')
+            ->get()
+            ->map(fn (Announcement $announcement) => ($announcement->event->name ?? "Deleted event {$announcement->event_id}").": announcement not updated. {$announcement->failure}")
+            ->all();
+    }
+
+    public function isOn(): bool
     {
         return app(Integrations::class)->isOn(app(Discord::class), $this);
     }

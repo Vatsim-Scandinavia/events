@@ -51,7 +51,7 @@ readonly class Webhook
      */
     public function post(array $message): array
     {
-        $response = $this->send(fn (PendingRequest $http) => $http->post("{$this->url}?wait=true", $message));
+        $response = $this->send(fn (PendingRequest $http) => $http->post("{$this->url}?wait=true{$this->components($message, '&')}", $message));
         $id = $response->json('id');
 
         if (! is_string($id)) {
@@ -74,7 +74,7 @@ readonly class Webhook
      */
     public function edit(string $messageId, array $message): bool
     {
-        return $this->sendToMessage(fn (PendingRequest $http) => $http->patch("{$this->url}/messages/{$messageId}", $message));
+        return $this->sendToMessage(fn (PendingRequest $http) => $http->patch("{$this->url}/messages/{$messageId}{$this->components($message, '?')}", $message));
     }
 
     /**
@@ -86,6 +86,18 @@ readonly class Webhook
     public function delete(string $messageId): void
     {
         $this->sendToMessage(fn (PendingRequest $http) => $http->delete("{$this->url}/messages/{$messageId}"));
+    }
+
+    /**
+     * Discord only takes components from a webhook it didn't make for an app when asked to.
+     *
+     * @param  array<string, mixed>  $message
+     * @param  string  $separator
+     * @return string
+     */
+    private function components(array $message, string $separator): string
+    {
+        return array_key_exists('components', $message) ? "{$separator}with_components=true" : '';
     }
 
     /**

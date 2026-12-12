@@ -76,3 +76,21 @@ The Hub's one message in a Roster channel, showing the Roster of the Event's nex
 **Clearing**:
 Removing every message from a Roster channel except pinned messages and the Roster message, once an Occurrence that wasn't cancelled has ended.
 _Avoid_: Reset, purge, cleanup
+
+**Events channel**:
+The one Hub-wide text channel in the vACC's Discord server where Announcements and Reminders are posted.
+
+**Announcement**:
+The Hub's one message in the Events channel for an Event, kept up to date with what it shows until it is Withdrawn.
+_Avoid_: Event post, published message
+
+**Reminder**:
+The Hub's message in the Events channel shortly before one Occurrence starts, pinging the Event notification role. Cancelled Occurrences get none.
+_Avoid_: Notification, alert
+
+**Event notification role**:
+The one Discord role whose members want a ping before each Occurrence.
+
+**Withdrawing**:
+Deleting an Announcement or Reminder from the Events channel once it no longer points at anything still to come, or once an Announcement has been up long enough to go stale.
+_Avoid_: Clearing (that is for Roster channels only), purge

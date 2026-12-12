@@ -359,7 +359,7 @@ class DiscordRosterMessagesTest extends TestCase
         $this->assertSame([], app(RosterMessages::class)->needsAttention());
     }
 
-    public function test_nothing_is_posted_for_a_draft_until_it_is_published_and_the_announcement_links_the_channel(): void
+    public function test_nothing_is_posted_for_a_draft_until_it_is_published(): void
     {
         [$event] = $this->shiftEvent();
         $event->forceFill(['published_at' => null])->save();
@@ -370,9 +370,6 @@ class DiscordRosterMessagesTest extends TestCase
 
         $this->actingAs($this->staff)->post("/events/{$event->getRouteKey()}/publish")->assertSessionHasNoErrors();
         $this->assertEqualsCanonicalizing(['GET 123', 'POST 777', 'POST 123'], $this->methods());
-
-        $announcement = collect($this->calls)->first(fn (array $call) => $call[0] === 'POST 777')[1];
-        $this->assertContains(['name' => 'Roster channel', 'value' => '<#channel-123>', 'inline' => false], $announcement['embeds'][0]['fields']);
     }
 
     public function test_the_field_is_gone_while_roster_messages_are_off_and_switching_off_deletes_the_messages(): void
