@@ -88,7 +88,7 @@ class StaffingController extends Controller
             'roster.*.end' => ['required', 'integer'],
             'publish' => ['sometimes', 'boolean'],
         ], [
-            'positions.*.label.required' => 'Give every section a name.',
+            'positions.*.label.required' => 'One or more sections haven’t been named.',
             'positions.*.label.max' => 'Keep section names to 40 characters.',
         ]);
 

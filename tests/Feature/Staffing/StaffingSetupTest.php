@@ -251,10 +251,10 @@ class StaffingSetupTest extends TestCase
 
         foreach ([null, '', '   '] as $label) {
             $this->savePlan(['positions' => [['kind' => 'section', 'label' => $label]]])
-                ->assertSessionHasErrors(['positions.0.label' => 'Give every section a name.']);
+                ->assertSessionHasErrors(['positions.0.label' => 'One or more sections haven’t been named.']);
         }
         $this->savePlan(['positions' => [['kind' => 'section']]])
-            ->assertSessionHasErrors(['positions.0.label' => 'Give every section a name.']);
+            ->assertSessionHasErrors(['positions.0.label' => 'One or more sections haven’t been named.']);
 
         $this->savePlan(['positions' => [['kind' => 'section', 'label' => str_repeat('a', 41)]]])
             ->assertSessionHasErrors(['positions.0.label' => 'Keep section names to 40 characters.']);
