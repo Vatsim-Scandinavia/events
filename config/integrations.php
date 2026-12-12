@@ -40,6 +40,9 @@ return [
         'discord' => [
             'events_webhook' => env('DISCORD_EVENTS_WEBHOOK'),
             'bot_token' => env('DISCORD_BOT_TOKEN'),
+            'announcement_stale_days' => env('DISCORD_ANNOUNCEMENT_STALE_DAYS'),
+            'reminder_lead_minutes' => env('DISCORD_REMINDER_LEAD_MINUTES'),
+            'event_notification_role' => env('DISCORD_EVENT_NOTIFICATION_ROLE'),
         ],
     ],
 

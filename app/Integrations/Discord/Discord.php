@@ -40,7 +40,7 @@ class Discord extends Integration
 
     public function description(): string
     {
-        return 'Your vACC’s Discord server: published events are announced in its events channel, each event’s roster is kept up to date in its own channel, and that channel can be cleared once a date has ended.';
+        return 'Your vACC’s Discord server: published events are announced in its events channel and reminded of before each date, each event’s roster is kept up to date in its own channel, and that channel can be cleared once a date has ended.';
     }
 
     public function settings(): array
@@ -53,7 +53,31 @@ class Discord extends Integration
                 ['string', 'max:255', 'regex:'.self::WEBHOOK_PATTERN],
                 secret: true,
                 required: false,
-                description: 'A webhook on the channel events are announced in (Server Settings → Integrations → Webhooks → Copy Webhook URL).',
+                description: 'A webhook on the channel events are announced and reminded of in (Server Settings → Integrations → Webhooks → Copy Webhook URL).',
+            ),
+            new Setting(
+                'announcement_stale_days',
+                'Announcement stale limit (days)',
+                'DISCORD_ANNOUNCEMENT_STALE_DAYS',
+                ['integer', 'between:1,365'],
+                required: false,
+                description: 'How long an announcement stays up before it’s deleted, even if the event has dates left. Leave empty for '.EventAnnouncements::DEFAULT_STALE_LIMIT_DAYS.' days.',
+            ),
+            new Setting(
+                'reminder_lead_minutes',
+                'Reminder lead time (minutes)',
+                'DISCORD_REMINDER_LEAD_MINUTES',
+                ['integer', 'between:1,10080'],
+                required: false,
+                description: 'How long before each date starts its reminder is posted. Leave empty for '.EventReminders::DEFAULT_LEAD_MINUTES.' minutes.',
+            ),
+            new Setting(
+                'event_notification_role',
+                'Event notification role ID',
+                'DISCORD_EVENT_NOTIFICATION_ROLE',
+                ['string', 'regex:/^\\d{17,20}$/'],
+                required: false,
+                description: 'The role reminders ping (Server Settings → Roles → right-click the role → Copy Role ID, with Developer Mode on). Leave empty to post reminders without a ping.',
             ),
             new Setting(
                 'bot_token',
@@ -69,12 +93,12 @@ class Discord extends Integration
 
     public function features(): array
     {
-        return [new EventAnnouncements, new RosterMessages, new ClearRosterChannels];
+        return [new EventAnnouncements, new EventReminders, new RosterMessages, new ClearRosterChannels];
     }
 
     public function testConnection(Configuration $configuration): void
     {
-        if ($configuration->hasFeature('announcements')) {
+        if ($configuration->hasFeature('announcements') || $configuration->hasFeature('reminders')) {
             $this->checkWebhook($configuration->get('events_webhook'), 'events channel');
         }
 
