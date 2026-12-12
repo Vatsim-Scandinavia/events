@@ -18,7 +18,7 @@ export type StaffingPageProps = {
     occurrence: StaffOccurrence;
     positions: PositionWithShifts[];
     // Every Section, even one with no positions under it.
-    sections: { id: number; label: string | null; sort: number }[];
+    sections: { id: number; label: string; sort: number }[];
     interests: StaffInterest[];
     roster: RosterEntry[];
     controllers: Controller[];
@@ -53,7 +53,7 @@ export function draftFrom({ positions, sections, roster }: StaffingPageProps, ne
         })),
         ...sections.map((section) => ({
             sort: section.sort,
-            row: { kind: 'section', key: newKey(), id: section.id, label: section.label ?? '' } as DraftRow,
+            row: { kind: 'section', key: newKey(), id: section.id, label: section.label } as DraftRow,
         })),
     ].sort((a, b) => a.sort - b.sort);
 
@@ -92,7 +92,7 @@ export function timelineRows({ draft, update }: DraftProps, highlighted?: (key: 
         row.kind === 'section'
             ? {
                   id: row.key,
-                  label: row.label ? `section ${row.label}` : 'unnamed section',
+                  label: row.label ? `section ${row.label}` : 'new section',
                   section: {
                       name: row.label,
                       isNew: row.id === null,

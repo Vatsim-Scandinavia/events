@@ -151,14 +151,11 @@ function InterestForm({ occurrenceId, positions, mine }: { occurrenceId: number;
                 <div className="grid gap-2 sm:grid-cols-2">
                     {withSectionHeadings(positions).map(({ item: position, heading }) => (
                         <Fragment key={position.id}>
-                            {heading &&
-                                (heading.label === null ? (
-                                    <hr className="col-span-full my-1" />
-                                ) : (
-                                    <p className="col-span-full mt-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                                        {heading.label}
-                                    </p>
-                                ))}
+                            {heading && (
+                                <p className="col-span-full mt-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                    {heading.label}
+                                </p>
+                            )}
                             {/* Top-aligned, so a position with a note keeps its checkbox on the callsign's line. */}
                             <Label className="cursor-pointer items-start rounded-lg px-3 py-3 font-normal ring-1 ring-foreground/10 has-checked:bg-primary/10 has-checked:ring-primary/50">
                                 <input

@@ -387,7 +387,7 @@ export default function Timeline({
                                         ) : (
                                             <input
                                                 aria-label="Section name"
-                                                placeholder="Section name (optional)"
+                                                placeholder="Section name"
                                                 maxLength={40}
                                                 autoFocus={row.section.isNew && row.section.name === ''}
                                                 value={row.section.name}

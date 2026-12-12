@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\EventSection;
 use App\Models\User;
 use App\Staffing\StaffingPlan;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -204,14 +205,14 @@ class StaffingSetupTest extends TestCase
         $this->savePlan(['positions' => [
             ['kind' => 'section', 'id' => null, 'label' => '  Kastrup  '],
             ['kind' => 'position', 'key' => -1, 'callsign' => 'EKCH_TWR'],
-            ['kind' => 'section', 'id' => null, 'label' => ''],
+            ['kind' => 'section', 'id' => null, 'label' => 'Approach'],
             ['kind' => 'position', 'key' => -2, 'callsign' => 'EKCH_APP'],
         ]])->assertSessionHasNoErrors();
 
-        [$kastrup, $blank] = $this->event->sections()->get()->all();
-        $this->assertSame(['Kastrup', null], [$kastrup->label, $blank->label]);
+        [$kastrup, $approach] = $this->event->sections()->get()->all();
+        $this->assertSame(['Kastrup', 'Approach'], [$kastrup->label, $approach->label]);
         $sections = $this->event->sectionsFor($positions = $this->event->positions()->get());
-        $this->assertSame([$kastrup->id, $blank->id], $positions->map(fn ($position) => $sections[$position->id]->id)->all());
+        $this->assertSame([$kastrup->id, $approach->id], $positions->map(fn ($position) => $sections[$position->id]->id)->all());
 
         // Renaming one Section and leaving the other out keeps the positions.
         $this->savePlan(['positions' => [
@@ -221,7 +222,7 @@ class StaffingSetupTest extends TestCase
         ]])->assertSessionHasNoErrors();
 
         $this->assertSame('Copenhagen', $kastrup->fresh()->label);
-        $this->assertModelMissing($blank);
+        $this->assertModelMissing($approach);
         $this->assertSame(2, $this->event->positions()->count());
     }
 
@@ -244,9 +245,16 @@ class StaffingSetupTest extends TestCase
         $this->assertSame(0, $this->event->sections()->count());
     }
 
-    public function test_section_labels_are_kept_short_and_sections_of_other_events_are_refused(): void
+    public function test_section_labels_are_required_and_kept_short_and_sections_of_other_events_are_refused(): void
     {
         $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
+
+        foreach ([null, '', '   '] as $label) {
+            $this->savePlan(['positions' => [['kind' => 'section', 'label' => $label]]])
+                ->assertSessionHasErrors(['positions.0.label' => 'Give every section a name.']);
+        }
+        $this->savePlan(['positions' => [['kind' => 'section']]])
+            ->assertSessionHasErrors(['positions.0.label' => 'Give every section a name.']);
 
         $this->savePlan(['positions' => [['kind' => 'section', 'label' => str_repeat('a', 41)]]])
             ->assertSessionHasErrors(['positions.0.label' => 'Keep section names to 40 characters.']);
@@ -254,6 +262,20 @@ class StaffingSetupTest extends TestCase
             ->assertSessionHasErrors('plan');
 
         $this->assertSame(0, $this->event->sections()->count());
+    }
+
+    public function test_upgrading_names_the_sections_saved_without_one(): void
+    {
+        $migration = require database_path('migrations/2026_12_12_142604_require_event_section_labels.php');
+        $migration->down();
+        $unnamed = EventSection::factory()->for($this->event)->create(['label' => null]);
+        $kastrup = EventSection::factory()->for($this->event)->create(['label' => 'Kastrup']);
+
+        $migration->up();
+
+        $this->assertSame(['Section', 'Kastrup'], [$unnamed->fresh()->label, $kastrup->fresh()->label]);
+        $this->expectException(QueryException::class);
+        EventSection::factory()->for($this->event)->create(['label' => null]);
     }
 
     public function test_the_event_page_shows_each_position_under_its_section_and_the_roster_in_position_order(): void

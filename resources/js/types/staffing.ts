@@ -24,7 +24,7 @@ export type Occurrence = {
 // A labelled break in an Event's list of positions, grouping the positions below it.
 export type PositionSection = {
     id: number;
-    label: string | null;
+    label: string;
 };
 
 export type StaffingPosition = {
