@@ -14,13 +14,6 @@ use Carbon\CarbonImmutable;
  */
 class EventsChannelContent
 {
-    /** Discord's flag for a message made of components. */
-    private const int IS_COMPONENTS_V2 = 1 << 15;
-
-    private const int ACCENT = 0x2B6CB0;
-
-    private const array DIVIDER = ['type' => 14, 'divider' => true, 'spacing' => 2];
-
     /**
      * @return array<string, mixed>
      */
@@ -29,9 +22,9 @@ class EventsChannelContent
         $heading = '## '.Discord::plain($event->name).($event->summary !== null ? "\n\n".Discord::plain($event->summary) : '');
 
         return [
-            'flags' => self::IS_COMPONENTS_V2,
+            'flags' => Components::FLAG,
             'components' => [self::card($event, $heading, [
-                '🗓️ '.self::timestamp($next->starts_at, 'F').' – '.self::timestamp($next->ends_at, 't'),
+                '🗓️ '.Components::timestamp($next->starts_at, 'F').' – '.Components::timestamp($next->ends_at, 't'),
                 self::repeats($event),
                 self::fir($event),
             ])],
@@ -47,14 +40,14 @@ class EventsChannelContent
      */
     public static function reminder(Event $event, EventOccurrence $occurrence, ?string $roleId): array
     {
-        $card = self::card($event, '## ⏰ '.Discord::plain($event->name)."\nStarts ".self::timestamp($occurrence->starts_at, 'R'), [
-            '🗓️ '.self::timestamp($occurrence->starts_at, 't').' – '.self::timestamp($occurrence->ends_at, 't'),
+        $card = self::card($event, '## ⏰ '.Discord::plain($event->name)."\nStarts ".Components::timestamp($occurrence->starts_at, 'R'), [
+            '🗓️ '.Components::timestamp($occurrence->starts_at, 't').' – '.Components::timestamp($occurrence->ends_at, 't'),
             self::fir($event),
         ]);
 
         return [
-            'flags' => self::IS_COMPONENTS_V2,
-            'components' => $roleId !== null ? [self::text("<@&{$roleId}>"), $card] : [$card],
+            'flags' => Components::FLAG,
+            'components' => $roleId !== null ? [Components::text("<@&{$roleId}>"), $card] : [$card],
             'allowed_mentions' => $roleId !== null
                 ? ['parse' => [], 'roles' => [$roleId]]
                 : ['parse' => []],
@@ -71,18 +64,14 @@ class EventsChannelContent
     {
         $banner = app(EventBanners::class)->url($event->banner_path);
 
-        return [
-            'type' => 17,
-            'accent_color' => self::ACCENT,
-            'components' => array_values(array_filter([
-                $banner !== null ? ['type' => 12, 'items' => [['media' => ['url' => $banner]]]] : null,
-                self::text($heading),
-                self::DIVIDER,
-                self::text(implode("\n\n", array_filter($facts))),
-                self::DIVIDER,
-                ['type' => 1, 'components' => [['type' => 2, 'style' => 5, 'label' => 'View event', 'url' => route('events.show', $event)]]],
-            ])),
-        ];
+        return Components::container(Components::ACCENT, array_values(array_filter([
+            $banner !== null ? ['type' => 12, 'items' => [['media' => ['url' => $banner]]]] : null,
+            Components::text($heading),
+            Components::divider(),
+            Components::text(implode("\n\n", array_filter($facts))),
+            Components::divider(),
+            Components::linkButton('View event', route('events.show', $event)),
+        ])));
     }
 
     /**
@@ -123,21 +112,5 @@ class EventsChannelContent
     private static function fir(Event $event): ?string
     {
         return $event->fir ? '📍 '.Discord::plain($event->fir->name)." ({$event->fir->icao})" : null;
-    }
-
-    /**
-     * Shown in each reader's own time zone and format.
-     */
-    private static function timestamp(CarbonImmutable $moment, string $style): string
-    {
-        return "<t:{$moment->timestamp}:{$style}>";
-    }
-
-    /**
-     * @return array{type: int, content: string}
-     */
-    private static function text(string $content): array
-    {
-        return ['type' => 10, 'content' => $content];
     }
 }
