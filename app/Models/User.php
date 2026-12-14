@@ -62,7 +62,7 @@ class User extends Authenticatable
 
     /**
      * Where the user is a Controller by a stored grant. The Controller Rule and Administrator
-     * make someone a Controller too, without one (see App\Auth\Controllers).
+     * make someone a Controller too, without one (see App\Services\Auth\Controllers).
      *
      * @return HasMany<ControllerGrant, $this>
      */

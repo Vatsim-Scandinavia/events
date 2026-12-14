@@ -2,13 +2,13 @@
 
 namespace Tests\Fakes;
 
-use App\Auth\Controllers;
-use App\Auth\ControllerSource;
-use App\Integrations\Feature;
-use App\Integrations\Syncable;
-use App\Integrations\SyncContext;
-use App\Integrations\SyncResult;
 use App\Models\User;
+use App\Services\Auth\Controllers;
+use App\Services\Auth\ControllerSource;
+use App\Services\Integrations\Feature;
+use App\Services\Integrations\Syncable;
+use App\Services\Integrations\SyncContext;
+use App\Services\Integrations\SyncResult;
 use Closure;
 use Illuminate\Console\Scheduling\Event;
 

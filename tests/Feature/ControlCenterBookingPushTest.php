@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Integrations\ConnectionFailed;
-use App\Integrations\ControlCenter\PushBookings;
-use App\Integrations\ControlCenter\PushedBooking;
-use App\Integrations\RunSync;
+use App\Exceptions\ConnectionFailed;
+use App\Jobs\ControlCenter\PushBookings;
+use App\Jobs\RunSync;
+use App\Models\ControlCenter\PushedBooking;
 use App\Models\Event;
 use App\Models\EventOccurrence;
 use App\Models\EventPosition;
@@ -13,7 +13,7 @@ use App\Models\Fir;
 use App\Models\IntegrationSetting;
 use App\Models\PositionShift;
 use App\Models\User;
-use App\Staffing\EventSchedule;
+use App\Services\Staffing\EventSchedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;

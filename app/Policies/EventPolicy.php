@@ -2,13 +2,13 @@
 
 namespace App\Policies;
 
-use App\Auth\Authorization;
-use App\Auth\Controllers;
-use App\Auth\Where;
 use App\Enums\Permission;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\User;
+use App\Services\Auth\Authorization;
+use App\Services\Auth\Controllers;
+use App\Services\Auth\Where;
 
 /**
  * What someone may do with an event, which depends on the FIR that runs it: a role held in

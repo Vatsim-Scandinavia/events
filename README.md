@@ -112,7 +112,7 @@ php artisan users:make-admin <vatsim-cid>
 | Type-check TypeScript | `npm run typecheck` |
 | Build the frontend | `npm run build` |
 
-Backend code lives in `app/`, with staffing rules in `app/Staffing`. Pages are in `resources/js/pages`, shared components in `resources/js/components`. CI runs the tests, type check, lint and formatting on every push to `main` and every pull request to `main`. Pull request titles follow [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `refactor:`…), because each pull request is squashed into one commit on `main` and the changelog is written from them.
+Backend code lives in `app/`, with domain logic such as the staffing rules and Integrations in `app/Services`. Pages are in `resources/js/pages`, shared components in `resources/js/components`. CI runs the tests, type check, lint and formatting on every push to `main` and every pull request to `main`. Pull request titles follow [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `refactor:`…), because each pull request is squashed into one commit on `main` and the changelog is written from them.
 
 ## Deploying
 

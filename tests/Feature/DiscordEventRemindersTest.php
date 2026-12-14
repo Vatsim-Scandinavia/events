@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Integrations\Discord\EventReminders;
-use App\Integrations\Discord\Reminder;
+use App\Models\Discord\Reminder;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\IntegrationSetting;
 use App\Models\User;
+use App\Services\Integrations\Discord\EventReminders;
 use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;

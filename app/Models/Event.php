@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
-use App\Auth\Authorization;
 use App\Enums\Permission;
 use App\Enums\RepeatInterval;
 use App\Enums\StaffingMode;
 use App\Events\EventPublished;
+use App\Events\StaffingChanged;
+use App\Services\Auth\Authorization;
 use App\Services\EventBanners;
-use App\Staffing\StaffingChanged;
 use Database\Factories\EventFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;

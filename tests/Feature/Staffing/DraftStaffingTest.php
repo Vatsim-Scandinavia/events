@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\Staffing;
 
-use App\Auth\RoleAssignments;
 use App\Enums\Permission;
 use App\Enums\StaffingMode;
 use App\Models\Event;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Auth\RoleAssignments;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;

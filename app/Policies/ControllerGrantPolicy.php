@@ -2,11 +2,11 @@
 
 namespace App\Policies;
 
-use App\Auth\Authorization;
-use App\Auth\Where;
 use App\Models\ControllerGrant;
 use App\Models\Fir;
 use App\Models\User;
+use App\Services\Auth\Authorization;
+use App\Services\Auth\Where;
 use Illuminate\Auth\Access\Response;
 
 /**
@@ -15,7 +15,7 @@ use Illuminate\Auth\Access\Response;
  *
  * Administrators pass every check before these run (see AppServiceProvider). Rules that hold
  * even for them (a grant is held once in each place, a Controller Source's grants are the
- * source's to manage) live in App\Auth\Controllers.
+ * source's to manage) live in App\Services\Auth\Controllers.
  */
 class ControllerGrantPolicy
 {

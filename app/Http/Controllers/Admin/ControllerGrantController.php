@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Auth\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\ControllerGrant;
 use App\Models\Fir;
 use App\Models\User;
+use App\Services\Auth\Controllers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -19,7 +19,7 @@ use Inertia\Inertia;
  *
  * Who may do so where is decided by ControllerGrantPolicy, and refused with a 403. The rules that
  * hold for everyone (a grant is held once in each place, a Controller Source's grants are the
- * source's to manage) are form errors from App\Auth\Controllers.
+ * source's to manage) are form errors from App\Services\Auth\Controllers.
  */
 class ControllerGrantController extends Controller
 {

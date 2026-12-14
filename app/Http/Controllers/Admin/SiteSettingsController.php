@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Auth\Controllers;
 use App\Enums\Theme;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SiteSettingsRequest;
 use App\Models\SiteSetting;
+use App\Services\Auth\Controllers;
 use App\Services\SiteLogo;
 use App\Services\VaccIdentity;
 use Illuminate\Http\RedirectResponse;

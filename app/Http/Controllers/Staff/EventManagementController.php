@@ -2,19 +2,19 @@
 
 namespace App\Http\Controllers\Staff;
 
-use App\Events\EventField;
-use App\Events\EventFields;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\EventRequest;
 use App\Http\Requests\EventScheduleRequest;
-use App\Integrations\Integrations;
 use App\Models\Event;
 use App\Models\EventOccurrence;
 use App\Models\EventType;
 use App\Models\Fir;
 use App\Services\DisplayTime;
 use App\Services\EventBanners;
-use App\Staffing\EventSchedule;
+use App\Services\Integrations\EventField;
+use App\Services\Integrations\EventFields;
+use App\Services\Integrations\Integrations;
+use App\Services\Staffing\EventSchedule;
 use DateTimeZone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;

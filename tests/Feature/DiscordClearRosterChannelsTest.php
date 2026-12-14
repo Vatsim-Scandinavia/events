@@ -2,15 +2,15 @@
 
 namespace Tests\Feature;
 
-use App\Integrations\Discord\Bot;
-use App\Integrations\Discord\ClearRosterChannel;
-use App\Integrations\Discord\ClearRosterChannels;
-use App\Integrations\Discord\RosterMessage;
-use App\Integrations\Discord\RosterMessages;
+use App\Jobs\Discord\ClearRosterChannel;
+use App\Models\Discord\RosterMessage;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\IntegrationSetting;
 use App\Models\User;
+use App\Services\Integrations\Discord\Bot;
+use App\Services\Integrations\Discord\ClearRosterChannels;
+use App\Services\Integrations\Discord\RosterMessages;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;

@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\RosterItemResource;
 use App\Models\EventOccurrence;
-use App\Staffing\Roster;
-use App\Staffing\RosterItem;
+use App\Services\Staffing\Roster;
+use App\Services\Staffing\RosterItem;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class RosterController extends Controller

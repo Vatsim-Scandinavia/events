@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Auth\RoleAssignments;
-use App\Auth\Roles;
 use App\Enums\ControllerRating;
 use App\Enums\NameDisplay;
 use App\Models\ControllerGrant;
 use App\Models\Fir;
 use App\Models\User;
+use App\Services\Auth\RoleAssignments;
+use App\Services\Auth\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;

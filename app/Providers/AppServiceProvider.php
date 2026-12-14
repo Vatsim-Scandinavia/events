@@ -2,12 +2,12 @@
 
 namespace App\Providers;
 
-use App\Auth\Authorization;
-use App\Integrations\Integrations;
 use App\Models\User;
+use App\Services\Auth\Authorization;
 use App\Services\DisplayTime;
-use App\Socialite\HandoverProvider;
-use App\Socialite\VatsimConnectProvider;
+use App\Services\Integrations\Integrations;
+use App\Services\Socialite\HandoverProvider;
+use App\Services\Socialite\VatsimConnectProvider;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;

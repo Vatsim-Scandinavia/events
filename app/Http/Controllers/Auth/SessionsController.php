@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Auth\ReturnPath;
 use App\Enums\SignInProvider;
 use App\Http\Controllers\Controller;
+use App\Services\Auth\ReturnPath;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;

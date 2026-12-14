@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\RepeatInterval;
 use App\Models\Event;
-use App\Staffing\EventSchedule;
+use App\Services\Staffing\EventSchedule;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;

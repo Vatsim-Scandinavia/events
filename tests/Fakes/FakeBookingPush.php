@@ -2,7 +2,7 @@
 
 namespace Tests\Fakes;
 
-use App\Integrations\Feature;
+use App\Services\Integrations\Feature;
 
 /**
  * A feature with nothing to sync, that clashes with the other fake system's booking push.

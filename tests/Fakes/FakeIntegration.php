@@ -2,10 +2,10 @@
 
 namespace Tests\Fakes;
 
-use App\Integrations\Configuration;
-use App\Integrations\ConnectionFailed;
-use App\Integrations\Integration;
-use App\Integrations\Setting;
+use App\Exceptions\ConnectionFailed;
+use App\Services\Integrations\Configuration;
+use App\Services\Integrations\Integration;
+use App\Services\Integrations\Setting;
 
 /**
  * A stand-in external system for testing the Integration framework. Its connection test

@@ -97,7 +97,7 @@ class VaccIdentity
     }
 
     /**
-     * Whether an admin switched the Controller Rule on (see App\Auth\Controllers).
+     * Whether an admin switched the Controller Rule on (see App\Services\Auth\Controllers).
      */
     public function controllerRuleIsOn(): bool
     {

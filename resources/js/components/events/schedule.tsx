@@ -40,7 +40,7 @@ export function describeStaffing(dates: EditableDate[]): string | null {
 export const removedDates = (event: EditableEvent, preview: SchedulePreview) => event.dates.filter((date) => preview.removed.includes(date.id));
 
 /**
- * The dates the form's schedule gives the event, worked out by App\Staffing\EventSchedule on
+ * The dates the form's schedule gives the event, worked out by App\Services\Staffing\EventSchedule on
  * the server, so the preview is always what saving does. It refreshes shortly after the
  * schedule changes; `latest()` resolves to the preview for the schedule as it is now, for
  * use right before saving.

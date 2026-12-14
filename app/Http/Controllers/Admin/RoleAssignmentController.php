@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Auth\RoleAssignments;
-use App\Auth\Roles;
 use App\Http\Controllers\Controller;
 use App\Models\Fir;
 use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Models\User;
+use App\Services\Auth\RoleAssignments;
+use App\Services\Auth\Roles;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;

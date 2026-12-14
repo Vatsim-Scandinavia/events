@@ -2,7 +2,7 @@
 
 namespace Tests\Fakes;
 
-use App\Integrations\Discord\Bot;
+use App\Services\Integrations\Discord\Bot;
 use Carbon\CarbonInterface;
 use Closure;
 use GuzzleHttp\Promise\PromiseInterface;

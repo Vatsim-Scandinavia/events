@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A stored decision that an Account is a Controller in one FIR, or Hub-wide when there's no FIR,
- * given by the Controller Source in charge or by hand. See App\Auth\Controllers.
+ * given by the Controller Source in charge or by hand. See App\Services\Auth\Controllers.
  */
 class ControllerGrant extends Model
 {

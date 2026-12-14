@@ -2,10 +2,10 @@
 
 namespace App\Console\Commands;
 
-use App\Auth\Authorization;
-use App\Auth\RoleAssignments;
-use App\Auth\Roles;
 use App\Models\User;
+use App\Services\Auth\Authorization;
+use App\Services\Auth\RoleAssignments;
+use App\Services\Auth\Roles;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;

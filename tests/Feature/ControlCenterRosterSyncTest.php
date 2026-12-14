@@ -2,18 +2,18 @@
 
 namespace Tests\Feature;
 
-use App\Auth\Controllers;
 use App\Enums\ControllerGrantOrigin;
 use App\Enums\ControllerRating;
 use App\Enums\IntegrationRunStatus;
-use App\Integrations\ControlCenter\Member;
-use App\Integrations\RunSync;
+use App\Jobs\RunSync;
+use App\Models\ControlCenter\Member;
 use App\Models\ControllerGrant;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\IntegrationRun;
 use App\Models\IntegrationSetting;
 use App\Models\User;
+use App\Services\Auth\Controllers;
 use App\Services\VaccIdentity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;

@@ -2,12 +2,12 @@
 
 namespace App\Http\Requests;
 
-use App\Events\EventField;
-use App\Events\EventFields;
-use App\Integrations\Integrations;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Services\EventDescription;
+use App\Services\Integrations\EventField;
+use App\Services\Integrations\EventFields;
+use App\Services\Integrations\Integrations;
 use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -100,7 +100,7 @@ class EventRequest extends EventScheduleRequest
     }
 
     /**
-     * The fields Integration features add to the form (see App\Events\EventFields).
+     * The fields Integration features add to the form (see App\Services\Integrations\EventFields).
      *
      * @return Collection<int, EventField>
      */

@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Auth\ReturnPath;
 use App\Enums\SignInProvider;
 use App\Http\Controllers\Controller;
+use App\Services\Auth\ReturnPath;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Laravel\Socialite\Socialite;

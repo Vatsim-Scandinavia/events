@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Auth\Controllers;
-use App\Auth\Roles;
 use App\Enums\ControllerGrantOrigin;
 use App\Enums\NameDisplay;
 use App\Models\ControllerGrant;
 use App\Models\RoleAssignment;
 use App\Models\User;
+use App\Services\Auth\Controllers;
+use App\Services\Auth\Roles;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

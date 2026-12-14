@@ -2,12 +2,12 @@
 
 namespace Database\Factories;
 
-use App\Auth\RoleAssignments;
-use App\Auth\Roles;
 use App\Enums\ControllerRating;
 use App\Models\ControllerGrant;
 use App\Models\Fir;
 use App\Models\User;
+use App\Services\Auth\RoleAssignments;
+use App\Services\Auth\Roles;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**

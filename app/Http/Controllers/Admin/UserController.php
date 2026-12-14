@@ -2,9 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Auth\Authorization;
-use App\Auth\Controllers;
-use App\Auth\Roles;
 use App\Enums\ControllerGrantOrigin;
 use App\Http\Controllers\Controller;
 use App\Models\ControllerGrant;
@@ -12,6 +9,9 @@ use App\Models\Fir;
 use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Models\User;
+use App\Services\Auth\Authorization;
+use App\Services\Auth\Controllers;
+use App\Services\Auth\Roles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;

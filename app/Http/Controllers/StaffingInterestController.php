@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\EventOccurrence;
+use App\Services\Staffing\StaffingInterests;
 use App\Services\ZuluTime;
-use App\Staffing\StaffingInterests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;

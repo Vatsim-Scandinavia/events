@@ -2,20 +2,20 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Auth\RoleAssignments;
 use App\Enums\IntegrationRunStatus;
 use App\Enums\Permission;
-use App\Integrations\Configuration;
-use App\Integrations\ConnectionFailed;
-use App\Integrations\Integrations;
-use App\Integrations\RunSync;
-use App\Integrations\SyncContext;
-use App\Integrations\SyncResult;
+use App\Exceptions\ConnectionFailed;
+use App\Jobs\RunSync;
 use App\Models\Fir;
 use App\Models\IntegrationRun;
 use App\Models\IntegrationSetting;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Auth\RoleAssignments;
+use App\Services\Integrations\Configuration;
+use App\Services\Integrations\Integrations;
+use App\Services\Integrations\SyncContext;
+use App\Services\Integrations\SyncResult;
 use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;

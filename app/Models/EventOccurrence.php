@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use App\Enums\StaffingMode;
-use App\Staffing\StaffingChanged;
+use App\Events\StaffingChanged;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
