@@ -17,6 +17,8 @@ use App\Models\PositionShift;
 use App\Models\User;
 use App\Services\Integrations\Discord\RosterMessages;
 use App\Services\Integrations\Discord\Webhook;
+use Illuminate\Console\Scheduling\Event as ScheduledTask;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -181,7 +183,14 @@ class DiscordRosterMessagesTest extends TestCase
 
     public function test_the_sweep_runs_every_five_minutes_while_it_is_on(): void
     {
-        $this->artisan('schedule:list')->expectsOutputToContain('integrations:discord.roster');
+        $sweep = collect(app(Schedule::class)->events())
+            ->sole(fn (ScheduledTask $task) => $task->description === 'integrations:discord.roster');
+
+        $this->assertSame('*/5 * * * *', $sweep->expression);
+        $this->assertTrue($sweep->filtersPass($this->app));
+
+        $this->switchOn([]);
+        $this->assertFalse($sweep->filtersPass($this->app));
     }
 
     public function test_cancelling_the_event_says_so_and_deleting_it_deletes_the_message(): void
