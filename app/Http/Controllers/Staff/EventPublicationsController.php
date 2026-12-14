@@ -11,9 +11,9 @@ use Inertia\Inertia;
 /**
  * Event Staff publishing a Draft, so everyone can see it. There's no unpublishing.
  */
-class EventPublicationController extends Controller
+class EventPublicationsController extends Controller
 {
-    public function publish(Event $event): RedirectResponse
+    public function store(Event $event): RedirectResponse
     {
         Gate::authorize('publish', $event);
 
