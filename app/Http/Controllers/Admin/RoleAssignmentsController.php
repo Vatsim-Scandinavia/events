@@ -22,7 +22,7 @@ use Inertia\Inertia;
  * with a 403. The rules that hold for everyone (Administrator is Hub-wide only, a role is held
  * once in each place, the hub keeps an Administrator) are form errors from RoleAssignments.
  */
-class RoleAssignmentController extends Controller
+class RoleAssignmentsController extends Controller
 {
     public function __construct(private RoleAssignments $roleAssignments) {}
 

@@ -21,7 +21,7 @@ use Inertia\Response;
  *
  * Built-in roles can't be renamed or deleted, and Administrator always has every permission.
  */
-class RoleController extends Controller
+class RolesController extends Controller
 {
     public function index(Request $request): Response
     {

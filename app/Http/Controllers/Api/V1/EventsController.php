@@ -4,13 +4,13 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\EventFilterRequest;
-use App\Http\Resources\Api\V1\EventDetailResource;
-use App\Http\Resources\Api\V1\EventResource;
+use App\Http\Resources\Api\V1\EventDetailsResource;
+use App\Http\Resources\Api\V1\EventsResource;
 use App\Models\Event;
 use App\Models\EventOccurrence;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-class EventController extends Controller
+class EventsController extends Controller
 {
     /**
      * List published events.
@@ -32,17 +32,17 @@ class EventController extends Controller
             ->paginate($request->perPage())
             ->withQueryString();
 
-        return EventResource::collection($events);
+        return EventsResource::collection($events);
     }
 
     /**
      * Show a published event, with its positions and their shifts.
      */
-    public function show(Event $event): EventDetailResource
+    public function show(Event $event): EventDetailsResource
     {
         // A Draft is not found, rather than forbidden, so its existence isn't revealed.
         abort_if($event->isDraft(), 404);
 
-        return new EventDetailResource($event->load(['fir', 'eventType', 'occurrences', 'positions.shifts']));
+        return new EventDetailsResource($event->load(['fir', 'eventType', 'occurrences', 'positions.shifts']));
     }
 }

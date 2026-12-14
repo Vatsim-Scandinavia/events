@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api\V1;
 
 use App\Models\Event;
 use App\Services\EventDescription;
+use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
 
 /**
@@ -11,7 +12,8 @@ use Illuminate\Http\Request;
  *
  * @mixin Event
  */
-class EventDetailResource extends EventResource
+#[SchemaName('EventDetailResource')]
+class EventDetailsResource extends EventsResource
 {
     /**
      * Transform the resource into an array.
@@ -26,7 +28,7 @@ class EventDetailResource extends EventResource
             'description' => $this->description,
             /** The description rendered to sanitised HTML. */
             'descriptionHtml' => EventDescription::toHtml($this->description),
-            'positions' => PositionResource::collection($this->positions),
+            'positions' => PositionsResource::collection($this->positions),
         ];
     }
 }

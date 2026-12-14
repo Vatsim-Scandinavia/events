@@ -16,7 +16,7 @@ use Inertia\Response;
  *
  * Deleting a type leaves its events without one, so they show as General.
  */
-class EventTypeController extends Controller
+class EventTypesController extends Controller
 {
     public function index(): Response
     {

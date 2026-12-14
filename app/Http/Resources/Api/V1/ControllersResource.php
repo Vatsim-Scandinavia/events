@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Models\User;
+use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -11,7 +12,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @mixin User
  */
-class ControllerResource extends JsonResource
+#[SchemaName('ControllerResource')]
+class ControllersResource extends JsonResource
 {
     /**
      * Transform the resource into an array.

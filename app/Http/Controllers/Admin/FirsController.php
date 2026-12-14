@@ -19,7 +19,7 @@ use Inertia\Response;
  *
  * A FIR that still owns events can't be deleted, so no event is left without one.
  */
-class FirController extends Controller
+class FirsController extends Controller
 {
     public function index(): Response
     {

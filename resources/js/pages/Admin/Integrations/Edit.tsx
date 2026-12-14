@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/AppLayout';
 import type { IntegrationRunStatus } from '@/types/admin';
 
-// Mirrors the integration prop of App\Http\Controllers\Admin\IntegrationController@edit.
+// Mirrors the integration prop of App\Http\Controllers\Admin\IntegrationsController@edit.
 type EditableIntegration = {
     key: string;
     name: string;
@@ -48,7 +48,7 @@ type EditableIntegration = {
     }[];
 };
 
-// Mirrors the runs prop of App\Http\Controllers\Admin\IntegrationController@edit.
+// Mirrors the runs prop of App\Http\Controllers\Admin\IntegrationsController@edit.
 type IntegrationRun = {
     id: number;
     feature: string;

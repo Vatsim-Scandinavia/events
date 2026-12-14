@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Models\EventOccurrence;
+use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
 
 /**
@@ -10,7 +11,8 @@ use Illuminate\Http\Request;
  *
  * @mixin EventOccurrence
  */
-class OccurrenceDetailResource extends OccurrenceResource
+#[SchemaName('OccurrenceDetailResource')]
+class OccurrenceDetailsResource extends OccurrencesResource
 {
     /**
      * Transform the resource into an array.
@@ -23,7 +25,7 @@ class OccurrenceDetailResource extends OccurrenceResource
             ...parent::toArray($request),
             /** Whether controllers staff this date through shifts or a roster. */
             'staffingMode' => $this->event->staffing_mode,
-            'event' => new EventResource($this->event),
+            'event' => new EventsResource($this->event),
         ];
     }
 }

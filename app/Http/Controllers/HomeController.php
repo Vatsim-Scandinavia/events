@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Resources\EventResource;
+use App\Http\Resources\EventsResource;
 use App\Models\Event;
 use App\Services\VatsimNetworkStats;
 use Inertia\Inertia;
@@ -17,7 +17,7 @@ class HomeController extends Controller
     public function index(VatsimNetworkStats $networkStats): Response
     {
         return Inertia::render('Home', [
-            'upcomingEvents' => EventResource::collection(Event::upcoming()->published()->limit(4)->get())->resolve(),
+            'upcomingEvents' => EventsResource::collection(Event::upcoming()->published()->limit(4)->get())->resolve(),
             'networkStats' => Inertia::defer(fn () => $networkStats->get()),
         ]);
     }

@@ -21,9 +21,9 @@ use Inertia\Response;
 
 /**
  * Lists everyone who has signed in to the hub, and shows the roles each person holds across
- * the hub or in a single FIR. Roles are given and taken away by RoleAssignmentController.
+ * the hub or in a single FIR. Roles are given and taken away by RoleAssignmentsController.
  */
-class UserController extends Controller
+class UsersController extends Controller
 {
     /**
      * Searching ignores case on every database. PostgreSQL's like doesn't, and won't compare the

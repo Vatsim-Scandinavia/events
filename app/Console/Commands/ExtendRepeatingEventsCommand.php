@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
  */
 #[Signature('events:extend-repeats')]
 #[Description('Add upcoming dates to events that repeat indefinitely')]
-class ExtendRepeatingEvents extends Command
+class ExtendRepeatingEventsCommand extends Command
 {
     public function handle(EventSchedule $schedule): void
     {

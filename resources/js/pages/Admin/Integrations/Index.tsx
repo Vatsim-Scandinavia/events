@@ -8,7 +8,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { rowLink } from '@/lib/utils';
 import type { IntegrationRunStatus } from '@/types/admin';
 
-// Mirrors the integrations prop of App\Http\Controllers\Admin\IntegrationController@index.
+// Mirrors the integrations prop of App\Http\Controllers\Admin\IntegrationsController@index.
 type IntegrationSummary = {
     key: string;
     name: string;

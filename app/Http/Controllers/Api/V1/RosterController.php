@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\Api\V1\RosterItemResource;
+use App\Http\Resources\Api\V1\RosterItemsResource;
 use App\Models\EventOccurrence;
 use App\Services\Staffing\Roster;
 use App\Services\Staffing\RosterItem;
@@ -26,7 +26,7 @@ class RosterController extends Controller
         // A Draft's dates are not found, rather than forbidden, so the Draft isn't revealed.
         abort_if($event->isDraft(), 404);
 
-        return RosterItemResource::collection(Roster::of($occurrence)->items()->sortBy([
+        return RosterItemsResource::collection(Roster::of($occurrence)->items()->sortBy([
             fn (RosterItem $a, RosterItem $b) => $a->startsAt <=> $b->startsAt,
             fn (RosterItem $a, RosterItem $b) => strcmp($a->position->callsign, $b->position->callsign),
             fn (RosterItem $a, RosterItem $b) => $a->source->id <=> $b->source->id,

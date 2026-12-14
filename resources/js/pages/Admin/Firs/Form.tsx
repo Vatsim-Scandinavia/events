@@ -7,7 +7,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout';
 
-// Mirrors the fir prop of App\Http\Controllers\Admin\FirController@edit.
+// Mirrors the fir prop of App\Http\Controllers\Admin\FirsController@edit.
 type EditableFir = {
     id: number;
     icao: string;

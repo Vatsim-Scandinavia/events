@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Resources\EventDetailResource;
-use App\Http\Resources\EventResource;
+use App\Http\Resources\EventDetailsResource;
+use App\Http\Resources\EventsResource;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Services\LinkPreview;
@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
-class EventController extends Controller
+class EventsController extends Controller
 {
     /**
      * Upcoming events, optionally narrowed to one FIR and one airport, both named by ICAO code
@@ -40,7 +40,7 @@ class EventController extends Controller
         }
 
         return Inertia::render('Events/Index', [
-            'events' => EventResource::collection(
+            'events' => EventsResource::collection(
                 $airport === null ? $events : $events->filter(fn (Event $event) => in_array($airport, $event->airports ?? [], true))->values()
             )->resolve(),
             'filters' => ['fir' => $fir?->icao, 'airport' => $airport],
@@ -60,7 +60,7 @@ class EventController extends Controller
         $occurrence = $event->occurrenceToShow() ?? abort(404);
 
         return Inertia::render('Events/Show', [
-            'event' => (new EventDetailResource($event))->resolve(),
+            'event' => (new EventDetailsResource($event))->resolve(),
             'staffing' => $staffing->forEventPage($event, $occurrence, $request->user()),
             'canEdit' => Gate::allows('update', $event),
         ])->withViewData(['preview' => $preview->event($event)]);

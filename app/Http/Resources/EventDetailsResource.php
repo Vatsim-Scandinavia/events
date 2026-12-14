@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
  *
  * @mixin Event
  */
-class EventDetailResource extends EventResource
+class EventDetailsResource extends EventsResource
 {
     /**
      * Transform the resource into an array.

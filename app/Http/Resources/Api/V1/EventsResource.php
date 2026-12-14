@@ -5,6 +5,7 @@ namespace App\Http\Resources\Api\V1;
 use App\Models\Event;
 use App\Models\EventType;
 use App\Services\EventBanners;
+use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -14,7 +15,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @mixin Event
  */
-class EventResource extends JsonResource
+#[SchemaName('EventResource')]
+class EventsResource extends JsonResource
 {
     /**
      * Transform the resource into an array.
@@ -47,7 +49,7 @@ class EventResource extends JsonResource
             'publishedAt' => $this->published_at->utc()->toIso8601String(),
             'cancelledAt' => $this->cancelled_at?->utc()->toIso8601String(),
             /** Every date of the event. Left out where the event is embedded in one of its dates. */
-            'occurrences' => OccurrenceResource::collection($this->whenLoaded('occurrences')),
+            'occurrences' => OccurrencesResource::collection($this->whenLoaded('occurrences')),
         ];
     }
 }

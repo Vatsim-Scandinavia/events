@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout';
 import { rowLink } from '@/lib/utils';
 
-// Mirrors the firs prop of App\Http\Controllers\Admin\FirController@index.
+// Mirrors the firs prop of App\Http\Controllers\Admin\FirsController@index.
 type FirSummary = {
     id: number;
     icao: string;

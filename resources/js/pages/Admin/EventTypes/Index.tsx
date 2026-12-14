@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout';
 import { rowLink } from '@/lib/utils';
 
-// Mirrors the types prop of App\Http\Controllers\Admin\EventTypeController@index.
+// Mirrors the types prop of App\Http\Controllers\Admin\EventTypesController@index.
 type EventTypeSummary = {
     id: number;
     name: string;

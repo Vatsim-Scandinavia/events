@@ -1,6 +1,6 @@
 import type { PermissionName } from '@/types/inertia';
 
-// Mirrors App\Http\Controllers\Admin\UserController::summary().
+// Mirrors App\Http\Controllers\Admin\UsersController::summary().
 export type AdminUser = {
     id: number;
     name: string;
