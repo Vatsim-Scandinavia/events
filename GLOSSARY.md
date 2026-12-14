@@ -64,6 +64,27 @@ _Avoid_: Date (as a noun for the record), instance, session
 **Roster**:
 Who works which position during one Occurrence.
 
+**Shift**:
+A stretch of time on one position that staff set up for an Event staffed through Shifts, repeated on each of its Occurrences.
+
+**Shift Booking**:
+A Controller taking a Shift on one Occurrence. It puts them on the Roster at once, first come, first served.
+_Avoid_: Reservation, signup
+
+**Roster Entry**:
+A Controller placed by staff on a position for part of an Occurrence of an Event staffed through Open Interest. Controllers see it only once the Roster is published.
+
+**Published Roster**:
+A Roster from Staffing Interest that staff have made visible to everyone. Until then, only staff see it, and Staffing Interest for that Occurrence is still waiting for an answer.
+
+**Staffing Interest**:
+A Controller's request to work an Occurrence of an Event staffed through Open Interest: which positions they'd like and their Availability, for staff to build the Roster from. Showing interest doesn't put anyone on the Roster.
+_Avoid_: Signup, application, booking (that is a Shift Booking)
+
+**Availability**:
+The stretches of time during one Occurrence a Controller says they can work, given as part of their Staffing Interest.
+_Avoid_: Interest window (that is when Staffing Interest can be shown), slot
+
 ## Discord
 
 **Hub message**:
