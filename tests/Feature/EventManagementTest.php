@@ -423,6 +423,29 @@ class EventManagementTest extends TestCase
         $this->assertSame('2026-11-12 17:00', $event->fresh()->starts_at->format('Y-m-d H:i'));
     }
 
+    public function test_moving_a_date_leaves_other_events_availability_alone(): void
+    {
+        $event = Event::factory()->withOpenInterest()->create([
+            'starts_at' => Carbon::parse('2026-11-10 18:00', 'UTC'),
+            'ends_at' => Carbon::parse('2026-11-10 22:00', 'UTC'),
+        ]);
+        $other = Event::factory()->withOpenInterest()->create([
+            'starts_at' => Carbon::parse('2026-11-10 18:00', 'UTC'),
+            'ends_at' => Carbon::parse('2026-11-10 22:00', 'UTC'),
+        ]);
+        $otherWindow = $other->occurrences()->sole()->interests()->create(['user_id' => User::factory()->create()->id])
+            ->windows()->create(['starts_at' => Carbon::parse('2026-11-10 18:00', 'UTC'), 'ends_at' => Carbon::parse('2026-11-10 22:00', 'UTC')]);
+
+        $this->actingAs($this->staff)->put("/events/{$event->getRouteKey()}", $this->payload([
+            'starts_at' => '2026-11-12 17:00',
+            'ends_at' => '2026-11-12 20:30',
+        ]))->assertSessionHasNoErrors();
+
+        $otherWindow->refresh();
+        $this->assertSame('2026-11-10 18:00', $otherWindow->starts_at->format('Y-m-d H:i'));
+        $this->assertSame('2026-11-10 22:00', $otherWindow->ends_at->format('Y-m-d H:i'));
+    }
+
     public function test_the_event_cannot_get_shorter_than_its_shifts(): void
     {
         $event = Event::factory()->withShifts()->create([
@@ -580,6 +603,27 @@ class EventManagementTest extends TestCase
         $event = Event::sole();
         $this->assertSame(['2026-11-13 23:30–02:00', '2026-11-20 23:30–02:00'], $this->dates($event));
         $this->get("/events/{$event->getRouteKey()}")->assertInertia(fn (Assert $page) => $page->where('event.repeats', 'Every week on Saturday'));
+    }
+
+    public function test_topping_up_leaves_cancelled_events_and_series_with_an_end_alone(): void
+    {
+        foreach ([
+            'Five times' => ['repeat_ends' => 'count', 'repeat_count' => 5],
+            'Until December' => ['repeat_ends' => 'until', 'repeat_until' => '2026-12-15'],
+            'Called off' => ['repeat_ends' => 'never'],
+        ] as $name => $ends) {
+            $this->actingAs($this->staff)
+                ->post('/events', $this->payload(['name' => $name, 'repeats' => 'weekly', ...$ends]))
+                ->assertSessionHasNoErrors();
+        }
+
+        Event::query()->where('name', 'Called off')->sole()->cancel();
+        $before = Event::query()->get()->mapWithKeys(fn (Event $event) => [$event->name => $this->dates($event)])->all();
+
+        $this->travelTo(Carbon::parse('2026-12-01 12:00', 'UTC'));
+        $this->artisan('events:extend-repeats')->assertSuccessful();
+
+        $this->assertSame($before, Event::query()->get()->mapWithKeys(fn (Event $event) => [$event->name => $this->dates($event)])->all());
     }
 
     public function test_repeating_with_no_end_tops_up_dates_at_the_same_local_time(): void

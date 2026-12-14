@@ -172,6 +172,18 @@ class ControlCenterBookingPushTest extends TestCase
         $this->assertSame('DELETE bookings/501', $this->calls[5][0]);
     }
 
+    public function test_pushing_one_date_leaves_other_dates_bookings_upstream_alone(): void
+    {
+        [$first, $firstShift] = $this->shiftEvent();
+        [$second, $secondShift] = $this->shiftEvent();
+
+        $this->book($first->occurrences()->sole(), $firstShift, cid: 1000001);
+        $this->book($second->occurrences()->sole(), $secondShift, cid: 1000002);
+
+        $this->assertSame(['POST bookings/create', 'POST bookings/create'], $this->methods());
+        $this->assertSame(2, PushedBooking::query()->count());
+    }
+
     public function test_deleting_the_event_deletes_its_bookings_upstream(): void
     {
         [$event, $shift] = $this->shiftEvent();
