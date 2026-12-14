@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
  */
 class DisplayTime
 {
-    public function __construct(public readonly string $timezone = 'UTC') {}
+    public function __construct(public string $timezone = 'UTC') {}
 
     public static function for(?User $user): self
     {
@@ -50,7 +50,7 @@ class DisplayTime
 
         $abbreviation = $this->local($moment)->format('T');
 
-        return ' '.(preg_match('/^[+-]\d/', $abbreviation) ? 'UTC'.$abbreviation : $abbreviation);
+        return ' '.(preg_match('/^[+-]\d/', $abbreviation) ? "UTC{$abbreviation}" : $abbreviation);
     }
 
     /**
@@ -58,7 +58,7 @@ class DisplayTime
      */
     public function range(CarbonImmutable $from, CarbonImmutable $until): string
     {
-        return $this->time($from).'–'.$this->time($until).$this->suffix($from);
+        return "{$this->time($from)}–{$this->time($until)}{$this->suffix($from)}";
     }
 
     /**
@@ -83,7 +83,7 @@ class DisplayTime
      */
     public function moment(CarbonImmutable $moment): string
     {
-        return $this->date($moment, 'D j M, H:i').$this->suffix($moment);
+        return "{$this->date($moment, 'D j M, H:i')}{$this->suffix($moment)}";
     }
 
     /**

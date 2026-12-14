@@ -14,16 +14,16 @@ use Illuminate\Validation\ValidationException;
  */
 class EventBanners
 {
-    private const string DISK = 'public';
+    private const string Disk = 'public';
 
-    private const int MAX_WIDTH = 2400;
+    private const int MaxWidth = 2400;
 
-    private const int QUALITY = 82;
+    private const int Quality = 82;
 
     /**
      * 25 megapixels is a 6000×4000 photo, roughly 100 MB once decoded.
      */
-    private const int MAX_PIXELS = 25_000_000;
+    private const int MaxPixels = 25_000_000;
 
     /**
      * Convert and store an upload, returning its path on the public disk.
@@ -34,14 +34,14 @@ class EventBanners
     {
         $image = GdImages::read(
             $file,
-            self::MAX_PIXELS,
+            self::MaxPixels,
             'banner',
             'That image is too large. Use one under 25 megapixels, like 6000×4000.',
             'That image couldn’t be read. Try saving it as a JPG or PNG.',
         );
 
         $path = 'banners/'.Str::uuid().'.webp';
-        Storage::disk(self::DISK)->put($path, GdImages::encode($this->scaled($image), 'webp', self::QUALITY));
+        Storage::disk(self::Disk)->put($path, GdImages::encode($this->scaled($image), 'webp', self::Quality));
 
         return $path;
     }
@@ -49,21 +49,21 @@ class EventBanners
     public function delete(?string $path): void
     {
         if ($path !== null) {
-            Storage::disk(self::DISK)->delete($path);
+            Storage::disk(self::Disk)->delete($path);
         }
     }
 
     public function url(?string $path): ?string
     {
-        return $path !== null ? Storage::disk(self::DISK)->url($path) : null;
+        return $path !== null ? Storage::disk(self::Disk)->url($path) : null;
     }
 
     private function scaled(GdImage $image): GdImage
     {
-        if (imagesx($image) <= self::MAX_WIDTH) {
+        if (imagesx($image) <= self::MaxWidth) {
             return $image;
         }
 
-        return imagescale($image, self::MAX_WIDTH, -1, IMG_BICUBIC) ?: $image;
+        return imagescale($image, self::MaxWidth, -1, IMG_BICUBIC) ?: $image;
     }
 }

@@ -22,7 +22,7 @@ class DatabaseSeeder extends Seeder
         $copenhagen = Fir::query()->where('icao', 'EKDK')->firstOrFail();
 
         User::factory()->admin()->create(['name' => 'Hub Admin', 'email' => 'admin@example.com', 'id' => 10000001]);
-        User::factory()->staff()->withRole(Roles::ADMINISTRATOR)->create(['name' => 'Event Staff', 'email' => 'staff@example.com', 'id' => 10000002]);
+        User::factory()->staff()->withRole(Roles::Administrator)->create(['name' => 'Event Staff', 'email' => 'staff@example.com', 'id' => 10000002]);
         User::factory()->staff($copenhagen)->create(['name' => 'Copenhagen Event Staff', 'email' => 'ekdk-staff@example.com', 'id' => 10000003]);
         User::factory()->vaccStaff()->create(['name' => 'vACC Director', 'email' => 'director@example.com', 'id' => 10000004]);
         User::factory()->controller(ControllerRating::S2)->create(['name' => 'Tower Controller', 'email' => 'twr@example.com', 'id' => 10000005]);

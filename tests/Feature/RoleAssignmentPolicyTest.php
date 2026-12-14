@@ -31,22 +31,22 @@ class RoleAssignmentPolicyTest extends TestCase
     public static function matrix(): array
     {
         return [
-            'EKDK manager giving Event Staff in EKDK' => ['ekdk-manager', Roles::EVENT_STAFF, 'EKDK', true],
+            'EKDK manager giving Event Staff in EKDK' => ['ekdk-manager', Roles::EventStaff, 'EKDK', true],
             'EKDK manager giving User Manager in EKDK' => ['ekdk-manager', 'User Manager', 'EKDK', true],
-            'EKDK manager giving Event Staff in ESAA' => ['ekdk-manager', Roles::EVENT_STAFF, 'ESAA', false],
-            'EKDK manager giving Event Staff Hub-wide' => ['ekdk-manager', Roles::EVENT_STAFF, 'hub', false],
-            'EKDK manager giving vACC Staff in EKDK' => ['ekdk-manager', Roles::VACC_STAFF, 'EKDK', false],
-            'EKDK manager giving Administrator' => ['ekdk-manager', Roles::ADMINISTRATOR, 'hub', false],
+            'EKDK manager giving Event Staff in ESAA' => ['ekdk-manager', Roles::EventStaff, 'ESAA', false],
+            'EKDK manager giving Event Staff Hub-wide' => ['ekdk-manager', Roles::EventStaff, 'hub', false],
+            'EKDK manager giving vACC Staff in EKDK' => ['ekdk-manager', Roles::VaccStaff, 'EKDK', false],
+            'EKDK manager giving Administrator' => ['ekdk-manager', Roles::Administrator, 'hub', false],
             'EKDK user manager giving User Manager in EKDK' => ['ekdk-user-manager', 'User Manager', 'EKDK', true],
-            'EKDK user manager giving Event Staff in EKDK' => ['ekdk-user-manager', Roles::EVENT_STAFF, 'EKDK', false],
-            'hub-wide manager giving Event Staff in ESAA' => ['hub-manager', Roles::EVENT_STAFF, 'ESAA', true],
-            'hub-wide manager giving Event Staff Hub-wide' => ['hub-manager', Roles::EVENT_STAFF, 'hub', true],
-            'hub-wide manager giving Administrator' => ['hub-manager', Roles::ADMINISTRATOR, 'hub', false],
-            'EKDK Event Staff giving Event Staff in EKDK' => ['ekdk-staff', Roles::EVENT_STAFF, 'EKDK', false],
-            'Controller giving Event Staff in EKDK' => ['controller', Roles::EVENT_STAFF, 'EKDK', false],
-            'pilot giving Event Staff Hub-wide' => ['pilot', Roles::EVENT_STAFF, 'hub', false],
-            'Administrator giving vACC Staff in ESAA' => ['administrator', Roles::VACC_STAFF, 'ESAA', true],
-            'Administrator giving Administrator' => ['administrator', Roles::ADMINISTRATOR, 'hub', true],
+            'EKDK user manager giving Event Staff in EKDK' => ['ekdk-user-manager', Roles::EventStaff, 'EKDK', false],
+            'hub-wide manager giving Event Staff in ESAA' => ['hub-manager', Roles::EventStaff, 'ESAA', true],
+            'hub-wide manager giving Event Staff Hub-wide' => ['hub-manager', Roles::EventStaff, 'hub', true],
+            'hub-wide manager giving Administrator' => ['hub-manager', Roles::Administrator, 'hub', false],
+            'EKDK Event Staff giving Event Staff in EKDK' => ['ekdk-staff', Roles::EventStaff, 'EKDK', false],
+            'Controller giving Event Staff in EKDK' => ['controller', Roles::EventStaff, 'EKDK', false],
+            'pilot giving Event Staff Hub-wide' => ['pilot', Roles::EventStaff, 'hub', false],
+            'Administrator giving vACC Staff in ESAA' => ['administrator', Roles::VaccStaff, 'ESAA', true],
+            'Administrator giving Administrator' => ['administrator', Roles::Administrator, 'hub', true],
         ];
     }
 

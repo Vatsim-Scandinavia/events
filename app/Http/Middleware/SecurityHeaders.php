@@ -78,7 +78,7 @@ class SecurityHeaders
         }
 
         if (str_starts_with($parts['host'], '[')) {
-            return $parts['scheme'].':';
+            return "{$parts['scheme']}:";
         }
 
         return $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');

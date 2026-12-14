@@ -45,7 +45,7 @@ class SiteSettingsController extends Controller
             // Who would no longer be able to staff events if the Controller Rule were switched off.
             'controllersOnlyByRule' => $controllers->onlyByRuleCount(),
             // Each locked detail and the environment variable it is set by.
-            'locked' => collect($identity->locked())->mapWithKeys(fn (string $field) => [$field => VaccIdentity::FIELDS[$field]]),
+            'locked' => collect($identity->locked())->mapWithKeys(fn (string $field) => [$field => VaccIdentity::Fields[$field]]),
         ]);
     }
 

@@ -18,20 +18,20 @@ use Illuminate\Validation\ValidationException;
  */
 class SiteLogo
 {
-    private const string DISK = 'public';
+    private const string Disk = 'public';
 
-    private const string DIRECTORY = 'branding';
+    private const string Directory = 'branding';
 
-    private const int MAX_HEIGHT = 256;
+    private const int MaxHeight = 256;
 
-    private const int ICON_SIZE = 32;
+    private const int IconSize = 32;
 
-    private const int TOUCH_ICON_SIZE = 180;
+    private const int TouchIconSize = 180;
 
     /**
      * A logo has no need to come anywhere near this (see GdImages::read).
      */
-    private const int MAX_PIXELS = 16_000_000;
+    private const int MaxPixels = 16_000_000;
 
     /**
      * Store an upload and its favicons, returning their paths on the public disk.
@@ -51,7 +51,7 @@ class SiteLogo
     public function delete(?array $logo): void
     {
         if ($logo !== null) {
-            Storage::disk(self::DISK)->delete(array_unique(array_filter([$logo['logo'], $logo['icon'], $logo['touch']])));
+            Storage::disk(self::Disk)->delete(array_unique(array_filter([$logo['logo'], $logo['icon'], $logo['touch']])));
         }
     }
 
@@ -79,7 +79,7 @@ class SiteLogo
         }
 
         $path = $this->path('svg');
-        Storage::disk(self::DISK)->put($path, $clean);
+        Storage::disk(self::Disk)->put($path, $clean);
 
         return ['logo' => $path, 'icon' => $path, 'touch' => null, 'type' => 'image/svg+xml'];
     }
@@ -91,7 +91,7 @@ class SiteLogo
     {
         $image = GdImages::read(
             $file,
-            self::MAX_PIXELS,
+            self::MaxPixels,
             'logo',
             'That image is too large. A logo around 512 pixels tall is plenty.',
             'That image couldn’t be read. Try saving it as a PNG.',
@@ -99,8 +99,8 @@ class SiteLogo
 
         $paths = [
             'logo' => $this->put($this->scaledToHeight($image), 'webp'),
-            'icon' => $this->put($this->square($image, self::ICON_SIZE), 'png'),
-            'touch' => $this->put($this->square($image, self::TOUCH_ICON_SIZE), 'png'),
+            'icon' => $this->put($this->square($image, self::IconSize), 'png'),
+            'touch' => $this->put($this->square($image, self::TouchIconSize), 'png'),
         ];
 
         return [...$paths, 'type' => 'image/png'];
@@ -108,11 +108,11 @@ class SiteLogo
 
     private function scaledToHeight(GdImage $image): GdImage
     {
-        if (imagesy($image) <= self::MAX_HEIGHT) {
+        if (imagesy($image) <= self::MaxHeight) {
             return $image;
         }
 
-        return imagescale($image, (int) round(imagesx($image) * self::MAX_HEIGHT / imagesy($image)), self::MAX_HEIGHT, IMG_BICUBIC) ?: $image;
+        return imagescale($image, (int) round(imagesx($image) * self::MaxHeight / imagesy($image)), self::MaxHeight, IMG_BICUBIC) ?: $image;
     }
 
     /**
@@ -138,13 +138,13 @@ class SiteLogo
     private function put(GdImage $image, string $format): string
     {
         $path = $this->path($format);
-        Storage::disk(self::DISK)->put($path, GdImages::encode($image, $format, $format === 'webp' ? 90 : 9));
+        Storage::disk(self::Disk)->put($path, GdImages::encode($image, $format, $format === 'webp' ? 90 : 9));
 
         return $path;
     }
 
     private function path(string $extension): string
     {
-        return self::DIRECTORY.'/'.Str::uuid().'.'.$extension;
+        return self::Directory.'/'.Str::uuid().'.'.$extension;
     }
 }

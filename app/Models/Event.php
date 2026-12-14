@@ -26,7 +26,7 @@ class Event extends Model
     use HasFactory;
 
     /** How long a slug may get before it's cut at a word break. */
-    private const int SLUG_LENGTH = 60;
+    private const int SlugLength = 60;
 
     /**
      * @var list<string>
@@ -141,13 +141,13 @@ class Event extends Model
     {
         $slug = Str::slug($this->name);
 
-        if (strlen($slug) <= self::SLUG_LENGTH) {
+        if (strlen($slug) <= self::SlugLength) {
             return $slug;
         }
 
-        $cut = substr($slug, 0, self::SLUG_LENGTH + 1);
+        $cut = substr($slug, 0, self::SlugLength + 1);
 
-        return str_contains($cut, '-') ? Str::beforeLast($cut, '-') : substr($slug, 0, self::SLUG_LENGTH);
+        return str_contains($cut, '-') ? Str::beforeLast($cut, '-') : substr($slug, 0, self::SlugLength);
     }
 
     /**

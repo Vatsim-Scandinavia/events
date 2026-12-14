@@ -16,9 +16,9 @@ use Illuminate\Console\Scheduling\Event;
 class PositionSync extends Feature implements Syncable
 {
     /** As the staffing planner accepts them. */
-    private const string CALLSIGN = '/^[A-Z0-9]+(_[A-Z0-9]+)+$/';
+    private const string Callsign = '/^[A-Z0-9]+(_[A-Z0-9]+)+$/';
 
-    private const string FREQUENCY = '/^1[1-3]\d\.\d{2,3}$/';
+    private const string Frequency = '/^1[1-3]\d\.\d{2,3}$/';
 
     public function key(): string
     {
@@ -48,7 +48,7 @@ class PositionSync extends Feature implements Syncable
         foreach ((new ControlCenterApi($context->configuration))->positions() as $position) {
             $callsign = strtoupper($position['callsign']);
 
-            if (strlen($callsign) > 20 || ! preg_match(self::CALLSIGN, $callsign)) {
+            if (strlen($callsign) > 20 || ! preg_match(self::Callsign, $callsign)) {
                 $skipped[] = $position['callsign'];
 
                 continue;
@@ -56,7 +56,7 @@ class PositionSync extends Feature implements Syncable
 
             $listed[$callsign] = [
                 'name' => $position['name'],
-                'frequency' => $position['frequency'] !== null && preg_match(self::FREQUENCY, $position['frequency']) ? $position['frequency'] : null,
+                'frequency' => $position['frequency'] !== null && preg_match(self::Frequency, $position['frequency']) ? $position['frequency'] : null,
             ];
         }
 
@@ -80,15 +80,17 @@ class PositionSync extends Feature implements Syncable
             $position = $existing->get($callsign) ?? new CataloguePosition(['callsign' => $callsign, 'integration' => $this->integrationKey()]);
             $position->fill($details);
 
-            if (! $position->exists) {
-                // Taken over from another Integration, if one had it.
-                CataloguePosition::query()->where('callsign', $callsign)->delete();
-                $added++;
-            } elseif ($position->isDirty()) {
-                $updated++;
+            if ($position->exists) {
+                $updated += $position->isDirty() ? 1 : 0;
+                $position->save();
+
+                continue;
             }
 
+            // Taken over from another Integration, if one had it.
+            CataloguePosition::query()->where('callsign', $callsign)->delete();
             $position->save();
+            $added++;
         }
 
         return SyncResult::succeeded($added, $updated, $removing->count(), $warnings);

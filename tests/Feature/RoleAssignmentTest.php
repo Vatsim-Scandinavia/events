@@ -38,12 +38,12 @@ class RoleAssignmentTest extends TestCase
         $staff = User::factory()->staff()->create();
 
         $this->assertTrue(Gate::forUser($staff)->allows('create', [Event::class, Fir::factory()->create()]));
-        $this->assertFalse(Gate::forUser($staff)->allows('create', [RoleAssignment::class, Role::findByName(Roles::EVENT_STAFF), Fir::factory()->create()]));
+        $this->assertFalse(Gate::forUser($staff)->allows('create', [RoleAssignment::class, Role::findByName(Roles::EventStaff), Fir::factory()->create()]));
     }
 
     public function test_administrators_pass_every_check_even_without_the_permission(): void
     {
-        Role::findByName(Roles::ADMINISTRATOR)->update(['permissions' => []]);
+        Role::findByName(Roles::Administrator)->update(['permissions' => []]);
         $admin = User::factory()->admin()->create();
         Gate::define('something-new', fn () => false);
 
@@ -55,19 +55,19 @@ class RoleAssignmentTest extends TestCase
     {
         $this->expectExceptionObject(ValidationException::withMessages(['roles' => 'Administrator always applies across the hub.']));
 
-        app(RoleAssignments::class)->give(User::factory()->create(), Roles::ADMINISTRATOR, Fir::factory()->create());
+        app(RoleAssignments::class)->give(User::factory()->create(), Roles::Administrator, Fir::factory()->create());
     }
 
     public function test_giving_a_role_twice_in_the_same_place_is_refused_and_keeps_one_assignment(): void
     {
         $fir = Fir::factory()->create(['icao' => 'EKDK']);
         $user = User::factory()->create(['name' => 'Kim']);
-        app(RoleAssignments::class)->give($user, Roles::EVENT_STAFF);
-        app(RoleAssignments::class)->give($user, Roles::EVENT_STAFF, $fir);
+        app(RoleAssignments::class)->give($user, Roles::EventStaff);
+        app(RoleAssignments::class)->give($user, Roles::EventStaff, $fir);
 
         foreach ([[null, 'Kim already has Event Staff.'], [$fir, 'Kim already has Event Staff · EKDK.']] as [$place, $message]) {
             try {
-                app(RoleAssignments::class)->give($user, Roles::EVENT_STAFF, $place);
+                app(RoleAssignments::class)->give($user, Roles::EventStaff, $place);
                 $this->fail('Giving a role held already should be refused.');
             } catch (ValidationException $exception) {
                 $this->assertSame(['roles' => [$message]], $exception->errors());
@@ -79,7 +79,7 @@ class RoleAssignmentTest extends TestCase
 
     public function test_people_without_a_role_are_shown_as_pilots(): void
     {
-        $this->assertSame([Roles::PILOT], Roles::labelsFor(User::factory()->create())->all());
+        $this->assertSame([Roles::Pilot], Roles::labelsFor(User::factory()->create())->all());
 
         $staff = User::factory()->staff(Fir::factory()->create(['icao' => 'EKDK']))->vaccStaff()->create();
         $this->assertSame(['Event Staff · EKDK', 'vACC Staff'], Roles::labelsFor($staff)->all());
@@ -93,7 +93,7 @@ class RoleAssignmentTest extends TestCase
     public function test_the_database_refuses_a_second_hub_wide_assignment_of_the_same_role(): void
     {
         $user = User::factory()->create();
-        $staff = Role::findByName(Roles::EVENT_STAFF);
+        $staff = Role::findByName(Roles::EventStaff);
         RoleAssignment::query()->create(['user_id' => $user->id, 'role_id' => $staff->id, 'fir_id' => null]);
 
         $this->expectException(UniqueConstraintViolationException::class);
@@ -104,7 +104,7 @@ class RoleAssignmentTest extends TestCase
     public function test_the_database_refuses_a_second_assignment_of_the_same_role_in_the_same_fir(): void
     {
         $user = User::factory()->create();
-        $staff = Role::findByName(Roles::EVENT_STAFF);
+        $staff = Role::findByName(Roles::EventStaff);
         $copenhagen = Fir::factory()->create();
         RoleAssignment::query()->create(['user_id' => $user->id, 'role_id' => $staff->id, 'fir_id' => $copenhagen->id]);
 
@@ -117,9 +117,9 @@ class RoleAssignmentTest extends TestCase
     {
         $user = User::factory()->create();
 
-        app(RoleAssignments::class)->give($user, Roles::EVENT_STAFF);
-        app(RoleAssignments::class)->give($user, Roles::EVENT_STAFF, Fir::factory()->create());
-        app(RoleAssignments::class)->give($user, Roles::EVENT_STAFF, Fir::factory()->create());
+        app(RoleAssignments::class)->give($user, Roles::EventStaff);
+        app(RoleAssignments::class)->give($user, Roles::EventStaff, Fir::factory()->create());
+        app(RoleAssignments::class)->give($user, Roles::EventStaff, Fir::factory()->create());
 
         $this->assertSame(3, $user->roleAssignments()->count());
     }
@@ -128,7 +128,7 @@ class RoleAssignmentTest extends TestCase
     {
         $admin = User::factory()->admin()->create();
         $kim = User::factory()->create(['name' => 'Kim']);
-        $staff = Role::findByName(Roles::EVENT_STAFF);
+        $staff = Role::findByName(Roles::EventStaff);
         // Another admin's request got there first, after this one checked.
         app(RoleAssignments::class)->give($kim, $staff);
 

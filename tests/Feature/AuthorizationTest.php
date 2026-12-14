@@ -61,9 +61,9 @@ class AuthorizationTest extends TestCase
 
     public function test_what_someone_can_do_hub_wide_leaves_out_roles_held_in_one_fir(): void
     {
-        $manager = User::factory()->vaccStaff()->withRole(Roles::EVENT_STAFF, $this->copenhagen)->create();
+        $manager = User::factory()->vaccStaff()->withRole(Roles::EventStaff, $this->copenhagen)->create();
         app(RoleAssignments::class)->give($manager, $this->userManager);
-        $eventStaff = Role::findByName(Roles::EVENT_STAFF);
+        $eventStaff = Role::findByName(Roles::EventStaff);
         $gate = Gate::forUser($manager);
 
         $this->assertTrue($gate->allows('create', [RoleAssignment::class, $eventStaff, $this->copenhagen]));
@@ -76,7 +76,7 @@ class AuthorizationTest extends TestCase
         $draft = Event::factory()->draft()->create(['fir_id' => $this->sweden->id]);
         $gate = Gate::forUser($admin);
 
-        $this->assertTrue(Role::findByName(Roles::ADMINISTRATOR)->permissions->isEmpty());
+        $this->assertTrue(Role::findByName(Roles::Administrator)->permissions->isEmpty());
         $this->assertTrue($gate->allows('update', $draft));
         $this->assertTrue($gate->allows('staff', $draft));
         $this->assertTrue($gate->allows('create', [ControllerGrant::class, null]));

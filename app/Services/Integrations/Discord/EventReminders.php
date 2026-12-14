@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Event as Events;
  */
 class EventReminders extends Feature
 {
-    public const int DEFAULT_LEAD_MINUTES = 120;
+    public const int DefaultLeadMinutes = 120;
 
     public function key(): string
     {
@@ -97,7 +97,7 @@ class EventReminders extends Feature
     {
         $minutes = (int) app(Integrations::class)->configuration(app(Discord::class))->get('reminder_lead_minutes');
 
-        return $minutes > 0 ? $minutes : self::DEFAULT_LEAD_MINUTES;
+        return $minutes > 0 ? $minutes : self::DefaultLeadMinutes;
     }
 
     /**

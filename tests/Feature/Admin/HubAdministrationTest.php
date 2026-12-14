@@ -23,7 +23,7 @@ class HubAdministrationTest extends TestCase
         app(RoleAssignments::class)->give($manager, Role::create(['name' => 'Everything but Administrator', 'permissions' => Permission::cases()]));
         $fir = Fir::factory()->create();
         $type = EventType::query()->firstOrFail();
-        $role = Role::findByName(Roles::EVENT_STAFF);
+        $role = Role::findByName(Roles::EventStaff);
 
         $this->actingAs($manager);
 
@@ -49,7 +49,7 @@ class HubAdministrationTest extends TestCase
     {
         $manager = User::factory()->create();
         app(RoleAssignments::class)->give($manager, Role::create(['name' => 'Everything but Administrator', 'permissions' => Permission::cases()]));
-        $administrator = Role::findByName(Roles::ADMINISTRATOR);
+        $administrator = Role::findByName(Roles::Administrator);
         $someone = User::factory()->create();
         $admin = User::factory()->admin()->create();
         $assignment = $admin->roleAssignments()->sole();

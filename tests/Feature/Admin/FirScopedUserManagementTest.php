@@ -63,7 +63,7 @@ class FirScopedUserManagementTest extends TestCase
     {
         $anna = $this->anna();
         $newcomer = User::factory()->create();
-        $staff = Role::findByName(Roles::EVENT_STAFF);
+        $staff = Role::findByName(Roles::EventStaff);
 
         $this->actingAs($anna)->post("/admin/users/{$newcomer->id}/roles", ['role_id' => $staff->id, 'fir_id' => $this->copenhagen->id])
             ->assertSessionHasNoErrors();
@@ -88,12 +88,12 @@ class FirScopedUserManagementTest extends TestCase
         $newcomer = User::factory()->create();
 
         // Event Staff also manages staffing, which this lead can't do in EKDK.
-        $this->actingAs($lead)->postJson("/admin/users/{$newcomer->id}/roles", ['role_id' => Role::findByName(Roles::EVENT_STAFF)->id, 'fir_id' => $this->copenhagen->id])
+        $this->actingAs($lead)->postJson("/admin/users/{$newcomer->id}/roles", ['role_id' => Role::findByName(Roles::EventStaff)->id, 'fir_id' => $this->copenhagen->id])
             ->assertForbidden()
             ->assertJson(['message' => 'You can’t give or take away Event Staff, because it allows more than you can do yourself.']);
 
         // vACC Staff views every event, which this lead can't do either.
-        $this->actingAs($lead)->post("/admin/users/{$newcomer->id}/roles", ['role_id' => Role::findByName(Roles::VACC_STAFF)->id, 'fir_id' => $this->copenhagen->id])
+        $this->actingAs($lead)->post("/admin/users/{$newcomer->id}/roles", ['role_id' => Role::findByName(Roles::VaccStaff)->id, 'fir_id' => $this->copenhagen->id])
             ->assertForbidden();
 
         $this->assertSame(0, $newcomer->roleAssignments()->count());
@@ -103,9 +103,9 @@ class FirScopedUserManagementTest extends TestCase
     {
         $anna = $this->anna();
         $kim = User::factory()->create();
-        $inCopenhagen = app(RoleAssignments::class)->give($kim, Roles::EVENT_STAFF, $this->copenhagen);
-        $inSweden = app(RoleAssignments::class)->give($kim, Roles::EVENT_STAFF, $this->sweden);
-        $acrossTheHub = app(RoleAssignments::class)->give($kim, Roles::VACC_STAFF);
+        $inCopenhagen = app(RoleAssignments::class)->give($kim, Roles::EventStaff, $this->copenhagen);
+        $inSweden = app(RoleAssignments::class)->give($kim, Roles::EventStaff, $this->sweden);
+        $acrossTheHub = app(RoleAssignments::class)->give($kim, Roles::VaccStaff);
 
         $this->actingAs($anna)->delete("/admin/users/{$kim->id}/roles/{$inSweden->id}")->assertForbidden();
         $this->actingAs($anna)->delete("/admin/users/{$kim->id}/roles/{$acrossTheHub->id}")->assertForbidden();
@@ -120,24 +120,24 @@ class FirScopedUserManagementTest extends TestCase
     {
         $anna = $this->anna();
         $kim = User::factory()->create();
-        app(RoleAssignments::class)->give($kim, Roles::VACC_STAFF);
-        app(RoleAssignments::class)->give($kim, Roles::EVENT_STAFF, $this->copenhagen);
-        app(RoleAssignments::class)->give($kim, Roles::EVENT_STAFF, $this->sweden);
+        app(RoleAssignments::class)->give($kim, Roles::VaccStaff);
+        app(RoleAssignments::class)->give($kim, Roles::EventStaff, $this->copenhagen);
+        app(RoleAssignments::class)->give($kim, Roles::EventStaff, $this->sweden);
 
         $this->actingAs($anna)->get("/admin/users/{$kim->id}")->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Users/Edit')
             ->where('firs', [['id' => $this->copenhagen->id, 'icao' => 'EKDK', 'name' => 'Copenhagen']])
-            ->where('assignments.0.role', Roles::VACC_STAFF)
+            ->where('assignments.0.role', Roles::VaccStaff)
             ->where('assignments.0.canRemove', false)
             ->where('assignments.1.fir.icao', 'EKDK')
             ->where('assignments.1.canRemove', true)
             ->where('assignments.2.fir.icao', 'ESAA')
             ->where('assignments.2.canRemove', false)
             ->where('roles', fn ($roles) => collect($roles)->mapWithKeys(fn ($role) => [$role['name'] => $role['grantableIn']])->all() === [
-                Roles::ADMINISTRATOR => [],
-                Roles::EVENT_STAFF => [$this->copenhagen->id],
+                Roles::Administrator => [],
+                Roles::EventStaff => [$this->copenhagen->id],
                 'FIR Lead' => [$this->copenhagen->id],
-                Roles::VACC_STAFF => [],
+                Roles::VaccStaff => [],
             ])
         );
     }
@@ -146,9 +146,9 @@ class FirScopedUserManagementTest extends TestCase
     {
         $manager = User::factory()->create();
         app(RoleAssignments::class)->give($manager, Role::create(['name' => 'User Manager', 'permissions' => [Permission::ManageUsers->value]]));
-        app(RoleAssignments::class)->give($manager, Roles::EVENT_STAFF, $this->copenhagen);
+        app(RoleAssignments::class)->give($manager, Roles::EventStaff, $this->copenhagen);
         $newcomer = User::factory()->create();
-        $staff = Role::findByName(Roles::EVENT_STAFF);
+        $staff = Role::findByName(Roles::EventStaff);
 
         // Managing events and staffing in EKDK, they can make someone Event Staff there, but not elsewhere.
         $this->actingAs($manager)->post("/admin/users/{$newcomer->id}/roles", ['role_id' => $staff->id, 'fir_id' => $this->copenhagen->id])

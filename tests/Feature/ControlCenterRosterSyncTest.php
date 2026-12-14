@@ -31,7 +31,7 @@ class ControlCenterRosterSyncTest extends TestCase
     use RefreshDatabase;
     use SignsInThroughTheProvider;
 
-    private const string USERS_URL = 'cc.example/api/v1/users*';
+    private const string UsersUrl = 'cc.example/api/v1/users*';
 
     private Fir $denmark;
 
@@ -179,11 +179,11 @@ class ControlCenterRosterSyncTest extends TestCase
     public static function badAnswers(): array
     {
         return [
-            'a server error' => [fn () => Http::fake([self::USERS_URL => Http::response(['message' => 'Oops'], 500)]), 'Control Center answered with an error (HTTP 500).'],
-            'a refused key' => [fn () => Http::fake([self::USERS_URL => Http::response(['message' => 'Unauthorized'], 401)]), 'Control Center turned the API key down.'],
-            'a timeout' => [fn () => Http::fake([self::USERS_URL => fn () => throw new ConnectionException('cURL error 28 for https://cc.example?key=cc-key')]), 'Control Center didn’t answer. Check its URL, or try again later.'],
-            'no data' => [fn () => Http::fake([self::USERS_URL => Http::response(['users' => []])]), 'Control Center sent something the Hub couldn’t read.'],
-            'a member without a CID' => [fn () => Http::fake([self::USERS_URL => Http::response(['data' => [['rating' => 'S2']]])]), 'Control Center sent something the Hub couldn’t read.'],
+            'a server error' => [fn () => Http::fake([self::UsersUrl => Http::response(['message' => 'Oops'], 500)]), 'Control Center answered with an error (HTTP 500).'],
+            'a refused key' => [fn () => Http::fake([self::UsersUrl => Http::response(['message' => 'Unauthorized'], 401)]), 'Control Center turned the API key down.'],
+            'a timeout' => [fn () => Http::fake([self::UsersUrl => fn () => throw new ConnectionException('cURL error 28 for https://cc.example?key=cc-key')]), 'Control Center didn’t answer. Check its URL, or try again later.'],
+            'no data' => [fn () => Http::fake([self::UsersUrl => Http::response(['users' => []])]), 'Control Center sent something the Hub couldn’t read.'],
+            'a member without a CID' => [fn () => Http::fake([self::UsersUrl => Http::response(['data' => [['rating' => 'S2']]])]), 'Control Center sent something the Hub couldn’t read.'],
         ];
     }
 
@@ -262,7 +262,7 @@ class ControlCenterRosterSyncTest extends TestCase
 
     public function test_it_cannot_be_switched_on_with_a_key_control_center_turns_down(): void
     {
-        Http::fake([self::USERS_URL => Http::response(['message' => 'Unauthorized'], 401)]);
+        Http::fake([self::UsersUrl => Http::response(['message' => 'Unauthorized'], 401)]);
 
         $this->actingAs(User::factory()->admin()->create())->put('/admin/integrations/control-center', [
             'enabled' => true,
@@ -290,7 +290,7 @@ class ControlCenterRosterSyncTest extends TestCase
     #[DataProvider('urlsWithTheApi')]
     public function test_a_url_that_includes_the_api_still_reaches_it(string $url): void
     {
-        Http::fake([self::USERS_URL => Http::response(['data' => []])]);
+        Http::fake([self::UsersUrl => Http::response(['data' => []])]);
 
         $this->actingAs(User::factory()->admin()->create())->put('/admin/integrations/control-center', [
             'enabled' => true,
@@ -349,7 +349,7 @@ class ControlCenterRosterSyncTest extends TestCase
             IntegrationSetting::query()->whereKey('control-center')->update(['removal_limit' => $removalLimit]);
         }
 
-        Http::fake([self::USERS_URL => Http::response(['data' => $members])]);
+        Http::fake([self::UsersUrl => Http::response(['data' => $members])]);
     }
 
     /**

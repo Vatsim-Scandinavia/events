@@ -18,7 +18,7 @@ class EventType extends Model
     /**
      * Shown for events that have no type, including those whose type was deleted.
      */
-    public const string FALLBACK = 'General';
+    public const string Fallback = 'General';
 
     /**
      * @var list<string>

@@ -20,7 +20,7 @@ use App\Services\Integrations\Setting;
 class Discord extends Integration
 {
     /** What a channel webhook's URL looks like, on either of Discord's domains. */
-    public const string WEBHOOK_PATTERN = '#^https://(?:(?:ptb|canary)\.)?discord(?:app)?\.com/api/webhooks/\d+/[\w-]+$#';
+    public const string WebhookPattern = '#^https://(?:(?:ptb|canary)\.)?discord(?:app)?\.com/api/webhooks/\d+/[\w-]+$#';
 
     /**
      * Text shown as typed, not as Discord markdown, so nothing staff or controllers write can
@@ -53,7 +53,7 @@ class Discord extends Integration
                 'events_webhook',
                 'Events channel webhook',
                 'DISCORD_EVENTS_WEBHOOK',
-                ['string', 'max:255', 'regex:'.self::WEBHOOK_PATTERN],
+                ['string', 'max:255', 'regex:'.self::WebhookPattern],
                 secret: true,
                 required: false,
                 description: 'A webhook on the channel events are announced and reminded of in (Server Settings → Integrations → Webhooks → Copy Webhook URL).',
@@ -64,7 +64,7 @@ class Discord extends Integration
                 'DISCORD_ANNOUNCEMENT_STALE_DAYS',
                 ['integer', 'between:1,365'],
                 required: false,
-                description: 'How long an announcement stays up before it’s deleted, even if the event has dates left. Leave empty for '.EventAnnouncements::DEFAULT_STALE_LIMIT_DAYS.' days.',
+                description: 'How long an announcement stays up before it’s deleted, even if the event has dates left. Leave empty for '.EventAnnouncements::DefaultStaleLimitDays.' days.',
             ),
             new Setting(
                 'reminder_lead_minutes',
@@ -72,7 +72,7 @@ class Discord extends Integration
                 'DISCORD_REMINDER_LEAD_MINUTES',
                 ['integer', 'between:1,10080'],
                 required: false,
-                description: 'How long before each date starts its reminder is posted. Leave empty for '.EventReminders::DEFAULT_LEAD_MINUTES.' minutes.',
+                description: 'How long before each date starts its reminder is posted. Leave empty for '.EventReminders::DefaultLeadMinutes.' minutes.',
             ),
             new Setting(
                 'event_notification_role',

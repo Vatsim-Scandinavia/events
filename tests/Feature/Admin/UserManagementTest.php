@@ -22,13 +22,13 @@ class UserManagementTest extends TestCase
     public function test_the_built_in_roles_exist_with_the_right_permissions(): void
     {
         // Administrator holds every permission by rule, so it stores none.
-        $this->assertTrue(Role::findByName(Roles::ADMINISTRATOR)->permissions->isEmpty());
-        $this->assertEqualsCanonicalizing(Permission::values(), Roles::permissionsOf(Role::findByName(Roles::ADMINISTRATOR))->pluck('value')->all());
+        $this->assertTrue(Role::findByName(Roles::Administrator)->permissions->isEmpty());
+        $this->assertEqualsCanonicalizing(Permission::values(), Roles::permissionsOf(Role::findByName(Roles::Administrator))->pluck('value')->all());
         $this->assertEqualsCanonicalizing(
             [Permission::ManageEvents->value, Permission::ManageStaffing->value],
-            Role::findByName(Roles::EVENT_STAFF)->permissions->pluck('value')->all(),
+            Role::findByName(Roles::EventStaff)->permissions->pluck('value')->all(),
         );
-        $this->assertSame([Permission::ViewEvents->value], Role::findByName(Roles::VACC_STAFF)->permissions->pluck('value')->all());
+        $this->assertSame([Permission::ViewEvents->value], Role::findByName(Roles::VaccStaff)->permissions->pluck('value')->all());
     }
 
     public function test_the_policies_follow_role_permissions(): void
@@ -42,7 +42,7 @@ class UserManagementTest extends TestCase
         $this->assertFalse($controller->can('create', Event::class));
 
         // Taking a permission off the role takes it off everyone holding it.
-        Role::findByName(Roles::EVENT_STAFF)->update(['permissions' => [Permission::ManageStaffing]]);
+        Role::findByName(Roles::EventStaff)->update(['permissions' => [Permission::ManageStaffing]]);
         $this->assertFalse($staff->fresh()->can('create', Event::class));
         $this->actingAs($staff->fresh())->get('/events/create')->assertForbidden();
     }
@@ -139,7 +139,7 @@ class UserManagementTest extends TestCase
             ->where('users.data.0.name', 'Sam Staff')
         );
 
-        $staffRole = Role::findByName(Roles::EVENT_STAFF)->id;
+        $staffRole = Role::findByName(Roles::EventStaff)->id;
         $this->actingAs($admin)->get("/admin/users?role={$staffRole}")->assertInertia(fn (Assert $page) => $page
             ->has('users.data', 1)
             ->where('users.data.0.name', 'Sam Staff')
@@ -238,7 +238,7 @@ class UserManagementTest extends TestCase
         $user = User::factory()->create(['id' => 1400000]);
 
         $this->artisan('users:make-admin', ['cid' => 1400000])->assertSuccessful();
-        $this->assertTrue($this->holdsAcrossTheHub($user, Roles::ADMINISTRATOR));
+        $this->assertTrue($this->holdsAcrossTheHub($user, Roles::Administrator));
 
         $this->artisan('users:make-admin', ['cid' => 1400000])
             ->expectsOutput("{$user->name} is already an Administrator.")

@@ -21,9 +21,9 @@ class DiscordEventRemindersTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const WEBHOOK = 'https://discord.com/api/webhooks/123/secret';
+    private const Webhook = 'https://discord.com/api/webhooks/123/secret';
 
-    private const ROLE = '112233445566778899';
+    private const Role = '112233445566778899';
 
     private FakeDiscord $discord;
 
@@ -60,10 +60,10 @@ class DiscordEventRemindersTest extends TestCase
 
         $message = $this->eventsChannel()->sole()->body;
         $this->assertSame(1 << 15, $message['flags']);
-        $this->assertSame(['parse' => [], 'roles' => [self::ROLE]], $message['allowed_mentions']);
+        $this->assertSame(['parse' => [], 'roles' => [self::Role]], $message['allowed_mentions']);
 
         [$mention, $container] = $message['components'];
-        $this->assertSame(['type' => 10, 'content' => '<@&'.self::ROLE.'>'], $mention);
+        $this->assertSame(['type' => 10, 'content' => '<@&'.self::Role.'>'], $mention);
         [$banner, $heading, , $facts, , $actions] = $container['components'];
         $start = Carbon::parse('2026-11-10 18:00', 'UTC')->timestamp;
         $end = Carbon::parse('2026-11-10 21:00', 'UTC')->timestamp;
@@ -207,7 +207,7 @@ class DiscordEventRemindersTest extends TestCase
         $this->sweep();
         // The setting moved on to a new webhook, and the one that posted it was deleted in Discord.
         $this->switchOn(settings: ['events_webhook' => 'https://discord.com/api/webhooks/456/new']);
-        $this->discord->deleteWebhook(self::WEBHOOK);
+        $this->discord->deleteWebhook(self::Webhook);
 
         $event->update(['name' => 'Copenhagen Tuesday II']);
         $this->sweep();
@@ -228,12 +228,12 @@ class DiscordEventRemindersTest extends TestCase
 
         $this->actingAs($admin)->put('/admin/integrations/discord', [...$payload, 'settings' => ['events_webhook' => '']])
             ->assertSessionHasErrors(['enabled' => 'Couldn’t connect, so it stays off: Enter the events channel webhook first.']);
-        $this->actingAs($admin)->put('/admin/integrations/discord', [...$payload, 'settings' => ['events_webhook' => self::WEBHOOK, 'event_notification_role' => '@Events']])
+        $this->actingAs($admin)->put('/admin/integrations/discord', [...$payload, 'settings' => ['events_webhook' => self::Webhook, 'event_notification_role' => '@Events']])
             ->assertSessionHasErrors('settings.event_notification_role');
-        $this->actingAs($admin)->put('/admin/integrations/discord', [...$payload, 'settings' => ['events_webhook' => self::WEBHOOK, 'reminder_lead_minutes' => 'soon']])
+        $this->actingAs($admin)->put('/admin/integrations/discord', [...$payload, 'settings' => ['events_webhook' => self::Webhook, 'reminder_lead_minutes' => 'soon']])
             ->assertSessionHasErrors('settings.reminder_lead_minutes');
 
-        $this->actingAs($admin)->put('/admin/integrations/discord', [...$payload, 'settings' => ['events_webhook' => self::WEBHOOK, 'event_notification_role' => self::ROLE]])
+        $this->actingAs($admin)->put('/admin/integrations/discord', [...$payload, 'settings' => ['events_webhook' => self::Webhook, 'event_notification_role' => self::Role]])
             ->assertSessionHasNoErrors();
         $this->assertSame(['GET webhooks/123'], $this->discord->requests());
     }
@@ -264,7 +264,7 @@ class DiscordEventRemindersTest extends TestCase
         IntegrationSetting::query()->updateOrCreate(['key' => 'discord'], [
             'enabled' => true,
             'features' => $features,
-            'settings' => ['events_webhook' => self::WEBHOOK, 'event_notification_role' => self::ROLE, ...$settings],
+            'settings' => ['events_webhook' => self::Webhook, 'event_notification_role' => self::Role, ...$settings],
         ]);
     }
 

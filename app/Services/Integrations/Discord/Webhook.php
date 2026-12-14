@@ -14,12 +14,12 @@ use Illuminate\Support\Facades\Http;
  * Redirects are never followed, so it only ever reaches Discord. The URL is a secret, so it
  * never appears in what's thrown.
  */
-readonly class Webhook
+class Webhook
 {
     /** Discord's error codes for a message or webhook it doesn't know. */
-    private const int UNKNOWN_MESSAGE = 10008;
+    private const int UnknownMessage = 10008;
 
-    private const int UNKNOWN_WEBHOOK = 10015;
+    private const int UnknownWebhook = 10015;
 
     public function __construct(private string $url) {}
 
@@ -112,7 +112,7 @@ readonly class Webhook
         try {
             $this->send($request);
         } catch (WebhookRefused $refused) {
-            if ($refused->getCode() === self::UNKNOWN_MESSAGE) {
+            if ($refused->getCode() === self::UnknownMessage) {
                 return false;
             }
 
@@ -142,8 +142,8 @@ readonly class Webhook
 
         $code = is_int($response->json('code')) ? $response->json('code') : null;
 
-        if ($response->unauthorized() || $code === self::UNKNOWN_WEBHOOK || ($response->notFound() && $code !== self::UNKNOWN_MESSAGE)) {
-            throw new WebhookRefused('Discord doesn’t know the webhook. It may have been deleted; copy a new one.', self::UNKNOWN_WEBHOOK);
+        if ($response->unauthorized() || $code === self::UnknownWebhook || ($response->notFound() && $code !== self::UnknownMessage)) {
+            throw new WebhookRefused('Discord doesn’t know the webhook. It may have been deleted; copy a new one.', self::UnknownWebhook);
         }
 
         if ($response->status() === 429 || $response->serverError() || $response->redirect()) {

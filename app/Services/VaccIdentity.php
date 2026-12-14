@@ -17,26 +17,26 @@ use Illuminate\Support\Facades\Storage;
  */
 class VaccIdentity
 {
-    public const string DEFAULT_NAME = 'Example vACC';
+    public const string DefaultName = 'Example vACC';
 
     /**
      * The details admins can change, and the environment variable that locks each one.
      *
      * @var array<string, string>
      */
-    public const array FIELDS = [
+    public const array Fields = [
         'name' => 'VACC_NAME',
         'division' => 'VACC_DIVISION',
         'subdivision' => 'VACC_SUBDIVISION',
         'website' => 'VACC_WEBSITE',
     ];
 
-    private const string CACHE_KEY = 'site-settings';
+    private const string CacheKey = 'site-settings';
 
     /**
      * Forgotten whenever a FIR is saved or deleted.
      */
-    public const string FIRS_CACHE_KEY = 'vacc-firs';
+    public const string FirsCacheKey = 'vacc-firs';
 
     /**
      * The details as the site shows them. FIRs are the vACC's FIR records, by ICAO code.
@@ -49,10 +49,10 @@ class VaccIdentity
         $value = fn (string $field) => config("vacc.{$field}") ?? $stored[$field] ?? null;
 
         return [
-            'name' => $value('name') ?? self::DEFAULT_NAME,
+            'name' => $value('name') ?? self::DefaultName,
             'division' => $value('division'),
             'subdivision' => $value('subdivision'),
-            'firs' => Cache::rememberForever(self::FIRS_CACHE_KEY, fn () => Fir::query()->orderBy('icao')->get(['icao', 'name'])->toArray()),
+            'firs' => Cache::rememberForever(self::FirsCacheKey, fn () => Fir::query()->orderBy('icao')->get(['icao', 'name'])->toArray()),
             'website' => $value('website'),
             'logo' => $this->url($this->logo()['logo'] ?? null),
         ];
@@ -78,7 +78,7 @@ class VaccIdentity
      */
     public function locked(): array
     {
-        return array_values(array_filter(array_keys(self::FIELDS), fn (string $field) => config("vacc.{$field}") !== null));
+        return array_values(array_filter(array_keys(self::Fields), fn (string $field) => config("vacc.{$field}") !== null));
     }
 
     /**
@@ -89,7 +89,7 @@ class VaccIdentity
      */
     public function save(array $values): void
     {
-        foreach (array_diff(array_keys(self::FIELDS), $this->locked()) as $field) {
+        foreach (array_diff(array_keys(self::Fields), $this->locked()) as $field) {
             if (array_key_exists($field, $values)) {
                 $this->put($field, $values[$field]);
             }
@@ -145,13 +145,23 @@ class VaccIdentity
 
     private function put(string $key, mixed $value): void
     {
+        $this->write($key, $value);
+
+        Cache::forget(self::CacheKey);
+    }
+
+    /**
+     * Save the setting, or delete it when it's left empty.
+     */
+    private function write(string $key, mixed $value): void
+    {
         if ($value === null || $value === '' || $value === []) {
             SiteSetting::query()->whereKey($key)->delete();
-        } else {
-            SiteSetting::query()->updateOrCreate(['key' => $key], ['value' => $value]);
+
+            return;
         }
 
-        Cache::forget(self::CACHE_KEY);
+        SiteSetting::query()->updateOrCreate(['key' => $key], ['value' => $value]);
     }
 
     /**
@@ -159,7 +169,7 @@ class VaccIdentity
      */
     private function stored(): array
     {
-        return Cache::rememberForever(self::CACHE_KEY, fn () => SiteSetting::query()->pluck('value', 'key')->all());
+        return Cache::rememberForever(self::CacheKey, fn () => SiteSetting::query()->pluck('value', 'key')->all());
     }
 
     private function url(?string $path): ?string

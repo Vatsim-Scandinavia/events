@@ -28,7 +28,7 @@ class UpdateReminders implements ShouldBeUniqueUntilProcessing, ShouldQueue
     use Queueable;
 
     /** How long a Reminder that gave up stays on the Integrations page after its date ends. */
-    public const int GAVE_UP_SHOWN_HOURS = 24;
+    public const int GaveUpShownHours = 24;
 
     /**
      * @throws ConnectionFailed to try again later
@@ -122,6 +122,6 @@ class UpdateReminders implements ShouldBeUniqueUntilProcessing, ShouldQueue
         return $reminder->failure !== null
             && $occurrence !== null
             && $occurrence->hasStarted()
-            && $occurrence->ends_at->addHours(self::GAVE_UP_SHOWN_HOURS)->isFuture();
+            && $occurrence->ends_at->addHours(self::GaveUpShownHours)->isFuture();
     }
 }

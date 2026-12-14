@@ -29,7 +29,7 @@ class MakeAdminCommand extends Command
         }
 
         try {
-            $roleAssignments->give($user, Roles::ADMINISTRATOR);
+            $roleAssignments->give($user, Roles::Administrator);
         } catch (ValidationException) {
             // Refused as held already, but someone may have taken it away since: only report what's true now.
             if (! $authorization->isAdministrator($user->fresh())) {

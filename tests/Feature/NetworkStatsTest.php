@@ -11,12 +11,12 @@ class NetworkStatsTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    private const FEED_URL = 'data.vatsim.net/v3/vatsim-data.json';
+    private const FeedUrl = 'data.vatsim.net/v3/vatsim-data.json';
 
     public function test_the_front_page_counts_who_is_online_and_ranks_the_busiest_airports(): void
     {
         Http::preventStrayRequests();
-        Http::fake([self::FEED_URL => Http::response([
+        Http::fake([self::FeedUrl => Http::response([
             'general' => ['unique_users' => 4, 'update_timestamp' => '2026-10-18T12:34:56Z'],
             'pilots' => [
                 ['flight_plan' => ['departure' => 'EKCH', 'arrival' => 'ESSA']],
@@ -50,7 +50,7 @@ class NetworkStatsTest extends TestCase
     public function test_the_front_page_shows_no_stats_when_the_feed_fails(): void
     {
         Http::preventStrayRequests();
-        Http::fake([self::FEED_URL => Http::response(status: 503)]);
+        Http::fake([self::FeedUrl => Http::response(status: 503)]);
 
         $this->get('/')->assertInertia(fn (Assert $page) => $page
             ->loadDeferredProps(fn (Assert $reload) => $reload->where('networkStats', null))

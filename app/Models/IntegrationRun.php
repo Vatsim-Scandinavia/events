@@ -17,9 +17,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class IntegrationRun extends Model
 {
     /** @use HasFactory<IntegrationRunFactory> */
-    use HasFactory, MassPrunable;
+    use HasFactory;
 
-    public const int KEPT_FOR_DAYS = 90;
+    use MassPrunable;
+
+    public const int KeptForDays = 90;
 
     public $timestamps = false;
 
@@ -65,6 +67,6 @@ class IntegrationRun extends Model
      */
     public function prunable(): Builder
     {
-        return static::query()->where('started_at', '<', now()->subDays(self::KEPT_FOR_DAYS));
+        return static::query()->where('started_at', '<', now()->subDays(self::KeptForDays));
     }
 }

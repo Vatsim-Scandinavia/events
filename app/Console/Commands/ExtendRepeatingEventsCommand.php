@@ -29,6 +29,8 @@ class ExtendRepeatingEventsCommand extends Command
             ->get();
 
         foreach ($events as $event) {
+            $this->info("Extending event id `{$event->id}`...");
+
             try {
                 $planned = $schedule->plan($event, $event->starts_at, $event->ends_at, $event->timezone, $event->repeats, null, null);
             } catch (ValidationException $exception) {
@@ -45,5 +47,7 @@ class ExtendRepeatingEventsCommand extends Command
                 $this->info("{$event->name}: added {$added} ".str('date')->plural($added).'.');
             }
         }
+
+        $this->comment("Checked {$events->count()} repeating events.");
     }
 }

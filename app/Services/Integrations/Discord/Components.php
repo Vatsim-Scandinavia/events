@@ -11,18 +11,18 @@ use Carbon\CarbonImmutable;
 class Components
 {
     /** Discord's flag for a message made of components. */
-    public const int FLAG = 1 << 15;
+    public const int Flag = 1 << 15;
 
     /** The most text Discord takes across all of a message's components. */
-    public const int MAX_TEXT = 4000;
+    public const int MaxText = 4000;
 
     /** The most components Discord takes in one message, nested ones included. */
-    public const int MAX_COMPONENTS = 40;
+    public const int MaxComponents = 40;
 
-    public const int ACCENT = 0x2B6CB0;
+    public const int Accent = 0x2B6CB0;
 
     /** For a card with nothing coming up. */
-    public const int MUTED = 0x6B7280;
+    public const int Muted = 0x6B7280;
 
     /**
      * @param  int  $accent

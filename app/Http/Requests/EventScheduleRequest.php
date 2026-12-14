@@ -39,7 +39,7 @@ class EventScheduleRequest extends FormRequest
             'timezone' => ['nullable', 'string', 'timezone:all'],
             'repeats' => ['required', Rule::enum(RepeatInterval::class)],
             'repeat_ends' => ['exclude_if:repeats,none', 'required', 'in:never,count,until'],
-            'repeat_count' => ['exclude_if:repeats,none', 'exclude_unless:repeat_ends,count', 'required', 'integer', 'min:2', 'max:'.EventSchedule::MAX_DATES],
+            'repeat_count' => ['exclude_if:repeats,none', 'exclude_unless:repeat_ends,count', 'required', 'integer', 'min:2', 'max:'.EventSchedule::MaxDates],
             'repeat_until' => ['exclude_if:repeats,none', 'exclude_unless:repeat_ends,until', 'required', 'date_format:Y-m-d'],
         ];
     }
@@ -52,7 +52,7 @@ class EventScheduleRequest extends FormRequest
         return [
             'starts_at.*' => 'Pick when the event starts.',
             'ends_at.*' => 'Pick when the event ends.',
-            'repeat_count.*' => 'Repeat between 2 and '.EventSchedule::MAX_DATES.' times.',
+            'repeat_count.*' => 'Repeat between 2 and '.EventSchedule::MaxDates.' times.',
             'repeat_until.*' => 'Pick the last date.',
             'timezone.*' => 'Pick a time zone from the list.',
         ];

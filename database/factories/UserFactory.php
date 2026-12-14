@@ -53,7 +53,7 @@ class UserFactory extends Factory
      */
     public function staff(?Fir $fir = null): static
     {
-        return $this->rated(ControllerRating::C1)->withRole(Roles::EVENT_STAFF, $fir);
+        return $this->rated(ControllerRating::C1)->withRole(Roles::EventStaff, $fir);
     }
 
     /**
@@ -61,7 +61,7 @@ class UserFactory extends Factory
      */
     public function vaccStaff(?Fir $fir = null): static
     {
-        return $this->withRole(Roles::VACC_STAFF, $fir);
+        return $this->withRole(Roles::VaccStaff, $fir);
     }
 
     /**
@@ -69,7 +69,7 @@ class UserFactory extends Factory
      */
     public function admin(): static
     {
-        return $this->rated(ControllerRating::C1)->withRole(Roles::ADMINISTRATOR);
+        return $this->rated(ControllerRating::C1)->withRole(Roles::Administrator);
     }
 
     /**

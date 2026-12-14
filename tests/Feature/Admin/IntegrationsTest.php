@@ -173,7 +173,7 @@ class IntegrationsTest extends TestCase
     public function test_switching_on_fails_when_the_connection_test_fails(): void
     {
         $this->actingAs(User::factory()->admin()->create())
-            ->put('/admin/integrations/fake', $this->payload(['settings' => ['url' => FakeIntegration::DOWN_URL, 'token' => 'secret']]))
+            ->put('/admin/integrations/fake', $this->payload(['settings' => ['url' => FakeIntegration::DownUrl, 'token' => 'secret']]))
             ->assertSessionHasErrors(['enabled' => 'Couldn’t connect, so it stays off: The fake system did not answer.']);
 
         $this->assertDatabaseCount('integration_settings', 0);
@@ -191,7 +191,7 @@ class IntegrationsTest extends TestCase
     public function test_it_can_be_set_up_while_off_without_a_connection(): void
     {
         $this->actingAs(User::factory()->admin()->create())
-            ->put('/admin/integrations/fake', $this->payload(['enabled' => false, 'settings' => ['url' => FakeIntegration::DOWN_URL, 'token' => '']]))
+            ->put('/admin/integrations/fake', $this->payload(['enabled' => false, 'settings' => ['url' => FakeIntegration::DownUrl, 'token' => '']]))
             ->assertSessionHasNoErrors();
 
         $this->assertFalse(app(Integrations::class)->isEnabled(app(FakeIntegration::class)));
