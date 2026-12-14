@@ -49,6 +49,34 @@ jobs:
       - name: Run tests
         run: php artisan test --compact
 
+  # Plants small bugs in the lines a pull request changes and flags the ones no test catches.
+  # It reports without failing the build until the bugs it finds today are covered.
+  mutations:
+    name: Mutation tests
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          # The base branch too, to tell which lines changed.
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+        with:
+          php-extensions: pdo_sqlite
+          coverage: pcov
+
+      # Pages render the Vite manifest, so the tests need the frontend built.
+      - name: Build frontend
+        run: npm run build
+
+      - name: Run mutation tests on the changed lines
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: vendor/bin/infection --git-diff-lines --git-diff-base="origin/$BASE_REF" --threads=max --logger-github --no-progress
+
   # The checks above run on SQLite. Servers can run the hub on MySQL or PostgreSQL instead.
   databases:
     name: Tests on ${{ matrix.name }}
