@@ -1,0 +1,20 @@
+{
+    "$schema": "vendor/infection/infection/resources/schema.json",
+    // Plants small bugs in app/ and reports the ones no test catches. CI runs it on a pull
+    // request's changed lines only; run it on your own changes with:
+    //   vendor/bin/infection --git-diff-lines --git-diff-base=main --threads=max
+    "source": {
+        "directories": ["app"]
+    },
+    "phpUnit": {
+        "configDir": "."
+    },
+    "testFramework": "phpunit",
+    "logs": {
+        "text": "storage/logs/infection.log",
+        "summary": "storage/logs/infection-summary.log"
+    },
+    "mutators": {
+        "@default": true
+    }
+}

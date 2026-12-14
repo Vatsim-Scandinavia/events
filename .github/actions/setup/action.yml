@@ -5,6 +5,10 @@ inputs:
   php-extensions:
     description: The database drivers the job needs, on top of the extensions every job needs.
     required: true
+  coverage:
+    description: The coverage driver, for jobs that measure which tests run which lines.
+    required: false
+    default: none
 
 runs:
   using: composite
@@ -13,7 +17,7 @@ runs:
       with:
         php-version: '8.5'
         extensions: mbstring, xml, curl, zip, gd, intl, bcmath, ${{ inputs.php-extensions }}
-        coverage: none
+        coverage: ${{ inputs.coverage }}
 
     - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
       with:
