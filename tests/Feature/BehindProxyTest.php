@@ -64,6 +64,8 @@ class BehindProxyTest extends TestCase
     public function test_a_plain_error_page_shows_when_the_frontend_cannot_render(): void
     {
         config(['app.debug' => false]);
+        // A running dev server (public/hot) would serve the assets without the manifest.
+        Vite::useHotFile(storage_path('framework/testing/missing-hot'));
         Vite::useManifestFilename('missing-manifest.json');
 
         $this->get('/events')
