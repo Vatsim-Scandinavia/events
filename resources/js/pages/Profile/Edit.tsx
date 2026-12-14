@@ -47,12 +47,13 @@ export default function Profile({ details, roleGroups, settings, nameDisplays, t
     const form = useForm({ name_display: settings.nameDisplay, timezone: settings.timezone });
     const browserTimezone = useBrowserTimezone();
     const sample = useTodayAtSixZulu();
-    const canUseBrowserTimezone = browserTimezone !== null && browserTimezone !== form.data.timezone && timezones.includes(browserTimezone);
+    const canUseBrowserTimezone =
+        browserTimezone !== null && browserTimezone !== form.data.timezone && timezones.includes(browserTimezone);
 
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
+    function submit(event: FormEvent) {
+        event.preventDefault();
         form.put('/profile', { preserveScroll: true });
-    };
+    }
 
     return (
         <>
@@ -72,8 +73,8 @@ export default function Profile({ details, roleGroups, settings, nameDisplays, t
                         <CardHeader>
                             <CardTitle>Your name</CardTitle>
                             <CardDescription>
-                                Pick how other people see your name on rosters and bookings, in Discord and through the Hub’s API. Your CID is always
-                                shown next to it.
+                                Pick how other people see your name on rosters and bookings, in Discord and through the
+                                Hub’s API. Your CID is always shown next to it.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="flex flex-col gap-2">
@@ -93,12 +94,16 @@ export default function Profile({ details, roleGroups, settings, nameDisplays, t
                                         />
                                         <span className="flex min-w-0 flex-col gap-1">
                                             <span className="text-sm font-medium">{display.label}</span>
-                                            <span className="text-xs break-words text-muted-foreground">{display.example}</span>
+                                            <span className="text-xs break-words text-muted-foreground">
+                                                {display.example}
+                                            </span>
                                         </span>
                                     </label>
                                 ))}
                             </fieldset>
-                            {form.errors.name_display && <p className="text-sm text-destructive">{form.errors.name_display}</p>}
+                            {form.errors.name_display && (
+                                <p className="text-sm text-destructive">{form.errors.name_display}</p>
+                            )}
                         </CardContent>
                         <CardFooter className="justify-end">
                             <Button type="submit" disabled={!form.isDirty || form.processing}>
@@ -111,8 +116,8 @@ export default function Profile({ details, roleGroups, settings, nameDisplays, t
                         <CardHeader>
                             <CardTitle>Event times</CardTitle>
                             <CardDescription>
-                                Pick the time zone event times are shown in. VATSIM runs on zulu (UTC), so that’s the default. Times you type in, such
-                                as your availability, stay in UTC.
+                                Pick the time zone event times are shown in. VATSIM runs on zulu (UTC), so that’s the
+                                default. Times you type in, such as your availability, stay in UTC.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="flex flex-col gap-4">
@@ -142,7 +147,9 @@ export default function Profile({ details, roleGroups, settings, nameDisplays, t
                                     An event at 18:00z today shows as{' '}
                                     <span className="font-medium text-foreground tabular-nums">
                                         {clockIn(form.data.timezone, sample)}
-                                        {isUtc(form.data.timezone) ? 'z' : ` ${describeTimezone(form.data.timezone)} time`}
+                                        {isUtc(form.data.timezone)
+                                            ? 'z'
+                                            : ` ${describeTimezone(form.data.timezone)} time`}
                                     </span>
                                     .
                                 </p>
@@ -175,8 +182,8 @@ function DetailsCard({ details }: { details: ProfileProps['details'] }) {
             <CardHeader>
                 <CardTitle>Your details</CardTitle>
                 <CardDescription>
-                    These come from VATSIM and are kept up to date from there. Only you and the Hub’s staff see your full name, unless you choose to
-                    show it.
+                    These come from VATSIM and are kept up to date from there. Only you and the Hub’s staff see your
+                    full name, unless you choose to show it.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -195,12 +202,16 @@ function RolesCard({ roleGroups }: { roleGroups: ProfileProps['roleGroups'] }) {
             </CardHeader>
             <CardContent>
                 {roleGroups.length === 0 ? (
-                    <p className="text-sm">You’re a Pilot: you can see events and staffing, and book once you’re a Controller.</p>
+                    <p className="text-sm">
+                        You’re a Pilot: you can see events and staffing, and book once you’re a Controller.
+                    </p>
                 ) : (
                     <dl className="flex flex-col gap-4 text-sm">
                         {roleGroups.map((group) => (
                             <div key={group.scope} className="flex flex-col gap-2">
-                                <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{group.scope}</dt>
+                                <dt className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                                    {group.scope}
+                                </dt>
                                 <dd className="flex flex-wrap gap-2">
                                     {group.roles.map((role) => (
                                         <Badge key={role.name} variant="secondary">

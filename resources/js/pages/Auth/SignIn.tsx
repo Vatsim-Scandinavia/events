@@ -39,7 +39,9 @@ export default function SignIn({ providers, returnTo }: SignInProps) {
                     <Card>
                         <CardHeader className="text-center">
                             <CardTitle className="text-xl">Welcome</CardTitle>
-                            <CardDescription>Sign in with your VATSIM account to book shifts and follow events.</CardDescription>
+                            <CardDescription>
+                                Sign in with your VATSIM account to book shifts and follow events.
+                            </CardDescription>
                         </CardHeader>
                         <CardContent className="flex flex-col gap-2">
                             {errors.signIn && (
@@ -54,11 +56,15 @@ export default function SignIn({ providers, returnTo }: SignInProps) {
                             {providers.map((provider) => (
                                 <Button key={provider.url} className="w-full" asChild>
                                     {/* A full page visit: the sign-in provider is on another origin. */}
-                                    <a href={returnTo ? signInUrl(provider.url, returnTo) : provider.url}>{provider.label}</a>
+                                    <a href={returnTo ? signInUrl(provider.url, returnTo) : provider.url}>
+                                        {provider.label}
+                                    </a>
                                 </Button>
                             ))}
                             {providers.length === 0 && (
-                                <p className="text-center text-sm text-muted-foreground">Sign-in isn’t set up on this Hub yet.</p>
+                                <p className="text-center text-sm text-muted-foreground">
+                                    Sign-in isn’t set up on this Hub yet.
+                                </p>
                             )}
                         </CardContent>
                     </Card>
@@ -77,7 +83,9 @@ function DevSignIn({ returnTo }: { returnTo: string | null }) {
         <Card>
             <CardHeader>
                 <CardTitle>Development</CardTitle>
-                <CardDescription>Sign in as one of the VATSIM Connect sandbox’s test members. Only offered with APP_ENV=local.</CardDescription>
+                <CardDescription>
+                    Sign in as one of the VATSIM Connect sandbox’s test members. Only offered with APP_ENV=local.
+                </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-wrap gap-2">
                 {sandboxCids.map((cid) => (

@@ -16,4 +16,5 @@ export default function ControllerName({ controller }: { controller: Controller 
 /**
  * The same as plain text, for places that can only hold text, such as a select's options.
  */
-export const controllerText = (controller: Controller) => (controller.showCid ? `${controller.name} ${controller.cid}` : controller.name);
+export const controllerText = (controller: Controller) =>
+    controller.showCid ? `${controller.name} ${controller.cid}` : controller.name;

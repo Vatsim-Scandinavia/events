@@ -37,7 +37,8 @@ export function describeStaffing(dates: EditableDate[]): string | null {
     return parts.length ? new Intl.ListFormat('en-GB').format(parts) : null;
 }
 
-export const removedDates = (event: EditableEvent, preview: SchedulePreview) => event.dates.filter((date) => preview.removed.includes(date.id));
+export const removedDates = (event: EditableEvent, preview: SchedulePreview) =>
+    event.dates.filter((date) => preview.removed.includes(date.id));
 
 /**
  * The dates the form's schedule gives the event, worked out by App\Services\Staffing\EventSchedule on
@@ -54,7 +55,7 @@ export function useSchedulePreview(event: EditableEvent | null, input: ScheduleI
     http.transform(() => input);
 
     // One request per schedule: asking again for the same schedule waits on the same answer.
-    const latest = (): Promise<PreviewResult> => {
+    function latest(): Promise<PreviewResult> {
         if (pending.current?.key === key) {
             return pending.current.result;
         }
@@ -74,7 +75,7 @@ export function useSchedulePreview(event: EditableEvent | null, input: ScheduleI
         pending.current = { key, result };
 
         return result;
-    };
+    }
 
     useEffect(() => {
         const timer = setTimeout(latest, 300);
@@ -113,7 +114,8 @@ export function ScheduleWarnings({ event, preview }: { event: EditableEvent; pre
             ))}
             {lost.map((date) => (
                 <p key={date.id} className="text-xs text-warning">
-                    {formatShortDay(date.date)} is no longer in the schedule, so its {describeStaffing([date])} will be deleted.
+                    {formatShortDay(date.date)} is no longer in the schedule, so its {describeStaffing([date])} will be
+                    deleted.
                 </p>
             ))}
         </div>

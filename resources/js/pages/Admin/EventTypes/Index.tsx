@@ -20,10 +20,13 @@ const events = (count: number) => `${count} ${count === 1 ? 'event' : 'events'}`
 export default function EventTypesIndex({ types }: { types: EventTypeSummary[] }) {
     const confirm = useConfirm();
 
-    const destroy = async (type: EventTypeSummary) => {
+    async function destroy(type: EventTypeSummary) {
         const confirmed = await confirm({
             title: `Delete ${type.name}?`,
-            description: type.events > 0 ? `Its ${events(type.events)} will show as General. This can’t be undone.` : 'This can’t be undone.',
+            description:
+                type.events > 0
+                    ? `Its ${events(type.events)} will show as General. This can’t be undone.`
+                    : 'This can’t be undone.',
             confirmLabel: 'Delete type',
             destructive: true,
         });
@@ -31,7 +34,7 @@ export default function EventTypesIndex({ types }: { types: EventTypeSummary[] }
         if (confirmed) {
             router.delete(`/admin/event-types/${type.id}`, { preserveScroll: true });
         }
-    };
+    }
 
     return (
         <>
@@ -58,12 +61,21 @@ export default function EventTypesIndex({ types }: { types: EventTypeSummary[] }
                 ) : (
                     <ul className="divide-y overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
                         {types.map((type) => (
-                            <li key={type.id} className="relative flex items-center gap-4 px-4 py-4 transition-colors hover:bg-muted/50">
+                            <li
+                                key={type.id}
+                                className="relative flex items-center gap-4 px-4 py-4 transition-colors hover:bg-muted/50"
+                            >
                                 <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2 font-medium">
-                                    <Link href={`/admin/event-types/${type.id}/edit`} className={rowLink} aria-label={`Edit ${type.name}`}>
+                                    <Link
+                                        href={`/admin/event-types/${type.id}/edit`}
+                                        className={rowLink}
+                                        aria-label={`Edit ${type.name}`}
+                                    >
                                         <EventTypeBadge type={type.name} />
                                     </Link>
-                                    <span className="text-sm font-normal text-muted-foreground">· {events(type.events)}</span>
+                                    <span className="text-sm font-normal text-muted-foreground">
+                                        · {events(type.events)}
+                                    </span>
                                 </span>
                                 <Button
                                     variant="ghost"

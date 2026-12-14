@@ -65,13 +65,21 @@ type IntegrationRun = {
 
 const changes = (run: IntegrationRun) => `${run.added} added · ${run.updated} updated · ${run.removed} removed`;
 
-export default function IntegrationEdit({ integration, runs }: { integration: EditableIntegration; runs: IntegrationRun[] }) {
+export default function IntegrationEdit({
+    integration,
+    runs,
+}: {
+    integration: EditableIntegration;
+    runs: IntegrationRun[];
+}) {
     const { errors: pageErrors } = usePage().props;
     const form = useForm({
         enabled: integration.enabled,
         features: integration.features.filter((feature) => feature.enabled).map((feature) => feature.key),
         settings: Object.fromEntries(
-            integration.settings.filter((setting) => !setting.lockedBy).map((setting) => [setting.key, setting.secret ? '' : (setting.value ?? '')]),
+            integration.settings
+                .filter((setting) => !setting.lockedBy)
+                .map((setting) => [setting.key, setting.secret ? '' : (setting.value ?? '')]),
         ) as Record<string, string>,
         ...(integration.syncs ? { removal_limit: integration.removalLimit } : {}),
     });
@@ -79,19 +87,26 @@ export default function IntegrationEdit({ integration, runs }: { integration: Ed
     const { data, errors } = form;
     const settingError = (key: string) => (errors as Record<string, string | undefined>)[`settings.${key}`];
 
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
+    function submit(event: FormEvent) {
+        event.preventDefault();
         form.put(`/admin/integrations/${integration.key}`, {
             preserveScroll: true,
             onSuccess: () => form.setData('settings', { ...data.settings, ...secretsCleared() }),
         });
-    };
+    }
 
     const secretsCleared = () =>
-        Object.fromEntries(integration.settings.filter((setting) => setting.secret && !setting.lockedBy).map((setting) => [setting.key, '']));
+        Object.fromEntries(
+            integration.settings
+                .filter((setting) => setting.secret && !setting.lockedBy)
+                .map((setting) => [setting.key, '']),
+        );
 
     const toggleFeature = (key: string, checked: boolean) =>
-        form.setData('features', checked ? [...data.features, key] : data.features.filter((feature) => feature !== key));
+        form.setData(
+            'features',
+            checked ? [...data.features, key] : data.features.filter((feature) => feature !== key),
+        );
 
     const post = (url: string) => router.post(url, {}, { preserveScroll: true });
 
@@ -118,8 +133,8 @@ export default function IntegrationEdit({ integration, runs }: { integration: Ed
                         <CardHeader>
                             <CardTitle>Connection</CardTitle>
                             <CardDescription>
-                                Settings set on the server can’t be changed here. Secrets are never shown again once saved; leave one empty to keep
-                                it.
+                                Settings set on the server can’t be changed here. Secrets are never shown again once
+                                saved; leave one empty to keep it.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="flex flex-col gap-6">
@@ -129,7 +144,10 @@ export default function IntegrationEdit({ integration, runs }: { integration: Ed
                                         {setting.multiline ? (
                                             <Textarea value={setting.value ?? ''} className="font-mono" disabled />
                                         ) : (
-                                            <Input value={setting.secret ? '••••••••' : (setting.value ?? '')} disabled />
+                                            <Input
+                                                value={setting.secret ? '••••••••' : (setting.value ?? '')}
+                                                disabled
+                                            />
                                         )}
                                         <span className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
                                             <Lock className="size-3" aria-hidden />
@@ -141,7 +159,12 @@ export default function IntegrationEdit({ integration, runs }: { integration: Ed
                                         {setting.multiline ? (
                                             <Textarea
                                                 value={data.settings[setting.key] ?? ''}
-                                                onChange={(e) => form.setData('settings', { ...data.settings, [setting.key]: e.target.value })}
+                                                onChange={(e) =>
+                                                    form.setData('settings', {
+                                                        ...data.settings,
+                                                        [setting.key]: e.target.value,
+                                                    })
+                                                }
                                                 aria-invalid={!!settingError(setting.key)}
                                                 className="font-mono"
                                                 rows={4}
@@ -151,20 +174,36 @@ export default function IntegrationEdit({ integration, runs }: { integration: Ed
                                                 type={setting.secret ? 'password' : 'text'}
                                                 autoComplete="off"
                                                 value={data.settings[setting.key] ?? ''}
-                                                onChange={(e) => form.setData('settings', { ...data.settings, [setting.key]: e.target.value })}
+                                                onChange={(e) =>
+                                                    form.setData('settings', {
+                                                        ...data.settings,
+                                                        [setting.key]: e.target.value,
+                                                    })
+                                                }
                                                 aria-invalid={!!settingError(setting.key)}
-                                                placeholder={setting.secret && setting.isSet ? 'Saved; leave empty to keep it' : undefined}
+                                                placeholder={
+                                                    setting.secret && setting.isSet
+                                                        ? 'Saved; leave empty to keep it'
+                                                        : undefined
+                                                }
                                             />
                                         )}
                                         {setting.description && (
-                                            <span className="text-xs font-normal text-muted-foreground">{setting.description}</span>
+                                            <span className="text-xs font-normal text-muted-foreground">
+                                                {setting.description}
+                                            </span>
                                         )}
                                     </Field>
                                 ),
                             )}
                         </CardContent>
                         <CardFooter className="flex-col items-start gap-2">
-                            <Button type="button" variant="outline" size="sm" onClick={() => post(`/admin/integrations/${integration.key}/test`)}>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => post(`/admin/integrations/${integration.key}/test`)}
+                            >
                                 <PlugZap />
                                 Test saved connection
                             </Button>
@@ -176,7 +215,8 @@ export default function IntegrationEdit({ integration, runs }: { integration: Ed
                         <CardHeader>
                             <CardTitle>Features</CardTitle>
                             <CardDescription>
-                                Switching {integration.name} on tests the connection first. Each feature can then be switched on by itself.
+                                Switching {integration.name} on tests the connection first. Each feature can then be
+                                switched on by itself.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="flex flex-col gap-4">
@@ -213,8 +253,8 @@ export default function IntegrationEdit({ integration, runs }: { integration: Ed
                                             <span className="text-sm text-muted-foreground">{feature.description}</span>
                                             {feature.controllerSource && (
                                                 <span className="text-sm text-muted-foreground">
-                                                    Decides who is a Controller instead of the Controller Rule. Switching it off turns what it gave
-                                                    into hand grants.
+                                                    Decides who is a Controller instead of the Controller Rule.
+                                                    Switching it off turns what it gave into hand grants.
                                                 </span>
                                             )}
                                         </label>
@@ -225,7 +265,11 @@ export default function IntegrationEdit({ integration, runs }: { integration: Ed
 
                             {integration.syncs && (
                                 <div className="border-t pt-4">
-                                    <Field label="Removal limit (%)" error={errors.removal_limit} className="sm:max-w-xs">
+                                    <Field
+                                        label="Removal limit (%)"
+                                        error={errors.removal_limit}
+                                        className="sm:max-w-xs"
+                                    >
                                         <Input
                                             type="number"
                                             min={1}
@@ -235,7 +279,8 @@ export default function IntegrationEdit({ integration, runs }: { integration: Ed
                                             aria-invalid={!!errors.removal_limit}
                                         />
                                         <span className="text-xs font-normal text-muted-foreground">
-                                            A sync that would remove more than this share of what it manages is held until you approve it.
+                                            A sync that would remove more than this share of what it manages is held
+                                            until you approve it.
                                         </span>
                                     </Field>
                                 </div>
@@ -253,7 +298,9 @@ export default function IntegrationEdit({ integration, runs }: { integration: Ed
                     <Card>
                         <CardHeader>
                             <CardTitle>Needs attention</CardTitle>
-                            <CardDescription>What {integration.name} couldn’t do. Fix it here or upstream, and it’s tried again.</CardDescription>
+                            <CardDescription>
+                                What {integration.name} couldn’t do. Fix it here or upstream, and it’s tried again.
+                            </CardDescription>
                         </CardHeader>
                         <CardContent className="flex flex-col gap-4">
                             {integration.features
@@ -276,7 +323,9 @@ export default function IntegrationEdit({ integration, runs }: { integration: Ed
                     <Card>
                         <CardHeader>
                             <CardTitle>Syncs</CardTitle>
-                            <CardDescription>A sync that fails or is held changes nothing. Runs are kept for 90 days.</CardDescription>
+                            <CardDescription>
+                                A sync that fails or is held changes nothing. Runs are kept for 90 days.
+                            </CardDescription>
                         </CardHeader>
                         <CardContent className="flex flex-col gap-4">
                             <div className="flex flex-wrap gap-2">
@@ -288,7 +337,11 @@ export default function IntegrationEdit({ integration, runs }: { integration: Ed
                                             type="button"
                                             variant="outline"
                                             size="sm"
-                                            onClick={() => post(`/admin/integrations/${integration.key}/features/${feature.key}/sync`)}
+                                            onClick={() =>
+                                                post(
+                                                    `/admin/integrations/${integration.key}/features/${feature.key}/sync`,
+                                                )
+                                            }
                                         >
                                             <RefreshCw />
                                             Sync {feature.name} now
@@ -308,9 +361,15 @@ export default function IntegrationEdit({ integration, runs }: { integration: Ed
                                                 <IntegrationRunBadge status={run.status} />
                                                 <span className="text-muted-foreground">{run.startedAt}</span>
                                             </span>
-                                            {run.status === 'succeeded' && <span className="text-muted-foreground">{changes(run)}</span>}
+                                            {run.status === 'succeeded' && (
+                                                <span className="text-muted-foreground">{changes(run)}</span>
+                                            )}
                                             {run.message && <span>{run.message}</span>}
-                                            {run.approvedBy && <span className="text-muted-foreground">Approved by {run.approvedBy}</span>}
+                                            {run.approvedBy && (
+                                                <span className="text-muted-foreground">
+                                                    Approved by {run.approvedBy}
+                                                </span>
+                                            )}
                                             {run.warnings.length > 0 && (
                                                 <ul className="list-disc pl-4 text-muted-foreground">
                                                     {run.warnings.map((warning) => (
@@ -323,7 +382,11 @@ export default function IntegrationEdit({ integration, runs }: { integration: Ed
                                                     type="button"
                                                     size="sm"
                                                     className="self-start"
-                                                    onClick={() => post(`/admin/integrations/${integration.key}/runs/${run.id}/approve`)}
+                                                    onClick={() =>
+                                                        post(
+                                                            `/admin/integrations/${integration.key}/runs/${run.id}/approve`,
+                                                        )
+                                                    }
                                                 >
                                                     Approve and sync again
                                                 </Button>

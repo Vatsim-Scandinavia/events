@@ -20,7 +20,9 @@ const isAllowedLink = (url: string) => /^(https?|mailto):/i.test(url.trim());
 const DescriptionLink = Link.extend({
     // Tiptap checks typed, pasted and HTML links against isAllowedUri, but not links read from Markdown.
     parseMarkdown(token, helpers) {
-        return isAllowedLink(token.href ?? '') && this.parent ? this.parent(token, helpers) : helpers.parseInline(token.tokens ?? []);
+        return isAllowedLink(token.href ?? '') && this.parent
+            ? this.parent(token, helpers)
+            : helpers.parseInline(token.tokens ?? []);
     },
 }).configure({ openOnClick: false, markdownLinks: true, isAllowedUri: isAllowedLink });
 
@@ -28,7 +30,15 @@ const DescriptionLink = Link.extend({
  * Edits an event description visually while reading and writing Markdown, so what is stored
  * and how the server renders it stay the same. Typing Markdown (**bold**, "- ", "## ") works too.
  */
-export function DescriptionInput({ value, error, onChange }: { value: string; error?: string; onChange: (markdown: string) => void }) {
+export function DescriptionInput({
+    value,
+    error,
+    onChange,
+}: {
+    value: string;
+    error?: string;
+    onChange: (markdown: string) => void;
+}) {
     const labelId = useId();
     const errorId = useId();
 
@@ -71,7 +81,9 @@ export function DescriptionInput({ value, error, onChange }: { value: string; er
                 {editor && <Toolbar editor={editor} />}
                 <EditorContent editor={editor} />
             </div>
-            <span className="text-xs text-muted-foreground">Format with the toolbar, or type Markdown like **bold**, - lists and ## headings.</span>
+            <span className="text-xs text-muted-foreground">
+                Format with the toolbar, or type Markdown like **bold**, - lists and ## headings.
+            </span>
             <FieldError id={errorId} message={error} />
         </div>
     );
@@ -90,8 +102,11 @@ function Toolbar({ editor }: { editor: Editor }) {
         }),
     });
 
-    const editLink = () => {
-        const url = window.prompt('Link address (leave empty to remove the link)', editor.getAttributes('link').href ?? 'https://');
+    function editLink() {
+        const url = window.prompt(
+            'Link address (leave empty to remove the link)',
+            editor.getAttributes('link').href ?? 'https://',
+        );
 
         if (url === null) {
             return;
@@ -99,14 +114,34 @@ function Toolbar({ editor }: { editor: Editor }) {
 
         const chain = editor.chain().focus().extendMarkRange('link');
         (url.trim() === '' ? chain.unsetLink() : chain.setLink({ href: url.trim() })).run();
-    };
+    }
 
     const buttons: { label: string; icon: LucideIcon; pressed: boolean; run: () => void }[] = [
         { label: 'Bold', icon: Bold, pressed: active.bold, run: () => editor.chain().focus().toggleBold().run() },
-        { label: 'Italic', icon: Italic, pressed: active.italic, run: () => editor.chain().focus().toggleItalic().run() },
-        { label: 'Heading', icon: Heading2, pressed: active.heading, run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
-        { label: 'Bulleted list', icon: List, pressed: active.bulletList, run: () => editor.chain().focus().toggleBulletList().run() },
-        { label: 'Numbered list', icon: ListOrdered, pressed: active.orderedList, run: () => editor.chain().focus().toggleOrderedList().run() },
+        {
+            label: 'Italic',
+            icon: Italic,
+            pressed: active.italic,
+            run: () => editor.chain().focus().toggleItalic().run(),
+        },
+        {
+            label: 'Heading',
+            icon: Heading2,
+            pressed: active.heading,
+            run: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
+        },
+        {
+            label: 'Bulleted list',
+            icon: List,
+            pressed: active.bulletList,
+            run: () => editor.chain().focus().toggleBulletList().run(),
+        },
+        {
+            label: 'Numbered list',
+            icon: ListOrdered,
+            pressed: active.orderedList,
+            run: () => editor.chain().focus().toggleOrderedList().run(),
+        },
         { label: 'Link', icon: Link2, pressed: active.link, run: editLink },
     ];
 

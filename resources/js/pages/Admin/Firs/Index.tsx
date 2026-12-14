@@ -20,7 +20,7 @@ const events = (count: number) => `${count} ${count === 1 ? 'event' : 'events'}`
 export default function FirsIndex({ firs }: { firs: FirSummary[] }) {
     const confirm = useConfirm();
 
-    const destroy = async (fir: FirSummary) => {
+    async function destroy(fir: FirSummary) {
         const confirmed = await confirm({
             title: `Delete ${fir.icao} ${fir.name}?`,
             description: 'This can’t be undone.',
@@ -31,7 +31,7 @@ export default function FirsIndex({ firs }: { firs: FirSummary[] }) {
         if (confirmed) {
             router.delete(`/admin/firs/${fir.id}`, { preserveScroll: true });
         }
-    };
+    }
 
     return (
         <>
@@ -58,12 +58,17 @@ export default function FirsIndex({ firs }: { firs: FirSummary[] }) {
                 ) : (
                     <ul className="divide-y overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
                         {firs.map((fir) => (
-                            <li key={fir.id} className="relative flex items-center gap-4 px-4 py-4 transition-colors hover:bg-muted/50">
+                            <li
+                                key={fir.id}
+                                className="relative flex items-center gap-4 px-4 py-4 transition-colors hover:bg-muted/50"
+                            >
                                 <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2 font-medium">
                                     <Link href={`/admin/firs/${fir.id}/edit`} className={rowLink}>
                                         <span className="font-mono">{fir.icao}</span> {fir.name}
                                     </Link>
-                                    <span className="text-sm font-normal text-muted-foreground">· {events(fir.events)}</span>
+                                    <span className="text-sm font-normal text-muted-foreground">
+                                        · {events(fir.events)}
+                                    </span>
                                 </span>
                                 {fir.events === 0 && (
                                     <Button

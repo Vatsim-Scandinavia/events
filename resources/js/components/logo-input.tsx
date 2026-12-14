@@ -49,8 +49,8 @@ export function LogoInput({
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"
                 className="sr-only"
-                onChange={(e) => {
-                    const chosen = e.target.files?.[0];
+                onChange={(event) => {
+                    const chosen = event.target.files?.[0];
 
                     // Caught here so a large file isn't sent only to be refused.
                     setTooLarge(!!chosen && chosen.size > MAX_LOGO_BYTES);
@@ -59,7 +59,7 @@ export function LogoInput({
                         onChange(chosen);
                     }
 
-                    e.target.value = '';
+                    event.target.value = '';
                 }}
             />
             {shown ? (
@@ -93,7 +93,8 @@ export function LogoInput({
                 </button>
             )}
             <p className="text-xs text-muted-foreground">
-                Shown in the navbar and used as the browser tab icon. A square logo works best. SVG, PNG, JPG or WebP up to 2 MB.
+                Shown in the navbar and used as the browser tab icon. A square logo works best. SVG, PNG, JPG or WebP up
+                to 2 MB.
             </p>
             <FieldError message={tooLarge ? 'That file is larger than 2 MB. Try a smaller one.' : error} />
         </div>

@@ -54,7 +54,8 @@ export function AdminHeader({ title, description, action }: AdminHeaderProps) {
                     aria-label="Admin sections"
                 >
                     {tabs.map((tab) => {
-                        const active = url === tab.href || url.startsWith(`${tab.href}/`) || url.startsWith(`${tab.href}?`);
+                        const active =
+                            url === tab.href || url.startsWith(`${tab.href}/`) || url.startsWith(`${tab.href}?`);
 
                         return (
                             <Link

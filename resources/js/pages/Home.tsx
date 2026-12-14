@@ -31,8 +31,8 @@ export default function Home({ upcomingEvents, networkStats }: HomeProps) {
                                 Fly and control with {vacc.name}.
                             </h1>
                             <p className="max-w-2xl text-lg text-muted-foreground">
-                                Fly-ins, controller events and group flights in our airspace, all in one place. Book your slot and get the briefing
-                                you need before you push back or plug in.
+                                Fly-ins, controller events and group flights in our airspace, all in one place. Book
+                                your slot and get the briefing you need before you push back or plug in.
                             </p>
                         </div>
                         <div className="flex flex-col items-start gap-6">

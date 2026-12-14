@@ -86,8 +86,8 @@ export default function EventForm({ event, types, firs, timezones, integrationFi
     });
     const [checkFailed, setCheckFailed] = useState(false);
 
-    const submit = async (e: FormEvent) => {
-        e.preventDefault();
+    async function submit(submitEvent: FormEvent) {
+        submitEvent.preventDefault();
 
         if (event) {
             // Ask about deleted dates from the schedule as it is now, never from a preview still on its way.
@@ -123,9 +123,9 @@ export default function EventForm({ event, types, firs, timezones, integrationFi
         } else {
             form.post('/events', { preserveScroll: true });
         }
-    };
+    }
 
-    const destroy = async () => {
+    async function destroy() {
         if (!event) {
             return;
         }
@@ -141,7 +141,7 @@ export default function EventForm({ event, types, firs, timezones, integrationFi
         if (confirmed) {
             router.delete(`/events/${event.key}`);
         }
-    };
+    }
 
     return (
         <>
@@ -156,18 +156,28 @@ export default function EventForm({ event, types, firs, timezones, integrationFi
                                 {event ? 'Back to event' : 'All events'}
                             </Link>
                         </Button>
-                        <h1 className="text-2xl font-semibold tracking-tight">{event ? `Edit ${event.name}` : 'New event'}</h1>
+                        <h1 className="text-2xl font-semibold tracking-tight">
+                            {event ? `Edit ${event.name}` : 'New event'}
+                        </h1>
                     </div>
 
                     <DetailsCard form={form} firs={firs} types={types} bannerUrl={event?.bannerUrl ?? null} />
 
-                    <ScheduleCard form={form} event={event} timezones={timezones} today={today} schedule={schedule} checkFailed={checkFailed} />
+                    <ScheduleCard
+                        form={form}
+                        event={event}
+                        timezones={timezones}
+                        today={today}
+                        schedule={schedule}
+                        checkFailed={checkFailed}
+                    />
 
                     <Card>
                         <CardHeader>
                             <CardTitle>Slot and briefing links</CardTitle>
                             <CardDescription>
-                                Optional links shown on the event page. The slot link is where pilots reserve arrival or departure slots.
+                                Optional links shown on the event page. The slot link is where pilots reserve arrival or
+                                departure slots.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-6 sm:grid-cols-2">

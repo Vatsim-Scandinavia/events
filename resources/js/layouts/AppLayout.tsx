@@ -24,7 +24,8 @@ type NavigationItem = { label: string; href: string; section?: string };
 const navigation: NavigationItem[] = [{ label: 'Events', href: '/events' }];
 
 // Rows in the phone menu are 44px tall, the recommended size for a touch target.
-const menuItemClass = 'rounded-lg px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground';
+const menuItemClass =
+    'rounded-lg px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground';
 
 // Errors that aren't tied to a form field, raised by sign-in and the staffing and role rules on the server.
 const generalErrorKeys = ['booking', 'interest', 'roster', 'staffing', 'role', 'fir', 'cancel'];
@@ -36,11 +37,11 @@ export default function AppLayout({ children }: AppLayoutProps) {
     const admin = auth.user?.can.viewAnyUser ? '/admin/users' : null;
     const links = admin ? [...navigation, { label: 'Admin', href: admin, section: '/admin' }] : navigation;
 
-    const isActive = (item: NavigationItem) => {
+    function isActive(item: NavigationItem) {
         const section = item.section ?? item.href;
 
         return url === section || url.startsWith(`${section}/`) || url.startsWith(`${section}?`);
-    };
+    }
 
     return (
         <ConfirmProvider>
@@ -63,13 +64,19 @@ export default function AppLayout({ children }: AppLayoutProps) {
                             </span>
                         </Link>
 
-                        <nav aria-label="Main" className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
+                        <nav
+                            aria-label="Main"
+                            className="hidden items-center gap-6 text-sm text-muted-foreground md:flex"
+                        >
                             {links.map((item) => (
                                 <Link
                                     key={item.href}
                                     href={item.href}
                                     aria-current={isActive(item) ? 'page' : undefined}
-                                    className={cn('transition-colors hover:text-foreground', isActive(item) && 'text-foreground')}
+                                    className={cn(
+                                        'transition-colors hover:text-foreground',
+                                        isActive(item) && 'text-foreground',
+                                    )}
                                 >
                                     {item.label}
                                 </Link>
@@ -103,7 +110,10 @@ export default function AppLayout({ children }: AppLayoutProps) {
                                                 href={item.href}
                                                 onClick={() => setMenuOpen(false)}
                                                 aria-current={isActive(item) ? 'page' : undefined}
-                                                className={cn(menuItemClass, isActive(item) && 'bg-accent text-foreground')}
+                                                className={cn(
+                                                    menuItemClass,
+                                                    isActive(item) && 'bg-accent text-foreground',
+                                                )}
                                             >
                                                 {item.label}
                                             </Link>
@@ -139,7 +149,11 @@ function UserMenu({ user }: { user: AuthUser }) {
     return (
         <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="h-auto gap-2 px-2 py-1.5" aria-label={`Account menu for ${user.name}`}>
+                <Button
+                    variant="ghost"
+                    className="h-auto gap-2 px-2 py-1.5"
+                    aria-label={`Account menu for ${user.name}`}
+                >
                     <CircleUser className="size-5 sm:hidden" />
                     <span className="hidden flex-col text-right text-sm leading-tight font-normal sm:flex">
                         {user.name}
@@ -189,12 +203,23 @@ function Notices() {
                 role={error ? 'alert' : 'status'}
                 className={cn(
                     'flex items-start gap-3 rounded-lg px-3 py-2.5 text-sm ring-1',
-                    error ? 'bg-destructive/10 text-destructive ring-destructive/30' : 'bg-success/10 text-success ring-success/30',
+                    error
+                        ? 'bg-destructive/10 text-destructive ring-destructive/30'
+                        : 'bg-success/10 text-success ring-success/30',
                 )}
             >
-                {error ? <CircleAlert className="mt-0.5 size-4 shrink-0" /> : <CircleCheck className="mt-0.5 size-4 shrink-0" />}
+                {error ? (
+                    <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                ) : (
+                    <CircleCheck className="mt-0.5 size-4 shrink-0" />
+                )}
                 <p className="flex-1">{message}</p>
-                <button type="button" onClick={() => setDismissed(message)} aria-label="Dismiss" className="opacity-70 hover:opacity-100">
+                <button
+                    type="button"
+                    onClick={() => setDismissed(message)}
+                    aria-label="Dismiss"
+                    className="opacity-70 hover:opacity-100"
+                >
                     <X className="size-4" />
                 </button>
             </div>

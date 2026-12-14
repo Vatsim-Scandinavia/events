@@ -40,7 +40,10 @@ export function options(first: string): { value: RepeatInterval; label: string }
         { value: 'none', label: 'Doesn’t repeat' },
         { value: 'weekly', label: `Every week on ${weekday}` },
         { value: 'biweekly', label: `Every 2 weeks on ${weekday}` },
-        { value: 'monthly_weekday', label: `Monthly on the ${ordinals[Math.ceil(parseDay(first).getUTCDate() / 7) - 1]} ${weekday}` },
+        {
+            value: 'monthly_weekday',
+            label: `Monthly on the ${ordinals[Math.ceil(parseDay(first).getUTCDate() / 7) - 1]} ${weekday}`,
+        },
         { value: 'monthly_last_weekday', label: `Monthly on the last ${weekday}` },
     ];
 
@@ -59,9 +62,16 @@ export function fitting(repeats: RepeatInterval, first: string): RepeatInterval 
 }
 
 export const formatDay = (day: string) =>
-    parseDay(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    parseDay(day).toLocaleDateString('en-GB', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+    });
 
 export const formatShortDay = (day: string) =>
     parseDay(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-export const daysBetween = (from: string, to: string) => Math.round((parseDay(to).getTime() - parseDay(from).getTime()) / DAY);
+export const daysBetween = (from: string, to: string) =>
+    Math.round((parseDay(to).getTime() - parseDay(from).getTime()) / DAY);

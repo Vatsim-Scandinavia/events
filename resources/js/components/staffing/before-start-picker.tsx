@@ -22,7 +22,10 @@ type Props = {
 function describe(hours: number): string {
     const days = Math.floor(hours / 24);
     const rest = hours % 24;
-    const parts = [days && `${days} day${days === 1 ? '' : 's'}`, rest && `${rest} hour${rest === 1 ? '' : 's'}`].filter(Boolean);
+    const parts = [
+        days && `${days} day${days === 1 ? '' : 's'}`,
+        rest && `${rest} hour${rest === 1 ? '' : 's'}`,
+    ].filter(Boolean);
 
     return parts.length ? `${parts.join(' ')} before the start` : 'when the event starts';
 }
@@ -39,10 +42,11 @@ export default function BeforeStartPicker({ startsAt, hours, onChange, min, max,
     const toHours = (time: number) => Math.round((start - time) / HOUR);
     const within = (value: number) => value >= min && value <= max;
 
-    const at = (day: Date, hour: number) => Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), hour, moment.getUTCMinutes());
+    const at = (day: Date, hour: number) =>
+        Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), hour, moment.getUTCMinutes());
 
     // On a new day keep the time of day, or the nearest allowed hour on that day.
-    const pickDay = (day: Date | undefined) => {
+    function pickDay(day: Date | undefined) {
         if (!day) {
             return;
         }
@@ -51,9 +55,15 @@ export default function BeforeStartPicker({ startsAt, hours, onChange, min, max,
         const same = toHours(at(day, moment.getUTCHours()));
 
         if (candidates.length) {
-            onChange(within(same) ? same : candidates.reduce((best, value) => (Math.abs(value - same) < Math.abs(best - same) ? value : best)));
+            onChange(
+                within(same)
+                    ? same
+                    : candidates.reduce((best, value) =>
+                          Math.abs(value - same) < Math.abs(best - same) ? value : best,
+                      ),
+            );
         }
-    };
+    }
 
     const label = `${moment.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}, ${zuluClock(moment)}`;
 

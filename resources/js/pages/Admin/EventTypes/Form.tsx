@@ -17,15 +17,15 @@ type EditableEventType = {
 export default function EventTypeForm({ type }: { type: EditableEventType | null }) {
     const form = useForm({ name: type?.name ?? '' });
 
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
+    function submit(submitEvent: FormEvent) {
+        submitEvent.preventDefault();
 
         if (type) {
             form.put(`/admin/event-types/${type.id}`, { preserveScroll: true });
         } else {
             form.post('/admin/event-types', { preserveScroll: true });
         }
-    };
+    }
 
     return (
         <>
@@ -40,15 +40,23 @@ export default function EventTypeForm({ type }: { type: EditableEventType | null
                         </Link>
                     </Button>
                     <div className="flex flex-col gap-2">
-                        <h1 className="text-2xl font-semibold tracking-tight">{type ? `Edit ${type.name}` : 'New event type'}</h1>
-                        {type && <p className="text-muted-foreground">{type.events === 1 ? '1 event uses it.' : `${type.events} events use it.`}</p>}
+                        <h1 className="text-2xl font-semibold tracking-tight">
+                            {type ? `Edit ${type.name}` : 'New event type'}
+                        </h1>
+                        {type && (
+                            <p className="text-muted-foreground">
+                                {type.events === 1 ? '1 event uses it.' : `${type.events} events use it.`}
+                            </p>
+                        )}
                     </div>
                 </div>
 
                 <Card>
                     <CardHeader>
                         <CardTitle>Details</CardTitle>
-                        <CardDescription>The name staff pick and visitors see on the event, like Fly-in.</CardDescription>
+                        <CardDescription>
+                            The name staff pick and visitors see on the event, like Fly-in.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent>
                         <Field label="Name" error={form.errors.name}>

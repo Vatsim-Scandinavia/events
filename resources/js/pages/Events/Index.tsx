@@ -25,11 +25,15 @@ export default function EventsIndex({ events, filters, firs, airports, canCreate
     const months = groupByMonth(events);
     const filtered = filters.fir !== null || filters.airport !== null;
 
-    const visit = (next: Partial<EventFilters>) => {
+    function visit(next: Partial<EventFilters>) {
         const query = { ...filters, ...next };
 
-        router.get('/events', { fir: query.fir || undefined, airport: query.airport || undefined }, { preserveState: true, replace: true });
-    };
+        router.get(
+            '/events',
+            { fir: query.fir || undefined, airport: query.airport || undefined },
+            { preserveState: true, replace: true },
+        );
+    }
 
     return (
         <>
@@ -40,7 +44,8 @@ export default function EventsIndex({ events, filters, firs, airports, canCreate
                     <div className="flex flex-col gap-4">
                         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Upcoming events</h1>
                         <p className="max-w-2xl text-lg text-muted-foreground">
-                            Everything on the {vacc.name} calendar, soonest first. All times are in {describeTimezone(displayTimezone)}.
+                            Everything on the {vacc.name} calendar, soonest first. All times are in{' '}
+                            {describeTimezone(displayTimezone)}.
                         </p>
                     </div>
                     <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center">
@@ -171,7 +176,9 @@ function EventRow({ event }: { event: HubEvent }) {
                         {event.draft && <Badge variant="outline">Draft</Badge>}
                         <span className="text-xs text-muted-foreground">{event.fir.name}</span>
                     </div>
-                    {event.summary && <span className="line-clamp-2 max-w-prose text-sm text-muted-foreground">{event.summary}</span>}
+                    {event.summary && (
+                        <span className="line-clamp-2 max-w-prose text-sm text-muted-foreground">{event.summary}</span>
+                    )}
                     {/* On narrower screens the time and airports columns are hidden, so they're shown here instead. */}
                     <div className="flex flex-col gap-2 text-sm text-muted-foreground lg:hidden">
                         <span className="flex items-center gap-2 tabular-nums sm:hidden">
@@ -185,7 +192,9 @@ function EventRow({ event }: { event: HubEvent }) {
             <td className="hidden px-4 py-3 align-middle text-muted-foreground lg:table-cell">
                 <AirportList airports={event.airports} />
             </td>
-            <td className="hidden px-4 py-3 align-middle whitespace-nowrap text-muted-foreground tabular-nums sm:table-cell">{event.time}</td>
+            <td className="hidden px-4 py-3 align-middle whitespace-nowrap text-muted-foreground tabular-nums sm:table-cell">
+                {event.time}
+            </td>
             <td className="px-4 py-3 text-right align-middle">
                 <ChevronRight className="ml-auto size-4 text-muted-foreground" aria-hidden="true" />
             </td>

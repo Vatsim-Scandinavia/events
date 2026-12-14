@@ -42,11 +42,11 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         [],
     );
 
-    const settle = (value: boolean) => {
+    function settle(value: boolean) {
         resolver.current?.(value);
         resolver.current = null;
         setOptions(null);
-    };
+    }
 
     return (
         <ConfirmContext.Provider value={confirm}>
@@ -58,7 +58,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                         <AlertDialogDescription>{options?.description}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel onClick={() => settle(false)}>{options?.cancelLabel ?? 'Cancel'}</AlertDialogCancel>
+                        <AlertDialogCancel onClick={() => settle(false)}>
+                            {options?.cancelLabel ?? 'Cancel'}
+                        </AlertDialogCancel>
                         <AlertDialogAction
                             className={options?.destructive ? buttonVariants({ variant: 'destructive' }) : undefined}
                             onClick={() => settle(true)}

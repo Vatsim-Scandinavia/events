@@ -5,7 +5,13 @@ import type { StaffOccurrence } from '@/types/staffing';
 import { AddPositionRow } from './add-position-row';
 import { moveRow, removeRow, timelineRows, unbookedBy, type Draft, type DraftProps, type DraftShift } from './draft';
 
-export function ShiftsCard({ occurrence, draft, saved, update, newKey }: DraftProps & { occurrence: StaffOccurrence; saved: Draft }) {
+export function ShiftsCard({
+    occurrence,
+    draft,
+    saved,
+    update,
+    newKey,
+}: DraftProps & { occurrence: StaffOccurrence; saved: Draft }) {
     const confirm = useConfirm();
     const unbooking = new Set(unbookedBy(draft, saved).map(({ shift }) => shift.id));
 
@@ -24,10 +30,13 @@ export function ShiftsCard({ occurrence, draft, saved, update, newKey }: DraftPr
     });
 
     const setShift = (key: number, change: Partial<DraftShift>) =>
-        update((current) => ({ ...current, shifts: current.shifts.map((shift) => (shift.key === key ? { ...shift, ...change } : shift)) }));
+        update((current) => ({
+            ...current,
+            shifts: current.shifts.map((shift) => (shift.key === key ? { ...shift, ...change } : shift)),
+        }));
 
     // Ask before the first move of a booked shift; moving it back where it was keeps the booking.
-    const move = async (key: number, start: number, end: number) => {
+    async function move(key: number, start: number, end: number) {
         const shift = draft.shifts.find((item) => item.key === key)!;
         const name = shift.booking?.controller.name;
 
@@ -45,9 +54,9 @@ export function ShiftsCard({ occurrence, draft, saved, update, newKey }: DraftPr
         }
 
         setShift(key, { start, end });
-    };
+    }
 
-    const remove = async (key: number) => {
+    async function remove(key: number) {
         const name = draft.shifts.find((shift) => shift.key === key)?.booking?.controller.name;
 
         if (
@@ -63,15 +72,15 @@ export function ShiftsCard({ occurrence, draft, saved, update, newKey }: DraftPr
         }
 
         update((current) => ({ ...current, shifts: current.shifts.filter((shift) => shift.key !== key) }));
-    };
+    }
 
     return (
         <Card>
             <CardHeader>
                 <CardTitle>Positions and shifts</CardTitle>
                 <CardDescription>
-                    Lay out shifts per position for controllers to book. Shifts apply to every date of the event; bookings shown are for{' '}
-                    {occurrence.date}. Moving or removing a booked shift unbooks the controller.
+                    Lay out shifts per position for controllers to book. Shifts apply to every date of the event;
+                    bookings shown are for {occurrence.date}. Moving or removing a booked shift unbooks the controller.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -90,7 +99,10 @@ export function ShiftsCard({ occurrence, draft, saved, update, newKey }: DraftPr
                     onCreate={(position, start, end) =>
                         update((current) => ({
                             ...current,
-                            shifts: [...current.shifts, { key: newKey(), id: null, position, start, end, booking: null }],
+                            shifts: [
+                                ...current.shifts,
+                                { key: newKey(), id: null, position, start, end, booking: null },
+                            ],
                         }))
                     }
                     onChange={(item, _position, start, end) => move(item.id, start, end)}

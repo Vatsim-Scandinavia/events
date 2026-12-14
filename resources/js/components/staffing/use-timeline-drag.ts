@@ -31,31 +31,40 @@ type Options = {
 
 // Drawing, moving and resizing spans with the pointer. Times snap to SNAP minutes, measured
 // against the element trackRef points at.
-export function useTimelineDrag({ noun, duration, items, readOnly, allowRowChange, onCreate, onChange, onReject }: Options) {
+export function useTimelineDrag({
+    noun,
+    duration,
+    items,
+    readOnly,
+    allowRowChange,
+    onCreate,
+    onChange,
+    onReject,
+}: Options) {
     const trackRef = useRef<HTMLDivElement>(null);
     const [drag, setDrag] = useState<Drag | null>(null);
     const dragRef = useRef<Drag | null>(null);
     dragRef.current = drag;
 
-    const minuteAt = (clientX: number) => {
+    function minuteAt(clientX: number) {
         const rect = trackRef.current!.getBoundingClientRect();
         const raw = ((clientX - rect.left) / rect.width) * duration;
 
         return Math.min(duration, Math.max(0, Math.round(raw / SNAP) * SNAP));
-    };
+    }
 
-    const rowAt = (clientX: number, clientY: number, fallback: number) => {
+    function rowAt(clientX: number, clientY: number, fallback: number) {
         const element = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>('[data-timeline-row]');
 
         return element ? Number(element.dataset.timelineRow) : fallback;
-    };
+    }
 
     useEffect(() => {
         if (!drag) {
             return;
         }
 
-        const move = (event: PointerEvent) => {
+        function move(event: PointerEvent) {
             const current = dragRef.current!;
             const minute = minuteAt(event.clientX);
             const next = {
@@ -80,9 +89,9 @@ export function useTimelineDrag({ noun, duration, items, readOnly, allowRowChang
             }
 
             setDrag(next);
-        };
+        }
 
-        const up = () => {
+        function up() {
             const current = dragRef.current!;
             setDrag(null);
 
@@ -90,7 +99,9 @@ export function useTimelineDrag({ noun, duration, items, readOnly, allowRowChang
             if (current.kind === 'create' && !current.moved) {
                 const next = Math.min(
                     duration,
-                    ...items.filter((item) => item.rowId === current.rowId && item.start >= current.origin).map((item) => item.start),
+                    ...items
+                        .filter((item) => item.rowId === current.rowId && item.start >= current.origin)
+                        .map((item) => item.start),
                 );
                 current.start = Math.min(current.origin, duration - SNAP);
                 current.end = Math.min(current.start + 60, next);
@@ -101,7 +112,10 @@ export function useTimelineDrag({ noun, duration, items, readOnly, allowRowChang
                 return;
             }
 
-            if (current.end - current.start < SNAP || clashes(items, current.rowId, current.start, current.end, current.item?.id)) {
+            if (
+                current.end - current.start < SNAP ||
+                clashes(items, current.rowId, current.start, current.end, current.item?.id)
+            ) {
                 onReject(
                     current.kind === 'create'
                         ? `There’s no room for a ${noun} there; it would overlap another one.`
@@ -120,7 +134,7 @@ export function useTimelineDrag({ noun, duration, items, readOnly, allowRowChang
                     onChange?.(item, current.rowId, current.start, current.end);
                 }
             }
-        };
+        }
 
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', up, { once: true });
@@ -133,7 +147,7 @@ export function useTimelineDrag({ noun, duration, items, readOnly, allowRowChang
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [drag !== null]);
 
-    const begin = (event: ReactPointerEvent, kind: Drag['kind'], rowId: number, item?: TimelineItem) => {
+    function begin(event: ReactPointerEvent, kind: Drag['kind'], rowId: number, item?: TimelineItem) {
         event.stopPropagation();
 
         if (readOnly || event.button !== 0 || item?.locked) {
@@ -151,7 +165,7 @@ export function useTimelineDrag({ noun, duration, items, readOnly, allowRowChang
             end: item?.end ?? minute,
             moved: false,
         });
-    };
+    }
 
     return { trackRef, drag, begin, minuteAt };
 }

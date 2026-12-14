@@ -18,15 +18,15 @@ type EditableFir = {
 export default function FirForm({ fir }: { fir: EditableFir | null }) {
     const form = useForm({ icao: fir?.icao ?? '', name: fir?.name ?? '' });
 
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
+    function submit(event: FormEvent) {
+        event.preventDefault();
 
         if (fir) {
             form.put(`/admin/firs/${fir.id}`, { preserveScroll: true });
         } else {
             form.post('/admin/firs', { preserveScroll: true });
         }
-    };
+    }
 
     return (
         <>
@@ -41,15 +41,23 @@ export default function FirForm({ fir }: { fir: EditableFir | null }) {
                         </Link>
                     </Button>
                     <div className="flex flex-col gap-2">
-                        <h1 className="text-2xl font-semibold tracking-tight">{fir ? `Edit ${fir.icao} ${fir.name}` : 'New FIR'}</h1>
-                        {fir && <p className="text-muted-foreground">{fir.events === 1 ? 'It runs 1 event.' : `It runs ${fir.events} events.`}</p>}
+                        <h1 className="text-2xl font-semibold tracking-tight">
+                            {fir ? `Edit ${fir.icao} ${fir.name}` : 'New FIR'}
+                        </h1>
+                        {fir && (
+                            <p className="text-muted-foreground">
+                                {fir.events === 1 ? 'It runs 1 event.' : `It runs ${fir.events} events.`}
+                            </p>
+                        )}
                     </div>
                 </div>
 
                 <Card>
                     <CardHeader>
                         <CardTitle>Details</CardTitle>
-                        <CardDescription>The FIR’s ICAO code and the name people know it by, like EKDK Copenhagen.</CardDescription>
+                        <CardDescription>
+                            The FIR’s ICAO code and the name people know it by, like EKDK Copenhagen.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent className="grid gap-4 sm:grid-cols-[10rem_1fr]">
                         <Field label="ICAO code" error={form.errors.icao}>

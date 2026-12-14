@@ -36,7 +36,9 @@ export default function NetworkStats({ stats }: { stats?: NetworkStatsData | nul
                         </>
                     }
                     description="Who is flying and controlling on VATSIM right now."
-                    action={stats && <p className="text-sm text-muted-foreground">Updated {zuluClock(stats.updatedAt)}</p>}
+                    action={
+                        stats && <p className="text-sm text-muted-foreground">Updated {zuluClock(stats.updatedAt)}</p>
+                    }
                 />
 
                 <Deferred data="networkStats" fallback={<NetworkStatsSkeleton />}>
@@ -48,7 +50,10 @@ export default function NetworkStats({ stats }: { stats?: NetworkStatsData | nul
 }
 
 function NetworkStatsContent({ stats }: { stats: NetworkStatsData }) {
-    const busiestMovements = Math.max(1, ...stats.busiestAirports.map((airport) => airport.departures + airport.arrivals));
+    const busiestMovements = Math.max(
+        1,
+        ...stats.busiestAirports.map((airport) => airport.departures + airport.arrivals),
+    );
 
     return (
         <div className="grid gap-4 lg:grid-cols-3">
@@ -132,7 +137,9 @@ function NetworkStatsSkeleton() {
 function NetworkStatsUnavailable() {
     return (
         <Card>
-            <CardContent className="text-sm text-muted-foreground">Live network data is unavailable right now. Check back in a minute.</CardContent>
+            <CardContent className="text-sm text-muted-foreground">
+                Live network data is unavailable right now. Check back in a minute.
+            </CardContent>
         </Card>
     );
 }

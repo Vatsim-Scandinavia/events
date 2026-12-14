@@ -21,7 +21,7 @@ export default function UsersIndex({ users, filters, roles, firs, canViewEmail }
     const [search, setSearch] = useState(filters.search);
     const first = useRef(true);
 
-    const visit = (next: { search?: string; role?: number | null; fir?: number | null }) => {
+    function visit(next: { search?: string; role?: number | null; fir?: number | null }) {
         const query = { search: filters.search, role: filters.role, fir: filters.fir, ...next };
 
         router.get(
@@ -29,7 +29,7 @@ export default function UsersIndex({ users, filters, roles, firs, canViewEmail }
             { search: query.search || undefined, role: query.role || undefined, fir: query.fir || undefined },
             { preserveState: true, replace: true },
         );
-    };
+    }
 
     // Search as the person types, once they pause.
     useEffect(() => {
@@ -49,7 +49,10 @@ export default function UsersIndex({ users, filters, roles, firs, canViewEmail }
         <>
             <Head title="Users" />
 
-            <AdminHeader title="Users" description="Everyone who has signed in to the hub. Open someone to choose their roles." />
+            <AdminHeader
+                title="Users"
+                description="Everyone who has signed in to the hub. Open someone to choose their roles."
+            />
 
             <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:px-6">
                 <div className="flex flex-col gap-3 sm:flex-row">
@@ -129,7 +132,11 @@ export default function UsersIndex({ users, filters, roles, firs, canViewEmail }
                                                 >
                                                     {user.name}
                                                 </Link>
-                                                {user.email && <span className="truncate text-xs text-muted-foreground">{user.email}</span>}
+                                                {user.email && (
+                                                    <span className="truncate text-xs text-muted-foreground">
+                                                        {user.email}
+                                                    </span>
+                                                )}
                                                 <div className="lg:hidden">
                                                     <RoleBadges roles={user.roles} />
                                                 </div>
@@ -138,12 +145,17 @@ export default function UsersIndex({ users, filters, roles, firs, canViewEmail }
                                         <td className="hidden px-4 py-3 align-middle text-muted-foreground tabular-nums sm:table-cell">
                                             {user.cid ?? '—'}
                                         </td>
-                                        <td className="hidden px-4 py-3 align-middle text-muted-foreground md:table-cell">{user.rating ?? '—'}</td>
+                                        <td className="hidden px-4 py-3 align-middle text-muted-foreground md:table-cell">
+                                            {user.rating ?? '—'}
+                                        </td>
                                         <td className="hidden px-4 py-3 align-middle lg:table-cell">
                                             <RoleBadges roles={user.roles} />
                                         </td>
                                         <td className="px-4 py-3 text-right align-middle">
-                                            <ChevronRight className="ml-auto size-4 text-muted-foreground" aria-hidden="true" />
+                                            <ChevronRight
+                                                className="ml-auto size-4 text-muted-foreground"
+                                                aria-hidden="true"
+                                            />
                                         </td>
                                     </tr>
                                 ))}
@@ -151,7 +163,9 @@ export default function UsersIndex({ users, filters, roles, firs, canViewEmail }
                         </table>
                     </div>
                 ) : (
-                    <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">No users match that search.</p>
+                    <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">
+                        No users match that search.
+                    </p>
                 )}
 
                 {users.last_page > 1 && (

@@ -30,7 +30,10 @@ const switching: Record<StaffingMode, string> = {
 };
 
 // What switching away from the current mode will clear, or null when there's nothing to lose.
-function clearedBySwitching({ settings, positions, sections, interests, roster }: StaffingPageProps, to: StaffingMode): string | null {
+function clearedBySwitching(
+    { settings, positions, sections, interests, roster }: StaffingPageProps,
+    to: StaffingMode,
+): string | null {
     const lost: string[] = [];
     const shifts = positions.flatMap((position) => position.shifts);
     const bookings = shifts.filter((shift) => shift.booking).length;
@@ -71,8 +74,8 @@ export function SettingsCard(props: StaffingPageProps) {
         interest_closes_hours: settings.interestClosesHours,
     });
 
-    const submit = async (e: FormEvent) => {
-        e.preventDefault();
+    async function submit(submitEvent: FormEvent) {
+        submitEvent.preventDefault();
         const cleared = form.data.mode !== settings.mode ? clearedBySwitching(props, form.data.mode) : null;
 
         if (
@@ -88,7 +91,7 @@ export function SettingsCard(props: StaffingPageProps) {
         }
 
         form.put(`/events/${event.key}/staffing`, { preserveScroll: true });
-    };
+    }
 
     return (
         <Card>

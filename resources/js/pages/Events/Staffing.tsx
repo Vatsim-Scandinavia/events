@@ -68,7 +68,10 @@ function Planner(props: StaffingPageProps) {
             JSON.stringify({
                 rows: value.rows,
                 shifts: mode === 'shifts' ? value.shifts.map(({ booking, ...shift }) => shift) : [],
-                roster: mode === 'open_interest' ? value.roster.map(({ controller, ...slot }) => ({ ...slot, user: controller.id })) : [],
+                roster:
+                    mode === 'open_interest'
+                        ? value.roster.map(({ controller, ...slot }) => ({ ...slot, user: controller.id }))
+                        : [],
             });
 
         return comparable(draft) !== comparable(saved);
@@ -78,16 +81,16 @@ function Planner(props: StaffingPageProps) {
 
     // Edits wait until a save finishes: its response resets the draft to what was saved, which
     // would quietly drop anything changed in the meantime.
-    const update = (change: (draft: Draft) => Draft) => {
+    function update(change: (draft: Draft) => Draft) {
         if (saving) {
             return;
         }
 
         setError(null);
         setDraft(change);
-    };
+    }
 
-    const save = (publish = false) => {
+    function save(publish = false) {
         setSaving(true);
         router.put(
             `/events/${event.key}/staffing/plan`,
@@ -103,28 +106,37 @@ function Planner(props: StaffingPageProps) {
                     shifts: draft.shifts.map(({ id, position, start, end }) => ({ id, position, start, end })),
                 }),
                 ...(mode === 'open_interest' && {
-                    roster: draft.roster.map(({ id, position, controller, start, end }) => ({ id, position, user_id: controller.id, start, end })),
+                    roster: draft.roster.map(({ id, position, controller, start, end }) => ({
+                        id,
+                        position,
+                        user_id: controller.id,
+                        start,
+                        end,
+                    })),
                     publish,
                 }),
             },
             {
                 preserveScroll: true,
-                onError: (errors) => setError(errors.plan ?? Object.values(errors)[0] ?? 'The changes could not be saved.'),
+                onError: (errors) =>
+                    setError(errors.plan ?? Object.values(errors)[0] ?? 'The changes could not be saved.'),
                 onFinish: () => setSaving(false),
             },
         );
-    };
+    }
 
     const unbooked = mode === 'shifts' ? unbookedBy(draft, saved) : [];
 
-    const discard = () => {
+    function discard() {
         setError(null);
         setDraft(saved);
-    };
+    }
 
     return (
         <>
-            {mode === 'shifts' && <ShiftsCard occurrence={occurrence} draft={draft} saved={saved} update={update} newKey={newKey} />}
+            {mode === 'shifts' && (
+                <ShiftsCard occurrence={occurrence} draft={draft} saved={saved} update={update} newKey={newKey} />
+            )}
             {mode === 'open_interest' && <RosterCard {...props} draft={draft} update={update} newKey={newKey} />}
 
             <SaveBar

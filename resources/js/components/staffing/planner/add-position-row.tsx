@@ -23,15 +23,15 @@ export function AddPositionRow({ draft, update, newKey }: DraftProps) {
     const matches = useMemo(() => suggest(catalogue, callsign, positionsOf(draft)), [catalogue, callsign, draft]);
     const filledFrequency = useRef<string | null>(null);
 
-    const close = () => {
+    function close() {
         setOpen(false);
         setCallsign('');
         setFrequency('');
         setError(null);
-    };
+    }
 
-    const add = (e: FormEvent) => {
-        e.preventDefault();
+    function add(event: FormEvent) {
+        event.preventDefault();
         const value = callsign.trim().toUpperCase();
 
         if (!CALLSIGN.test(value)) {
@@ -48,15 +48,22 @@ export function AddPositionRow({ draft, update, newKey }: DraftProps) {
 
         update((current) => ({
             ...current,
-            rows: [...current.rows, { kind: 'position', key: newKey(), callsign: value, frequency: frequency.trim() || null }],
+            rows: [
+                ...current.rows,
+                { kind: 'position', key: newKey(), callsign: value, frequency: frequency.trim() || null },
+            ],
         }));
         setCallsign('');
         setFrequency('');
         setError(null);
         callsignRef.current?.focus();
-    };
+    }
 
-    const addSection = () => update((current) => ({ ...current, rows: [...current.rows, { kind: 'section', key: newKey(), id: null, label: '' }] }));
+    const addSection = () =>
+        update((current) => ({
+            ...current,
+            rows: [...current.rows, { kind: 'section', key: newKey(), id: null, label: '' }],
+        }));
 
     const addSectionButton = (
         <Button type="button" variant="ghost" size="sm" onClick={addSection}>
@@ -89,10 +96,12 @@ export function AddPositionRow({ draft, update, newKey }: DraftProps) {
                     className="w-48 font-mono uppercase"
                     value={callsign}
                     list={catalogue.length > 0 ? suggestions : undefined}
-                    onChange={(e) => {
-                        const known = catalogue.find((position) => position.callsign === e.target.value.trim().toUpperCase());
+                    onChange={(event) => {
+                        const known = catalogue.find(
+                            (position) => position.callsign === event.target.value.trim().toUpperCase(),
+                        );
 
-                        setCallsign(e.target.value);
+                        setCallsign(event.target.value);
                         setError(null);
 
                         // Fill in a known frequency, but never over one typed by hand.
@@ -150,7 +159,9 @@ function suggest(catalogue: CataloguePosition[], typed: string, planned: DraftPo
     const available = catalogue.filter((position) => !planned.some((item) => item.callsign === position.callsign));
     const starting = available.filter((position) => position.callsign.startsWith(query));
     const containing = available.filter(
-        (position) => !position.callsign.startsWith(query) && (position.callsign.includes(query) || position.name?.toUpperCase().includes(query)),
+        (position) =>
+            !position.callsign.startsWith(query) &&
+            (position.callsign.includes(query) || position.name?.toUpperCase().includes(query)),
     );
 
     return [...starting, ...containing].slice(0, MAX_SUGGESTIONS);

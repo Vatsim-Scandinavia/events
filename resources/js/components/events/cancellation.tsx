@@ -20,7 +20,7 @@ export function DangerZone({ event, onDelete }: { event: EditableEvent; onDelete
 
     const canCancel = upcoming.length > 0 || event.cancelled;
 
-    const cancelEvent = async () => {
+    async function cancelEvent() {
         const confirmed = await confirm({
             title: `Cancel ${event.name}?`,
             description: `${isSeries ? 'All upcoming dates' : 'The event'} will show as cancelled and drop off the events list. Controllers can no longer book or show interest. Staffing is kept, so you can restore the ${noun} later.`,
@@ -32,9 +32,9 @@ export function DangerZone({ event, onDelete }: { event: EditableEvent; onDelete
         if (confirmed) {
             router.post(`/events/${event.key}/cancel`, {}, { preserveScroll: true });
         }
-    };
+    }
 
-    const cancelDate = async (date: EditableDate) => {
+    async function cancelDate(date: EditableDate) {
         const confirmed = await confirm({
             title: `Cancel ${formatDay(date.date)}?`,
             description:
@@ -47,7 +47,7 @@ export function DangerZone({ event, onDelete }: { event: EditableEvent; onDelete
         if (confirmed) {
             router.post(`/occurrences/${date.id}/cancel`, {}, { preserveScroll: true });
         }
-    };
+    }
 
     return (
         <Card className="ring-destructive/40">
@@ -69,8 +69,16 @@ export function DangerZone({ event, onDelete }: { event: EditableEvent; onDelete
                         {isSeries && !event.cancelled && upcoming.length > 0 && (
                             <ul className="flex max-h-72 flex-col overflow-y-auto rounded-lg ring-1 ring-foreground/10">
                                 {upcoming.map((date) => (
-                                    <li key={date.id} className="flex items-center justify-between gap-3 border-b px-3 py-2 text-sm last:border-b-0">
-                                        <span className={cn('tabular-nums', date.cancelled && 'text-muted-foreground line-through')}>
+                                    <li
+                                        key={date.id}
+                                        className="flex items-center justify-between gap-3 border-b px-3 py-2 text-sm last:border-b-0"
+                                    >
+                                        <span
+                                            className={cn(
+                                                'tabular-nums',
+                                                date.cancelled && 'text-muted-foreground line-through',
+                                            )}
+                                        >
                                             {formatDay(date.date)} · {date.time}
                                         </span>
                                         {date.cancelled ? (
@@ -78,7 +86,11 @@ export function DangerZone({ event, onDelete }: { event: EditableEvent; onDelete
                                                 type="button"
                                                 variant="ghost"
                                                 size="sm"
-                                                onClick={() => router.delete(`/occurrences/${date.id}/cancel`, { preserveScroll: true })}
+                                                onClick={() =>
+                                                    router.delete(`/occurrences/${date.id}/cancel`, {
+                                                        preserveScroll: true,
+                                                    })
+                                                }
                                             >
                                                 <RotateCcw />
                                                 Restore
@@ -118,7 +130,9 @@ export function DangerZone({ event, onDelete }: { event: EditableEvent; onDelete
                     </div>
                 )}
                 <div className={cn('flex flex-col items-start gap-4', canCancel && 'border-t pt-6')}>
-                    <p className="text-sm text-muted-foreground">Deleting removes the event, all of its dates and their staffing for good.</p>
+                    <p className="text-sm text-muted-foreground">
+                        Deleting removes the event, all of its dates and their staffing for good.
+                    </p>
                     <Button type="button" variant="destructive" onClick={onDelete}>
                         <Trash2 />
                         Delete event
