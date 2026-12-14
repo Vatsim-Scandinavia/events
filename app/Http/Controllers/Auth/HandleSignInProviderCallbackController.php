@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Auth\Controllers;
 use App\Enums\SignInProvider;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Auth\Controllers;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Exception\TransferException;
 use Illuminate\Http\RedirectResponse;

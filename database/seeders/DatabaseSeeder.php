@@ -2,10 +2,10 @@
 
 namespace Database\Seeders;
 
-use App\Auth\Roles;
 use App\Enums\ControllerRating;
 use App\Models\Fir;
 use App\Models\User;
+use App\Services\Auth\Roles;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder

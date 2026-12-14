@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Auth\Roles;
 use App\Enums\Permission;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
+use App\Services\Auth\Roles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

@@ -1,7 +1,7 @@
 <?php
 
-use App\Integrations\ControlCenter\ControlCenter;
-use App\Integrations\Discord\Discord;
+use App\Services\Integrations\ControlCenter\ControlCenter;
+use App\Services\Integrations\Discord\Discord;
 
 return [
 
@@ -10,7 +10,7 @@ return [
     | Integrations
     |--------------------------------------------------------------------------
     |
-    | The Integrations the Hub offers (classes extending App\Integrations\Integration).
+    | The Integrations the Hub offers (classes extending App\Services\Integrations\Integration).
     | Admins switch them on and set them up on the Integrations admin page.
     |
     */

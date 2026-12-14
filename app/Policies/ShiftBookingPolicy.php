@@ -10,7 +10,7 @@ use Illuminate\Auth\Access\Response;
  * Who may cancel a shift booking, and until when.
  *
  * Administrators pass every check before these run (see AppServiceProvider). Archived bookings
- * stay as they are even for them, a rule App\Staffing\ShiftBookings enforces; the denial here
+ * stay as they are even for them, a rule App\Services\Staffing\ShiftBookings enforces; the denial here
  * only explains it to staffing managers with a 403.
  */
 class ShiftBookingPolicy

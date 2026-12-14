@@ -2,13 +2,13 @@
 
 namespace App\Policies;
 
-use App\Auth\Authorization;
-use App\Auth\Roles;
-use App\Auth\Where;
 use App\Models\Fir;
 use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Models\User;
+use App\Services\Auth\Authorization;
+use App\Services\Auth\Roles;
+use App\Services\Auth\Where;
 use Illuminate\Auth\Access\Response;
 
 /**

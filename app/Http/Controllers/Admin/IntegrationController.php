@@ -2,20 +2,20 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Auth\Controllers;
-use App\Auth\ControllerSource;
 use App\Enums\IntegrationRunStatus;
+use App\Exceptions\ConnectionFailed;
 use App\Http\Controllers\Controller;
-use App\Integrations\ConnectionFailed;
-use App\Integrations\Feature;
-use App\Integrations\Integration;
-use App\Integrations\Integrations;
-use App\Integrations\RunSync;
-use App\Integrations\Setting;
-use App\Integrations\Syncable;
+use App\Jobs\RunSync;
 use App\Models\IntegrationRun;
 use App\Models\IntegrationSetting;
+use App\Services\Auth\Controllers;
+use App\Services\Auth\ControllerSource;
 use App\Services\DisplayTime;
+use App\Services\Integrations\Feature;
+use App\Services\Integrations\Integration;
+use App\Services\Integrations\Integrations;
+use App\Services\Integrations\Setting;
+use App\Services\Integrations\Syncable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;

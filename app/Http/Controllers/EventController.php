@@ -7,7 +7,7 @@ use App\Http\Resources\EventResource;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Services\LinkPreview;
-use App\Staffing\StaffingPresenter;
+use App\Services\Staffing\StaffingPresenter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;

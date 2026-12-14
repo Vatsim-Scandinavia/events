@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\StaffingMode;
-use App\Integrations\ControlCenter\Member;
-use App\Integrations\ControlCenter\PushedBooking;
+use App\Models\ControlCenter\Member;
+use App\Models\ControlCenter\PushedBooking;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\IntegrationSetting;

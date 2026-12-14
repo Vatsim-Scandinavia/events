@@ -6,7 +6,7 @@ use App\Enums\StaffingMode;
 use App\Models\Event;
 use App\Models\EventSection;
 use App\Models\User;
-use App\Staffing\StaffingPlan;
+use App\Services\Staffing\StaffingPlan;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;

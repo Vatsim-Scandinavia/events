@@ -2,15 +2,15 @@
 
 namespace Tests\Feature\Staffing;
 
-use App\Auth\Authorization;
-use App\Auth\Controllers;
-use App\Auth\RoleAssignments;
 use App\Enums\Permission;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\Role;
 use App\Models\User;
 use App\Policies\EventPolicy;
+use App\Services\Auth\Authorization;
+use App\Services\Auth\Controllers;
+use App\Services\Auth\RoleAssignments;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;

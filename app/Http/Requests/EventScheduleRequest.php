@@ -4,7 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\RepeatInterval;
 use App\Models\Event;
-use App\Staffing\EventSchedule;
+use App\Services\Staffing\EventSchedule;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Collection;

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Staffing;
 
-use App\Auth\RoleAssignments;
 use App\Enums\Permission;
 use App\Enums\RosterState;
 use App\Enums\StaffingMode;
@@ -11,8 +10,9 @@ use App\Models\EventOccurrence;
 use App\Models\EventPosition;
 use App\Models\Role;
 use App\Models\User;
-use App\Staffing\Roster;
-use App\Staffing\RosterItem;
+use App\Services\Auth\RoleAssignments;
+use App\Services\Staffing\Roster;
+use App\Services\Staffing\RosterItem;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;

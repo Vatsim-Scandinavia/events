@@ -2,9 +2,9 @@
 
 namespace Tests\Fakes;
 
-use App\Integrations\Configuration;
-use App\Integrations\Feature;
-use App\Integrations\Integration;
+use App\Services\Integrations\Configuration;
+use App\Services\Integrations\Feature;
+use App\Services\Integrations\Integration;
 
 /**
  * A second stand-in system, whose features clash with FakeIntegration's.

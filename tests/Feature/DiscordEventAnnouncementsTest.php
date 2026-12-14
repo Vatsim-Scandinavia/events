@@ -3,14 +3,14 @@
 namespace Tests\Feature;
 
 use App\Enums\RepeatInterval;
-use App\Integrations\Discord\Announcement;
-use App\Integrations\Discord\Discord;
-use App\Integrations\Discord\EventAnnouncements;
-use App\Integrations\Integrations;
+use App\Models\Discord\Announcement;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\IntegrationSetting;
 use App\Models\User;
+use App\Services\Integrations\Discord\Discord;
+use App\Services\Integrations\Discord\EventAnnouncements;
+use App\Services\Integrations\Integrations;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;

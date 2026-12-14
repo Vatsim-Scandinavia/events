@@ -2,9 +2,9 @@
 
 namespace App\Policies;
 
-use App\Auth\Authorization;
-use App\Auth\Where;
 use App\Models\User;
+use App\Services\Auth\Authorization;
+use App\Services\Auth\Where;
 
 /**
  * Who may see Accounts on the user admin pages. Anyone who manages users, Hub-wide or in a FIR,

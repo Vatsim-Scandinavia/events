@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Auth\Authorization;
-use App\Auth\Controllers;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\User;
 use App\Policies\EventPolicy;
+use App\Services\Auth\Authorization;
+use App\Services\Auth\Controllers;
 use Closure;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;

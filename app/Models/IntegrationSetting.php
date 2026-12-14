@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * How admins set up one Integration: whether it's on, which of its features are, and its
- * settings. Read them through App\Integrations\Integrations, which also applies the env values.
+ * settings. Read them through App\Services\Integrations\Integrations, which also applies the env values.
  */
 class IntegrationSetting extends Model
 {

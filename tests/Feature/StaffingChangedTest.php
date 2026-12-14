@@ -3,14 +3,14 @@
 namespace Tests\Feature;
 
 use App\Enums\StaffingMode;
+use App\Events\StaffingChanged;
 use App\Models\Event;
 use App\Models\EventOccurrence;
 use App\Models\PositionShift;
 use App\Models\User;
-use App\Staffing\EventSchedule;
-use App\Staffing\ShiftBookings;
-use App\Staffing\StaffingChanged;
-use App\Staffing\StaffingPlan;
+use App\Services\Staffing\EventSchedule;
+use App\Services\Staffing\ShiftBookings;
+use App\Services\Staffing\StaffingPlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event as Events;

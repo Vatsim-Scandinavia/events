@@ -1,4 +1,4 @@
-// Mirrors App\Staffing\StaffingPresenter. from/until are HH:MM in UTC, for editing;
+// Mirrors App\Services\Staffing\StaffingPresenter. from/until are HH:MM in UTC, for editing;
 // date, time and the *At labels are preformatted in the viewer's time zone.
 export type StaffingMode = 'none' | 'open_interest' | 'shifts';
 

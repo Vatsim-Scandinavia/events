@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\EventOccurrence;
 use App\Models\PositionShift;
 use App\Models\ShiftBooking;
-use App\Staffing\ShiftBookings;
+use App\Services\Staffing\ShiftBookings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;

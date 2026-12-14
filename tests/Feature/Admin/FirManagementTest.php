@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Auth\RoleAssignments;
 use App\Enums\Permission;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Auth\RoleAssignments;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;

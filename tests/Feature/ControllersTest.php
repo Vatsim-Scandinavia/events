@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Auth\Controllers;
-use App\Auth\RoleAssignments;
 use App\Enums\ControllerGrantOrigin;
 use App\Enums\ControllerRating;
 use App\Enums\Permission;
@@ -13,6 +11,8 @@ use App\Models\Fir;
 use App\Models\IntegrationSetting;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Auth\Controllers;
+use App\Services\Auth\RoleAssignments;
 use App\Services\VaccIdentity;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;

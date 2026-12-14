@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Auth\RoleAssignments;
-use App\Auth\Roles;
 use App\Enums\Permission;
 use App\Models\Fir;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Auth\RoleAssignments;
+use App\Services\Auth\Roles;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use PHPUnit\Framework\Attributes\DataProvider;

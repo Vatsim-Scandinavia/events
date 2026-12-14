@@ -1,6 +1,6 @@
 <?php
 
-use App\Integrations\Integrations;
+use App\Services\Integrations\Integrations;
 use Illuminate\Console\Scheduling\Schedule as Scheduler;
 use Illuminate\Support\Facades\Schedule;
 

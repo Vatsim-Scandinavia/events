@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\IntegrationRunStatus;
 use App\Enums\StaffingMode;
-use App\Integrations\RunSync;
+use App\Jobs\RunSync;
 use App\Models\CataloguePosition;
 use App\Models\Event;
 use App\Models\Fir;
