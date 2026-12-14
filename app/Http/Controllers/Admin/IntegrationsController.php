@@ -32,7 +32,7 @@ use Inertia\Response;
  * An Integration can only be switched on once its connection test passes. Secrets are never
  * sent back to the page: it only learns whether one is set.
  */
-class IntegrationController extends Controller
+class IntegrationsController extends Controller
 {
     /** How many recent runs the page shows. */
     private const int RECENT_RUNS = 20;

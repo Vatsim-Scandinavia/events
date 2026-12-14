@@ -9,7 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
-class StaffingInterestController extends Controller
+class StaffingInterestsController extends Controller
 {
     public function update(Request $request, EventOccurrence $occurrence, StaffingInterests $interests): RedirectResponse
     {

@@ -21,7 +21,7 @@ use Inertia\Inertia;
  * hold for everyone (a grant is held once in each place, a Controller Source's grants are the
  * source's to manage) are form errors from App\Services\Auth\Controllers.
  */
-class ControllerGrantController extends Controller
+class ControllerGrantsController extends Controller
 {
     public function __construct(private Controllers $controllers) {}
 

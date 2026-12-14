@@ -54,8 +54,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::before(fn (User $user) => $authorization->isAdministrator($user) ? true : null);
 
         // Generous for people clicking around, but stops scripts hammering bookings and admin pages.
-        RateLimiter::for('signed-in', fn (Request $request) => Limit::perMinute(120)->by((string) $request->user()?->id));
-        RateLimiter::for('sign-in', fn (Request $request) => Limit::perMinute(10)->by((string) $request->ip()));
+        RateLimiter::for('signedIn', fn (Request $request) => Limit::perMinute(120)->by((string) $request->user()?->id));
+        RateLimiter::for('signIn', fn (Request $request) => Limit::perMinute(10)->by((string) $request->ip()));
         // The public API has no sign-in, so it's limited per address.
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by((string) $request->ip()));
 

@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
-class ShiftBookingController extends Controller
+class ShiftBookingsController extends Controller
 {
     public function store(Request $request, EventOccurrence $occurrence, PositionShift $shift, ShiftBookings $bookings): RedirectResponse
     {

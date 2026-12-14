@@ -12,7 +12,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * @mixin Event
  */
-class EventResource extends JsonResource
+class EventsResource extends JsonResource
 {
     /**
      * Transform the resource into an array.

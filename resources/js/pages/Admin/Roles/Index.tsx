@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout';
 import { rowLink } from '@/lib/utils';
 
-// Mirrors the roles prop of App\Http\Controllers\Admin\RoleController@index.
+// Mirrors the roles prop of App\Http\Controllers\Admin\RolesController@index.
 type RoleSummary = {
     id: number;
     name: string;

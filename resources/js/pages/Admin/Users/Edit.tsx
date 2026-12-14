@@ -13,7 +13,7 @@ import AppLayout from '@/layouts/AppLayout';
 import type { AdminUser } from '@/types/admin';
 import type { Fir } from '@/types/inertia';
 
-// Mirrors the props of App\Http\Controllers\Admin\UserController@edit.
+// Mirrors the props of App\Http\Controllers\Admin\UsersController@edit.
 type Assignment = {
     id: number;
     role: string;

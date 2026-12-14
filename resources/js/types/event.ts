@@ -1,7 +1,7 @@
 import type { RepeatInterval } from '@/lib/repeat';
 import type { Fir } from '@/types/inertia';
 
-// Mirrors App\Http\Resources\EventResource. Dates and times are preformatted in the
+// Mirrors App\Http\Resources\EventsResource. Dates and times are preformatted in the
 // viewer's time zone, UTC (zulu) unless they picked another.
 export type HubEvent = {
     id: number;
@@ -36,7 +36,7 @@ export type EventRoute = {
     mandatory?: boolean;
 };
 
-// Mirrors App\Http\Resources\EventDetailResource.
+// Mirrors App\Http\Resources\EventDetailsResource.
 export type HubEventDetail = HubEvent & {
     // HTML rendered from the staff's Markdown and sanitised on the server.
     description: string | null;

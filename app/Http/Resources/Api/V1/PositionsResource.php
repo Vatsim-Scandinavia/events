@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api\V1;
 
 use App\Models\EventPosition;
 use App\Models\PositionShift;
+use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -12,7 +13,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * @mixin EventPosition
  */
-class PositionResource extends JsonResource
+#[SchemaName('PositionResource')]
+class PositionsResource extends JsonResource
 {
     /**
      * Transform the resource into an array.

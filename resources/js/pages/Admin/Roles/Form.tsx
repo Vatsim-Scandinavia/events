@@ -10,7 +10,7 @@ import AppLayout from '@/layouts/AppLayout';
 import type { PermissionOption } from '@/types/admin';
 import type { PermissionName } from '@/types/inertia';
 
-// Mirrors the role prop of App\Http\Controllers\Admin\RoleController@edit.
+// Mirrors the role prop of App\Http\Controllers\Admin\RolesController@edit.
 type EditableRole = {
     id: number;
     name: string;

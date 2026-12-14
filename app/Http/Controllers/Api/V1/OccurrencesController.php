@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\EventFilterRequest;
-use App\Http\Resources\Api\V1\OccurrenceDetailResource;
+use App\Http\Resources\Api\V1\OccurrenceDetailsResource;
 use App\Models\EventOccurrence;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
-class OccurrenceController extends Controller
+class OccurrencesController extends Controller
 {
     /**
      * List the dates of published events.
@@ -26,17 +26,17 @@ class OccurrenceController extends Controller
             ->paginate($request->perPage())
             ->withQueryString();
 
-        return OccurrenceDetailResource::collection($occurrences);
+        return OccurrenceDetailsResource::collection($occurrences);
     }
 
     /**
      * Show a date of a published event, with a summary of its event.
      */
-    public function show(EventOccurrence $occurrence): OccurrenceDetailResource
+    public function show(EventOccurrence $occurrence): OccurrenceDetailsResource
     {
         // A Draft's dates are not found, rather than forbidden, so the Draft isn't revealed.
         abort_if($occurrence->event->isDraft(), 404);
 
-        return new OccurrenceDetailResource($occurrence->load(['event.fir', 'event.eventType']));
+        return new OccurrenceDetailsResource($occurrence->load(['event.fir', 'event.eventType']));
     }
 }

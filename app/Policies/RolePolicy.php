@@ -11,7 +11,7 @@ use App\Models\User;
  * purpose (see ADR 0002).
  *
  * Built-in Roles keep their names and Administrator keeps every permission whoever asks: those
- * are rules about the data, enforced in the RoleController, not here.
+ * are rules about the data, enforced in the RolesController, not here.
  */
 class RolePolicy
 {

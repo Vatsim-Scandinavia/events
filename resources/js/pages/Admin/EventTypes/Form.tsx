@@ -7,7 +7,7 @@ import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout';
 
-// Mirrors the type prop of App\Http\Controllers\Admin\EventTypeController@edit.
+// Mirrors the type prop of App\Http\Controllers\Admin\EventTypesController@edit.
 type EditableEventType = {
     id: number;
     name: string;

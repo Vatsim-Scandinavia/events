@@ -10,7 +10,7 @@ use App\Models\User;
  * (see AppServiceProvider). Every method returns false on purpose (see ADR 0002).
  *
  * A FIR that still owns events can't be deleted whoever asks: that is a rule about the data,
- * enforced in the FirController, not here.
+ * enforced in the FirsController, not here.
  */
 class FirPolicy
 {
