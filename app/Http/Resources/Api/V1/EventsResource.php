@@ -32,7 +32,7 @@ class EventsResource extends JsonResource
             'summary' => $this->summary,
             /** The event's page in the Hub. */
             'url' => route('events.show', $this->resource),
-            'type' => ['name' => $this->eventType?->name ?? EventType::FALLBACK],
+            'type' => ['name' => $this->eventType?->name ?? EventType::Fallback],
             'fir' => ['icao' => $this->fir->icao, 'name' => $this->fir->name],
             /** @var list<string> */
             'airports' => $this->airports ?? [],

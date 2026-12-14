@@ -17,8 +17,8 @@ class StaffingInterestsController extends Controller
             'positions' => ['required', 'array', 'min:1'],
             'positions.*' => ['integer'],
             'windows' => ['nullable', 'array', 'max:6'],
-            'windows.*.from' => ['required', 'regex:'.ZuluTime::PATTERN],
-            'windows.*.until' => ['required', 'regex:'.ZuluTime::PATTERN],
+            'windows.*.from' => ['required', 'regex:'.ZuluTime::Pattern],
+            'windows.*.until' => ['required', 'regex:'.ZuluTime::Pattern],
             'notes' => ['nullable', 'string', 'max:500'],
         ], [
             'positions.required' => 'Pick at least one position.',

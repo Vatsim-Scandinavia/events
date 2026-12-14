@@ -81,8 +81,8 @@ class ProfileController extends Controller
             ...$user->roleAssignments()->with(['role', 'fir'])->get()
                 ->map(fn (RoleAssignment $assignment) => ['name' => $assignment->role->name, 'fir' => $assignment->fir, 'automatic' => false]),
             ...$user->controllerGrants()->with('fir')->get()
-                ->map(fn (ControllerGrant $grant) => ['name' => Roles::CONTROLLER_LABEL, 'fir' => $grant->fir, 'automatic' => $grant->origin === ControllerGrantOrigin::Source]),
-            ...(app(Controllers::class)->ruleApplies($user) ? [['name' => Roles::CONTROLLER_LABEL, 'fir' => null, 'automatic' => true]] : []),
+                ->map(fn (ControllerGrant $grant) => ['name' => Roles::ControllerLabel, 'fir' => $grant->fir, 'automatic' => $grant->origin === ControllerGrantOrigin::Source]),
+            ...(app(Controllers::class)->ruleApplies($user) ? [['name' => Roles::ControllerLabel, 'fir' => null, 'automatic' => true]] : []),
         ]);
 
         return $held

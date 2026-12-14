@@ -156,7 +156,7 @@ class StaffingNotesTest extends TestCase
             'callsign' => 'EKCH_TWR',
             'starts_at' => now()->addDays(9),
             'ends_at' => now()->addDays(9)->addHours(2),
-            'status' => PushedBooking::NOT_SENT,
+            'status' => PushedBooking::NotSent,
             'reason' => 'Booking overlaps with existing booking',
         ]);
         $this->switchOn(['bookings']);

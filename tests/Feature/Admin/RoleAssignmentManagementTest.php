@@ -23,12 +23,12 @@ class RoleAssignmentManagementTest extends TestCase
         $admin = User::factory()->admin()->create();
         $user = User::factory()->rated()->create(['name' => 'Kim']);
         $copenhagen = Fir::factory()->create(['icao' => 'EKDK', 'name' => 'Copenhagen']);
-        $staff = Role::findByName(Roles::EVENT_STAFF);
+        $staff = Role::findByName(Roles::EventStaff);
 
         $this->actingAs($admin)->post("/admin/users/{$user->id}/roles", ['role_id' => $staff->id, 'fir_id' => $copenhagen->id])
             ->assertRedirect("/admin/users/{$user->id}")
             ->assertSessionHasNoErrors();
-        $this->actingAs($admin)->post("/admin/users/{$user->id}/roles", ['role_id' => Role::findByName(Roles::VACC_STAFF)->id, 'fir_id' => null])
+        $this->actingAs($admin)->post("/admin/users/{$user->id}/roles", ['role_id' => Role::findByName(Roles::VaccStaff)->id, 'fir_id' => null])
             ->assertSessionHasNoErrors();
 
         $this->assertTrue($user->fresh()->can('create', [Event::class, $copenhagen]));
@@ -38,9 +38,9 @@ class RoleAssignmentManagementTest extends TestCase
             ->component('Admin/Users/Edit')
             ->where('user.roles', ['Event Staff · EKDK', 'vACC Staff'])
             ->has('assignments', 2)
-            ->where('assignments.0.role', Roles::VACC_STAFF)
+            ->where('assignments.0.role', Roles::VaccStaff)
             ->where('assignments.0.fir', null)
-            ->where('assignments.1.role', Roles::EVENT_STAFF)
+            ->where('assignments.1.role', Roles::EventStaff)
             ->where('assignments.1.fir', ['icao' => 'EKDK', 'name' => 'Copenhagen'])
             ->where('assignments.1.canRemove', true)
             ->where('firs.0.icao', 'EKDK')
@@ -61,12 +61,12 @@ class RoleAssignmentManagementTest extends TestCase
         $user = User::factory()->staff($copenhagen)->create(['name' => 'Kim']);
 
         $this->actingAs($admin)
-            ->post("/admin/users/{$user->id}/roles", ['role_id' => Role::findByName(Roles::EVENT_STAFF)->id, 'fir_id' => $copenhagen->id])
+            ->post("/admin/users/{$user->id}/roles", ['role_id' => Role::findByName(Roles::EventStaff)->id, 'fir_id' => $copenhagen->id])
             ->assertSessionHasErrors(['roles' => 'Kim already has Event Staff · EKDK.']);
 
         // Across the hub is a different place.
         $this->actingAs($admin)
-            ->post("/admin/users/{$user->id}/roles", ['role_id' => Role::findByName(Roles::EVENT_STAFF)->id])
+            ->post("/admin/users/{$user->id}/roles", ['role_id' => Role::findByName(Roles::EventStaff)->id])
             ->assertSessionHasNoErrors();
         $this->assertSame(2, $user->roleAssignments()->count());
     }
@@ -77,7 +77,7 @@ class RoleAssignmentManagementTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($admin)
-            ->post("/admin/users/{$user->id}/roles", ['role_id' => Role::findByName(Roles::ADMINISTRATOR)->id, 'fir_id' => Fir::factory()->create()->id])
+            ->post("/admin/users/{$user->id}/roles", ['role_id' => Role::findByName(Roles::Administrator)->id, 'fir_id' => Fir::factory()->create()->id])
             ->assertSessionHasErrors(['roles' => 'Administrator always applies across the hub.']);
 
         $this->assertSame(0, $user->roleAssignments()->count());
@@ -88,7 +88,7 @@ class RoleAssignmentManagementTest extends TestCase
         $copenhagen = Fir::factory()->create(['icao' => 'EKDK']);
         $manager = $this->userManager($copenhagen);
         $user = User::factory()->create(['name' => 'Kim']);
-        $staff = Role::findByName(Roles::EVENT_STAFF);
+        $staff = Role::findByName(Roles::EventStaff);
 
         $this->actingAs($manager)->post("/admin/users/{$user->id}/roles", ['role_id' => $staff->id, 'fir_id' => $copenhagen->id])
             ->assertRedirect("/admin/users/{$user->id}")
@@ -106,10 +106,10 @@ class RoleAssignmentManagementTest extends TestCase
     public static function refusals(): array
     {
         return [
-            'in another FIR' => [Roles::EVENT_STAFF, 'ESAA', 'You can only give or take away roles in FIRs where you manage users.'],
-            'Hub-wide' => [Roles::EVENT_STAFF, 'hub', 'You can only give or take away roles across the hub if you manage users across the hub.'],
-            'a Role that allows more' => [Roles::VACC_STAFF, 'EKDK', 'You can’t give or take away vACC Staff, because it allows more than you can do yourself.'],
-            'Administrator' => [Roles::ADMINISTRATOR, 'hub', 'Only Administrators can give or take away Administrator.'],
+            'in another FIR' => [Roles::EventStaff, 'ESAA', 'You can only give or take away roles in FIRs where you manage users.'],
+            'Hub-wide' => [Roles::EventStaff, 'hub', 'You can only give or take away roles across the hub if you manage users across the hub.'],
+            'a Role that allows more' => [Roles::VaccStaff, 'EKDK', 'You can’t give or take away vACC Staff, because it allows more than you can do yourself.'],
+            'Administrator' => [Roles::Administrator, 'hub', 'Only Administrators can give or take away Administrator.'],
         ];
     }
 
@@ -149,7 +149,7 @@ class RoleAssignmentManagementTest extends TestCase
 
         $this->actingAs($manager)->get("/admin/users/{$staff->id}")->assertInertia(fn (Assert $page) => $page
             ->where('assignments.0.canRemove', false)
-            ->where('roles.0.name', Roles::ADMINISTRATOR)
+            ->where('roles.0.name', Roles::Administrator)
             ->where('roles.0.grantableIn', [])
             ->where('roles.0.hubWideOnly', true)
             ->missing('roles.0.hubOnly')
@@ -177,10 +177,10 @@ class RoleAssignmentManagementTest extends TestCase
     {
         return [
             'Administrator' => ['administrator', [
-                Roles::ADMINISTRATOR => [null],
-                Roles::EVENT_STAFF => [null, 'EKDK', 'ESAA'],
+                Roles::Administrator => [null],
+                Roles::EventStaff => [null, 'EKDK', 'ESAA'],
                 'User Manager' => [null, 'EKDK', 'ESAA'],
-                Roles::VACC_STAFF => [null, 'EKDK', 'ESAA'],
+                Roles::VaccStaff => [null, 'EKDK', 'ESAA'],
             ], [
                 'vACC Staff' => true,
                 'Event Staff · EKDK' => true,
@@ -188,10 +188,10 @@ class RoleAssignmentManagementTest extends TestCase
                 'User Manager · EKDK' => true,
             ]],
             'hub-wide manager' => ['hub-manager', [
-                Roles::ADMINISTRATOR => [],
-                Roles::EVENT_STAFF => [null, 'EKDK', 'ESAA'],
+                Roles::Administrator => [],
+                Roles::EventStaff => [null, 'EKDK', 'ESAA'],
                 'User Manager' => [null, 'EKDK', 'ESAA'],
-                Roles::VACC_STAFF => [],
+                Roles::VaccStaff => [],
             ], [
                 'vACC Staff' => false,
                 'Event Staff · EKDK' => true,
@@ -199,10 +199,10 @@ class RoleAssignmentManagementTest extends TestCase
                 'User Manager · EKDK' => true,
             ]],
             'EKDK manager' => ['ekdk-manager', [
-                Roles::ADMINISTRATOR => [],
-                Roles::EVENT_STAFF => ['EKDK'],
+                Roles::Administrator => [],
+                Roles::EventStaff => ['EKDK'],
                 'User Manager' => ['EKDK'],
-                Roles::VACC_STAFF => [],
+                Roles::VaccStaff => [],
             ], [
                 'vACC Staff' => false,
                 'Event Staff · EKDK' => true,
@@ -210,10 +210,10 @@ class RoleAssignmentManagementTest extends TestCase
                 'User Manager · EKDK' => true,
             ]],
             'EKDK user manager' => ['ekdk-user-manager', [
-                Roles::ADMINISTRATOR => [],
-                Roles::EVENT_STAFF => [],
+                Roles::Administrator => [],
+                Roles::EventStaff => [],
                 'User Manager' => ['EKDK'],
-                Roles::VACC_STAFF => [],
+                Roles::VaccStaff => [],
             ], [
                 'vACC Staff' => false,
                 'Event Staff · EKDK' => false,
@@ -242,9 +242,9 @@ class RoleAssignmentManagementTest extends TestCase
             'ekdk-user-manager' => tap(User::factory()->create(), fn (User $user) => $roleAssignments->give($user, $userManager, $ekdk)),
         };
         $kim = User::factory()->create();
-        $roleAssignments->give($kim, Roles::VACC_STAFF);
-        $roleAssignments->give($kim, Roles::EVENT_STAFF, $ekdk);
-        $roleAssignments->give($kim, Roles::EVENT_STAFF, $esaa);
+        $roleAssignments->give($kim, Roles::VaccStaff);
+        $roleAssignments->give($kim, Roles::EventStaff, $ekdk);
+        $roleAssignments->give($kim, Roles::EventStaff, $esaa);
         $roleAssignments->give($kim, $userManager, $ekdk);
         $icaos = [$ekdk->id => 'EKDK', $esaa->id => 'ESAA'];
 
@@ -289,7 +289,7 @@ class RoleAssignmentManagementTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs(User::factory()->staff()->create())
-            ->post("/admin/users/{$user->id}/roles", ['role_id' => Role::findByName(Roles::EVENT_STAFF)->id])
+            ->post("/admin/users/{$user->id}/roles", ['role_id' => Role::findByName(Roles::EventStaff)->id])
             ->assertForbidden();
     }
 
@@ -302,7 +302,7 @@ class RoleAssignmentManagementTest extends TestCase
         User::factory()->staff($sweden)->create(['name' => 'Sweden Staff']);
         User::factory()->staff()->create(['name' => 'Hub Staff']);
         User::factory()->vaccStaff($copenhagen)->create(['name' => 'Copenhagen Director']);
-        $staffRole = Role::findByName(Roles::EVENT_STAFF)->id;
+        $staffRole = Role::findByName(Roles::EventStaff)->id;
 
         $this->actingAs($admin)->get("/admin/users?role={$staffRole}&fir={$copenhagen->id}")->assertInertia(fn (Assert $page) => $page
             ->has('users.data', 1)

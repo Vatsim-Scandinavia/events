@@ -193,7 +193,7 @@ class ControlCenterBookingPushTest extends TestCase
         $this->book($occurrence, $shift);
 
         $record = PushedBooking::query()->sole();
-        $this->assertSame([PushedBooking::NOT_SENT, 'Booking overlaps with existing booking'], [$record->status, $record->reason]);
+        $this->assertSame([PushedBooking::NotSent, 'Booking overlaps with existing booking'], [$record->status, $record->reason]);
 
         // Nothing changed, so the next push doesn't try again.
         PushBookings::dispatchSync($occurrence->id);
@@ -229,7 +229,7 @@ class ControlCenterBookingPushTest extends TestCase
         $failing = false;
         $this->sweep();
 
-        $this->assertSame(PushedBooking::SENT, PushedBooking::query()->sole()->status);
+        $this->assertSame(PushedBooking::Sent, PushedBooking::query()->sole()->status);
     }
 
     public function test_control_center_being_down_never_stops_a_booking_and_the_push_is_retried(): void

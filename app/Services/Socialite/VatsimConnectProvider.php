@@ -35,7 +35,7 @@ class VatsimConnectProvider extends AbstractProvider
      */
     protected function getAuthUrl($state): string
     {
-        return $this->buildAuthUrlFromBase($this->baseUrl().'/oauth/authorize', $state);
+        return $this->buildAuthUrlFromBase("{$this->baseUrl()}/oauth/authorize", $state);
     }
 
     /**
@@ -49,7 +49,7 @@ class VatsimConnectProvider extends AbstractProvider
 
     protected function getTokenUrl(): string
     {
-        return $this->baseUrl().'/oauth/token';
+        return "{$this->baseUrl()}/oauth/token";
     }
 
     /**
@@ -58,7 +58,7 @@ class VatsimConnectProvider extends AbstractProvider
      */
     protected function getUserByToken($token): array
     {
-        $response = $this->getHttpClient()->get($this->baseUrl().'/api/user', [
+        $response = $this->getHttpClient()->get("{$this->baseUrl()}/api/user", [
             RequestOptions::HEADERS => ['Accept' => 'application/json', 'Authorization' => "Bearer {$token}"],
         ]);
 

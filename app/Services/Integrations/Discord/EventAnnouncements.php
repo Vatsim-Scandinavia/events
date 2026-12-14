@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Event as Events;
  */
 class EventAnnouncements extends Feature
 {
-    public const int DEFAULT_STALE_LIMIT_DAYS = 14;
+    public const int DefaultStaleLimitDays = 14;
 
     public function key(): string
     {
@@ -94,7 +94,7 @@ class EventAnnouncements extends Feature
     {
         $days = (int) app(Integrations::class)->configuration(app(Discord::class))->get('announcement_stale_days');
 
-        return $days > 0 ? $days : self::DEFAULT_STALE_LIMIT_DAYS;
+        return $days > 0 ? $days : self::DefaultStaleLimitDays;
     }
 
     /**

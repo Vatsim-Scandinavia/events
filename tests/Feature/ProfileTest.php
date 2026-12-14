@@ -52,9 +52,9 @@ class ProfileTest extends TestCase
         $copenhagen = Fir::factory()->create(['icao' => 'EKDK', 'name' => 'Copenhagen']);
         $polaris = Fir::factory()->create(['icao' => 'ENOR', 'name' => 'ENOR']);
         $user = User::factory()->rated(ControllerRating::S2)->create(['name' => 'Jane Doe', 'id' => 1000009, 'subdivision' => 'SCA']);
-        app(RoleAssignments::class)->give($user, Roles::VACC_STAFF);
-        app(RoleAssignments::class)->give($user, Roles::EVENT_STAFF, $polaris);
-        app(RoleAssignments::class)->give($user, Roles::EVENT_STAFF, $copenhagen);
+        app(RoleAssignments::class)->give($user, Roles::VaccStaff);
+        app(RoleAssignments::class)->give($user, Roles::EventStaff, $polaris);
+        app(RoleAssignments::class)->give($user, Roles::EventStaff, $copenhagen);
         ControllerGrant::factory()->for($user)->fromSource()->in($copenhagen)->create();
 
         $this->actingAs($user)->get('/profile')->assertInertia(fn (Assert $page) => $page

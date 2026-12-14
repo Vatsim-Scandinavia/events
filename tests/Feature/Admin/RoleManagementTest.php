@@ -25,9 +25,9 @@ class RoleManagementTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())->get('/admin/roles')->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Roles/Index')
             ->has('roles', 3)
-            ->where('roles.0.name', Roles::ADMINISTRATOR)
+            ->where('roles.0.name', Roles::Administrator)
             ->where('roles.0.builtIn', true)
-            ->where('roles.1.name', Roles::EVENT_STAFF)
+            ->where('roles.1.name', Roles::EventStaff)
             ->where('roles.1.users', 1)
             ->where('roles.1.builtIn', true)
         );
@@ -114,20 +114,20 @@ class RoleManagementTest extends TestCase
     public function test_the_administrator_role_cannot_be_changed_or_deleted(): void
     {
         $admin = User::factory()->admin()->create();
-        $role = Role::findByName(Roles::ADMINISTRATOR);
+        $role = Role::findByName(Roles::Administrator);
 
         $this->actingAs($admin)->put("/admin/roles/{$role->id}", ['name' => 'Boss', 'permissions' => []])->assertSessionHasErrors('role');
         $this->actingAs($admin)->delete("/admin/roles/{$role->id}")->assertSessionHasErrors('role');
 
         $role->refresh();
-        $this->assertSame(Roles::ADMINISTRATOR, $role->name);
+        $this->assertSame(Roles::Administrator, $role->name);
         $this->assertEqualsCanonicalizing(Permission::values(), Roles::permissionsOf($role)->pluck('value')->all());
     }
 
     public function test_other_built_in_roles_keep_their_name_but_their_permissions_can_change(): void
     {
         $admin = User::factory()->admin()->create();
-        $role = Role::findByName(Roles::VACC_STAFF);
+        $role = Role::findByName(Roles::VaccStaff);
 
         $this->actingAs($admin)
             ->put("/admin/roles/{$role->id}", ['name' => 'Board', 'permissions' => []])
@@ -137,7 +137,7 @@ class RoleManagementTest extends TestCase
             ->assertSessionHasErrors(['role' => 'vACC Staff is built in, so it can’t be deleted.']);
 
         $this->actingAs($admin)
-            ->put("/admin/roles/{$role->id}", ['name' => Roles::VACC_STAFF, 'permissions' => [Permission::ViewEvents->value, Permission::ManageStaffing->value]])
+            ->put("/admin/roles/{$role->id}", ['name' => Roles::VaccStaff, 'permissions' => [Permission::ViewEvents->value, Permission::ManageStaffing->value]])
             ->assertSessionHasNoErrors();
 
         $this->assertEqualsCanonicalizing(

@@ -26,18 +26,18 @@ class EventSchedule
     /**
      * The most dates an event can be set to repeat on.
      */
-    public const int MAX_DATES = 52;
+    public const int MaxDates = 52;
 
     /**
      * How far ahead the dates of an event that repeats indefinitely are created.
      * The `events:extend-repeats` command tops them up every day.
      */
-    public const int HORIZON_MONTHS = 6;
+    public const int HorizonMonths = 6;
 
     /**
      * The longest a single date of an event can last, in hours.
      */
-    public const int MAX_HOURS = 72;
+    public const int MaxHours = 72;
 
     /**
      * Work out the dates to save from the first date's start and end and how the event
@@ -65,8 +65,8 @@ class EventSchedule
             $this->fail('ends_at', 'The event has to end after it starts.');
         }
 
-        if ($duration > self::MAX_HOURS * 60) {
-            $this->fail('ends_at', 'An event can last at most '.self::MAX_HOURS.' hours.');
+        if ($duration > self::MaxHours * 60) {
+            $this->fail('ends_at', 'An event can last at most '.self::MaxHours.' hours.');
         }
 
         if ($first->lessThanOrEqualTo(now()) && ! $underWay) {
@@ -130,7 +130,7 @@ class EventSchedule
 
         $indefinitely = $count === null && $until === null;
         $last = match (true) {
-            $indefinitely => now($first->getTimezone())->addMonthsNoOverflow(self::HORIZON_MONTHS)->startOfDay()->max($first),
+            $indefinitely => now($first->getTimezone())->addMonthsNoOverflow(self::HorizonMonths)->startOfDay()->max($first),
             $until !== null => CarbonImmutable::parse($until, $first->getTimezone()),
             default => null,
         };
@@ -148,8 +148,8 @@ class EventSchedule
                 break;
             }
 
-            if (! $indefinitely && $days->count() === self::MAX_DATES) {
-                $this->fail('repeat_until', 'That’s more than '.self::MAX_DATES.' dates. Pick an earlier last date.');
+            if (! $indefinitely && $days->count() === self::MaxDates) {
+                $this->fail('repeat_until', 'That’s more than '.self::MaxDates.' dates. Pick an earlier last date.');
             }
 
             $days->push($day);
@@ -173,9 +173,11 @@ class EventSchedule
         foreach ($planned as $date) {
             if ($date['id'] === null) {
                 $event->occurrences()->create(['starts_at' => $date['starts_at'], 'ends_at' => $date['ends_at']]);
-            } else {
-                $this->move($existing[$date['id']], $date['starts_at'], $date['ends_at']);
+
+                continue;
             }
+
+            $this->move($existing[$date['id']], $date['starts_at'], $date['ends_at']);
         }
 
         StaffingChanged::dispatch($existing->keys()->merge($event->occurrences()->pluck('id'))->unique()->values()->all());
@@ -242,7 +244,7 @@ class EventSchedule
         $overruns = $occurrence->rosterEntries->contains(fn ($entry) => $entry->ends_at->addMinutes($delta)->greaterThan($endsAt));
 
         if ($overruns) {
-            $this->fail('ends_at', 'The roster for '.$occurrence->starts_at->utc()->format('D j M').' runs past the new end time. Change the roster first.');
+            $this->fail('ends_at', "The roster for {$occurrence->starts_at->utc()->format('D j M')} runs past the new end time. Change the roster first.");
         }
     }
 

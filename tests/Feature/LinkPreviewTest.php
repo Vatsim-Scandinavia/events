@@ -21,7 +21,7 @@ class LinkPreviewTest extends TestCase
         $this->get('/events')->assertOk()
             ->assertSee('<meta property="og:site_name" content="'.e($siteName).'">', false)
             ->assertSee('<meta property="og:title" content="'.e($siteName).'">', false)
-            ->assertSee('<meta name="description" content="'.e(LinkPreview::TAGLINE).'">', false)
+            ->assertSee('<meta name="description" content="'.e(LinkPreview::Tagline).'">', false)
             ->assertSee('<meta property="og:url" content="'.url('/events').'">', false)
             ->assertDontSee('og:image', false);
     }

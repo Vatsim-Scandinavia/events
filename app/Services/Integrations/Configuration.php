@@ -6,7 +6,7 @@ namespace App\Services\Integrations;
  * An Integration's settings as they apply (the environment's values, then what admins saved),
  * with the features switched on and the removal limit.
  */
-readonly class Configuration
+class Configuration
 {
     /**
      * @param  array<string, mixed>  $settings

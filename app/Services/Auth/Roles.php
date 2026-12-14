@@ -19,17 +19,17 @@ use Illuminate\Support\Collection;
  */
 class Roles
 {
-    public const string ADMINISTRATOR = 'Administrator';
+    public const string Administrator = 'Administrator';
 
-    public const string EVENT_STAFF = 'Event Staff';
+    public const string EventStaff = 'Event Staff';
 
-    public const string VACC_STAFF = 'vACC Staff';
+    public const string VaccStaff = 'vACC Staff';
 
     /** Not a role: how being a Controller is shown beside someone's roles (see Controllers). */
-    public const string CONTROLLER_LABEL = 'Controller';
+    public const string ControllerLabel = 'Controller';
 
     /** Not a role: what someone without any role is shown as. */
-    public const string PILOT = 'Pilot';
+    public const string Pilot = 'Pilot';
 
     /**
      * The roles every Hub has, created by the roles migration. Administrator holds everything by
@@ -37,11 +37,11 @@ class Roles
      *
      * @var list<string>
      */
-    private const array BUILT_IN = [self::ADMINISTRATOR, self::EVENT_STAFF, self::VACC_STAFF];
+    private const array BuiltIn = [self::Administrator, self::EventStaff, self::VaccStaff];
 
     public static function isAdministrator(Role $role): bool
     {
-        return $role->name === self::ADMINISTRATOR;
+        return $role->name === self::Administrator;
     }
 
     /**
@@ -56,7 +56,7 @@ class Roles
 
     public static function isBuiltIn(Role $role): bool
     {
-        return in_array($role->name, self::BUILT_IN, true);
+        return in_array($role->name, self::BuiltIn, true);
     }
 
     /**
@@ -91,8 +91,8 @@ class Roles
         $user->loadMissing('roleAssignments.role', 'roleAssignments.fir', 'controllerGrants.fir');
 
         $controller = $user->controllerGrants->toBase()
-            ->map(fn (ControllerGrant $grant) => $grant->fir ? self::CONTROLLER_LABEL." · {$grant->fir->icao}" : self::CONTROLLER_LABEL)
-            ->when(app(Controllers::class)->ruleApplies($user), fn (Collection $labels) => $labels->push(self::CONTROLLER_LABEL));
+            ->map(fn (ControllerGrant $grant) => $grant->fir ? self::ControllerLabel." · {$grant->fir->icao}" : self::ControllerLabel)
+            ->when(app(Controllers::class)->ruleApplies($user), fn (Collection $labels) => $labels->push(self::ControllerLabel));
 
         $labels = $user->roleAssignments->toBase()
             ->map(fn (RoleAssignment $assignment) => self::label($assignment->role, $assignment->fir))
@@ -101,7 +101,7 @@ class Roles
             ->sort()
             ->values();
 
-        return $labels->isEmpty() ? collect([self::PILOT]) : $labels;
+        return $labels->isEmpty() ? collect([self::Pilot]) : $labels;
     }
 
     /**

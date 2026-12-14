@@ -33,7 +33,7 @@ class EventsResource extends JsonResource
             'key' => $this->getRouteKey(),
             'name' => $this->name,
             'summary' => $this->summary,
-            'type' => $this->eventType?->name ?? EventType::FALLBACK,
+            'type' => $this->eventType?->name ?? EventType::Fallback,
             'airports' => $this->airports,
             'fir' => ['icao' => $this->fir->icao, 'name' => $this->fir->name],
             'startsAt' => $next->starts_at->utc()->toIso8601String(),

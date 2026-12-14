@@ -35,7 +35,7 @@ use Inertia\Response;
 class IntegrationsController extends Controller
 {
     /** How many recent runs the page shows. */
-    private const int RECENT_RUNS = 20;
+    private const int RecentRuns = 20;
 
     public function index(Integrations $integrations, DisplayTime $time): Response
     {
@@ -105,7 +105,7 @@ class IntegrationsController extends Controller
                 ->where('integration', $integration->key())
                 ->latest('started_at')
                 ->latest('id')
-                ->limit(self::RECENT_RUNS)
+                ->limit(self::RecentRuns)
                 ->get()
                 ->map(fn (IntegrationRun $run) => [
                     'id' => $run->id,

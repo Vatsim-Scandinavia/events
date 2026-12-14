@@ -22,7 +22,7 @@ class EventsChannelContent
         $heading = '## '.Discord::plain($event->name).($event->summary !== null ? "\n\n".Discord::plain($event->summary) : '');
 
         return [
-            'flags' => Components::FLAG,
+            'flags' => Components::Flag,
             'components' => [self::card($event, $heading, [
                 '🗓️ '.Components::timestamp($next->starts_at, 'F').' – '.Components::timestamp($next->ends_at, 't'),
                 self::repeats($event),
@@ -46,7 +46,7 @@ class EventsChannelContent
         ]);
 
         return [
-            'flags' => Components::FLAG,
+            'flags' => Components::Flag,
             'components' => $roleId !== null ? [Components::text("<@&{$roleId}>"), $card] : [$card],
             'allowed_mentions' => $roleId !== null
                 ? ['parse' => [], 'roles' => [$roleId]]
@@ -64,7 +64,7 @@ class EventsChannelContent
     {
         $banner = app(EventBanners::class)->url($event->banner_path);
 
-        return Components::container(Components::ACCENT, array_values(array_filter([
+        return Components::container(Components::Accent, array_values(array_filter([
             $banner !== null ? ['type' => 12, 'items' => [['media' => ['url' => $banner]]]] : null,
             Components::text($heading),
             Components::divider(),

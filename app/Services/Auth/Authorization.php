@@ -38,7 +38,7 @@ class Authorization
      */
     public function whereAdministrator(Builder $query): void
     {
-        $query->whereHas('roles', fn (Builder $roles) => $roles->where('name', Roles::ADMINISTRATOR)->whereNull('role_assignments.fir_id'));
+        $query->whereHas('roles', fn (Builder $roles) => $roles->where('name', Roles::Administrator)->whereNull('role_assignments.fir_id'));
     }
 
     /**

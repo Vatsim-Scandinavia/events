@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
  */
 class ZuluTime
 {
-    public const string PATTERN = '/^([01]\d|2[0-3]):[0-5]\d$/';
+    public const string Pattern = '/^([01]\d|2[0-3]):[0-5]\d$/';
 
     /**
      * Minutes from $start until the next time the clock in $timezone reads $time (0–1439).

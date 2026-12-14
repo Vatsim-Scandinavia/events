@@ -34,13 +34,13 @@ use Throwable;
 class BookingPush extends Feature implements StaffingNotes, Syncable
 {
     /** Tagged as an event booking in Control Center. */
-    public const int EVENT_TAG = 3;
+    public const int EventTag = 3;
 
     /**
      * Control Center only takes CC, VATBOOK or DISCORD, and only DISCORD bookings are locked
      * against editing there. Until it takes a source of the Hub's own, ours go as DISCORD.
      */
-    public const string SOURCE = 'DISCORD';
+    public const string Source = 'DISCORD';
 
     public function key(): string
     {
@@ -111,7 +111,7 @@ class BookingPush extends Feature implements StaffingNotes, Syncable
     public function needsAttention(): array
     {
         return PushedBooking::query()
-            ->where('status', PushedBooking::NOT_SENT)
+            ->where('status', PushedBooking::NotSent)
             ->where('starts_at', '>', now())
             ->orderBy('starts_at')
             ->get()
@@ -127,7 +127,7 @@ class BookingPush extends Feature implements StaffingNotes, Syncable
     {
         return PushedBooking::query()
             ->where('event_occurrence_id', $occurrence->id)
-            ->where('status', PushedBooking::NOT_SENT)
+            ->where('status', PushedBooking::NotSent)
             ->get()
             ->mapWithKeys(fn (PushedBooking $booking) => ["{$booking->source}:{$booking->source_id}" => ["Not sent to Control Center: {$booking->reason}"]])
             ->all();
@@ -181,8 +181,8 @@ class BookingPush extends Feature implements StaffingNotes, Syncable
             'start_at' => $booking['starts_at']->utc()->format('H:i'),
             'end_at' => $booking['ends_at']->utc()->format('H:i'),
             'position' => $booking['callsign'],
-            'tag' => self::EVENT_TAG,
-            'source' => self::SOURCE,
+            'tag' => self::EventTag,
+            'source' => self::Source,
         ];
     }
 

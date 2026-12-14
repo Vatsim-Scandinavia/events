@@ -11,7 +11,7 @@ use App\Models\Event;
 class LinkPreview
 {
     /** The home page's tagline, the description of every page without its own. */
-    public const string TAGLINE = 'Fly-ins, controller events and group flights in our airspace, all in one place. Book your slot and get the briefing you need before you push back or plug in.';
+    public const string Tagline = 'Fly-ins, controller events and group flights in our airspace, all in one place. Book your slot and get the briefing you need before you push back or plug in.';
 
     public function __construct(private VaccIdentity $identity, private EventBanners $banners) {}
 
@@ -22,12 +22,12 @@ class LinkPreview
      */
     public function site(string $url): array
     {
-        $siteName = $this->identity->effective()['name'].' Event Hub';
+        $siteName = "{$this->identity->effective()['name']} Event Hub";
 
         return [
             'siteName' => $siteName,
             'title' => $siteName,
-            'description' => self::TAGLINE,
+            'description' => self::Tagline,
             'url' => $url,
             'image' => null,
             'card' => 'summary',

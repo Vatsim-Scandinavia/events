@@ -9,7 +9,7 @@ use App\Models\Fir;
  * per line, or separated by commas when set in the environment. Control Center names areas
  * rather than coding them, so they're matched without regard to case.
  */
-readonly class AreaMap
+class AreaMap
 {
     /**
      * @param  array<string, string>  $firs  Lowercased area name => FIR ICAO code.
@@ -44,7 +44,11 @@ readonly class AreaMap
 
             if ($pair === null) {
                 $problems[] = "Write “{$entry}” as an area and a FIR, like “denmark = EKDK”.";
-            } elseif (! in_array($pair[1], $known, true)) {
+
+                continue;
+            }
+
+            if (! in_array($pair[1], $known, true)) {
                 $problems[] = "{$pair[1]} isn’t one of the Hub’s FIRs.";
             }
         }

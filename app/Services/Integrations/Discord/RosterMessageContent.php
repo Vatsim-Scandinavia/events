@@ -22,7 +22,7 @@ use Illuminate\Support\Str;
 class RosterMessageContent
 {
     /** The card's own components besides its blocks: container, heading, last divider, button row and button. */
-    private const int FRAME_COMPONENTS = 5;
+    private const int FrameComponents = 5;
 
     /**
      * @return array<string, mixed>
@@ -36,18 +36,18 @@ class RosterMessageContent
         if ($occurrence === null) {
             $status = $event->isCancelled() ? 'Event cancelled.' : 'No upcoming dates.';
 
-            return self::message(Components::MUTED, ["{$heading}\n{$status}"], [], 'View event', $url);
+            return self::message(Components::Muted, ["{$heading}\n{$status}"], [], 'View event', $url);
         }
 
         $heading .= "\n🗓️ ".Components::timestamp($occurrence->starts_at, 'F').' · `'.(new DisplayTime)->range($occurrence->starts_at, $occurrence->ends_at).'`';
         $roster = Roster::of($occurrence);
 
         if ($roster->state() === RosterState::Unpublished) {
-            return self::message(Components::ACCENT, [$heading], ['Roster not published yet.'], 'View event', $url);
+            return self::message(Components::Accent, [$heading], ['Roster not published yet.'], 'View event', $url);
         }
 
         if ($roster->items()->isEmpty()) {
-            return self::message(Components::ACCENT, [$heading], ['No positions to staff yet.'], 'View event', $url);
+            return self::message(Components::Accent, [$heading], ['No positions to staff yet.'], 'View event', $url);
         }
 
         if ($event->staffing_mode === StaffingMode::Shifts) {
@@ -55,9 +55,9 @@ class RosterMessageContent
         }
 
         return self::message(
-            Components::ACCENT,
+            Components::Accent,
             [$heading],
-            self::sections($roster->items(), Components::MAX_TEXT - mb_strlen($heading)),
+            self::sections($roster->items(), Components::MaxText - mb_strlen($heading)),
             $event->staffing_mode === StaffingMode::Shifts ? 'Book on the Hub' : 'See the roster',
             $url,
         );
@@ -87,7 +87,7 @@ class RosterMessageContent
         $components[] = Components::linkButton($button, $url);
 
         return [
-            'flags' => Components::FLAG,
+            'flags' => Components::Flag,
             // Clears what a Roster message posted as an embed showed, when it's edited into a card.
             'content' => null,
             'embeds' => [],
@@ -153,7 +153,7 @@ class RosterMessageContent
                 // Each block may yet be run into another, two line breaks apart.
                 $used = array_sum(array_map(fn (string $block) => mb_strlen($block) + 2, $blocks));
 
-                if ($used + mb_strlen($text.$addition."\n".$more) > $maxLength) {
+                if ($used + mb_strlen("{$text}{$addition}\n{$more}") > $maxLength) {
                     $blocks[] = ltrim(rtrim($text)."\n\n".$more);
 
                     return self::fitComponents($blocks);
@@ -178,7 +178,7 @@ class RosterMessageContent
      */
     private static function fitComponents(array $blocks): array
     {
-        $maxBlocks = intdiv(Components::MAX_COMPONENTS - self::FRAME_COMPONENTS, 2);
+        $maxBlocks = intdiv(Components::MaxComponents - self::FrameComponents, 2);
 
         if (count($blocks) <= $maxBlocks) {
             return $blocks;

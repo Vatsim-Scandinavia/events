@@ -185,7 +185,7 @@ class ControlCenterApi
      */
     private function request(string $method, string $path, array $data = []): Response
     {
-        $url = $this->baseUrl()."/api/v1/{$path}";
+        $url = "{$this->baseUrl()}/api/v1/{$path}";
 
         try {
             return Http::withToken((string) $this->configuration->get('token'))

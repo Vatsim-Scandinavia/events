@@ -45,10 +45,10 @@ class UsersController extends Controller
         $users = User::query()
             ->with('roleAssignments.role', 'roleAssignments.fir')
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
-                ->whereRaw("name {$like} ? escape '!'", ['%'.$this->literal($search).'%'])
+                ->whereRaw("name {$like} ? escape '!'", ["%{$this->literal($search)}%"])
                 // Only those who can see email addresses can search by them.
-                ->when($canViewEmail, fn ($query) => $query->orWhereRaw("email {$like} ? escape '!'", ['%'.$this->literal($search).'%']))
-                ->orWhereRaw("{$cid} like ? escape '!'", [$this->literal($search).'%'])))
+                ->when($canViewEmail, fn ($query) => $query->orWhereRaw("email {$like} ? escape '!'", ["%{$this->literal($search)}%"]))
+                ->orWhereRaw("{$cid} like ? escape '!'", ["{$this->literal($search)}%"])))
             // Both filters have to match the same assignment: Event Staff *in* EKDK.
             ->when($role || $fir, fn ($query) => $query->whereHas('roleAssignments', fn (Builder $query) => $query
                 ->when($role, fn ($query) => $query->where('role_id', $role))

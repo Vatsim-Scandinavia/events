@@ -26,9 +26,9 @@ use Illuminate\Validation\ValidationException;
  */
 class StaffingPlan
 {
-    private const string CALLSIGN = '/^[A-Z0-9]+(_[A-Z0-9]+)+$/';
+    private const string Callsign = '/^[A-Z0-9]+(_[A-Z0-9]+)+$/';
 
-    private const string FREQUENCY = '/^1[1-3]\d\.\d{2,3}$/';
+    private const string Frequency = '/^1[1-3]\d\.\d{2,3}$/';
 
     /**
      * @param  array{
@@ -110,11 +110,11 @@ class StaffingPlan
                 $this->fail("{$callsign} was removed by someone else. Reload the page and try again.");
             }
 
-            if (! preg_match(self::CALLSIGN, $callsign)) {
+            if (! preg_match(self::Callsign, $callsign)) {
                 $this->fail("“{$callsign}” isn't a callsign. Use one like EKCH_TWR.");
             }
 
-            if ($frequency !== null && ! preg_match(self::FREQUENCY, $frequency)) {
+            if ($frequency !== null && ! preg_match(self::Frequency, $frequency)) {
                 $this->fail("Use a frequency like 118.105 for {$callsign}.");
             }
 

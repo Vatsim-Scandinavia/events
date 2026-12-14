@@ -44,7 +44,7 @@ class ErrorPagesTest extends TestCase
         $manager = User::factory()->staff($ekdk)->create();
         app(RoleAssignments::class)->give($manager, Role::create(['name' => 'User Manager', 'permissions' => [Permission::ManageUsers->value]]), $ekdk);
         $kim = User::factory()->create();
-        $inSweden = app(RoleAssignments::class)->give($kim, Roles::EVENT_STAFF, $esaa);
+        $inSweden = app(RoleAssignments::class)->give($kim, Roles::EventStaff, $esaa);
 
         $this->actingAs($manager)
             ->delete("/admin/users/{$kim->id}/roles/{$inSweden->id}")

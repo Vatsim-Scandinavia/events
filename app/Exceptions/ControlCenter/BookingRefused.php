@@ -10,7 +10,7 @@ use RuntimeException;
  */
 class BookingRefused extends RuntimeException
 {
-    public function __construct(string $reason, public readonly bool $retryable = false)
+    public function __construct(string $reason, public bool $retryable = false)
     {
         parent::__construct($reason);
     }

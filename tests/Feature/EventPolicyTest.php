@@ -14,11 +14,11 @@ class EventPolicyTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const array ABILITIES = ['create', 'update', 'delete', 'cancel', 'manageStaffing', 'viewStaffing'];
+    private const array Abilities = ['create', 'update', 'delete', 'cancel', 'manageStaffing', 'viewStaffing'];
 
-    private const array EVERYTHING = self::ABILITIES;
+    private const array Everything = self::Abilities;
 
-    private const array VIEW_ONLY = ['viewStaffing'];
+    private const array ViewOnly = ['viewStaffing'];
 
     /**
      * Who holds what, which event they act on (one run by EKDK or by ESAA), and
@@ -29,13 +29,13 @@ class EventPolicyTest extends TestCase
     public static function matrix(): array
     {
         return [
-            'EKDK Event Staff on an EKDK event' => ['ekdk-staff', 'EKDK', self::EVERYTHING],
+            'EKDK Event Staff on an EKDK event' => ['ekdk-staff', 'EKDK', self::Everything],
             'EKDK Event Staff on an ESAA event' => ['ekdk-staff', 'ESAA', []],
-            'hub-wide Event Staff on an ESAA event' => ['hub-staff', 'ESAA', self::EVERYTHING],
-            'EKDK vACC Staff on an EKDK event' => ['ekdk-vacc', 'EKDK', self::VIEW_ONLY],
+            'hub-wide Event Staff on an ESAA event' => ['hub-staff', 'ESAA', self::Everything],
+            'EKDK vACC Staff on an EKDK event' => ['ekdk-vacc', 'EKDK', self::ViewOnly],
             'EKDK vACC Staff on an ESAA event' => ['ekdk-vacc', 'ESAA', []],
-            'hub-wide vACC Staff on an ESAA event' => ['hub-vacc', 'ESAA', self::VIEW_ONLY],
-            'Administrator on an ESAA event' => ['administrator', 'ESAA', self::EVERYTHING],
+            'hub-wide vACC Staff on an ESAA event' => ['hub-vacc', 'ESAA', self::ViewOnly],
+            'Administrator on an ESAA event' => ['administrator', 'ESAA', self::Everything],
             'pilot on an EKDK event' => ['pilot', 'EKDK', []],
         ];
     }
@@ -56,7 +56,7 @@ class EventPolicyTest extends TestCase
             'ESAA' => $esaa->id,
         }]);
 
-        $granted = array_values(array_filter(self::ABILITIES, fn (string $ability) => Gate::forUser($user)->allows(
+        $granted = array_values(array_filter(self::Abilities, fn (string $ability) => Gate::forUser($user)->allows(
             $ability,
             $ability === 'create' ? [Event::class, $event->fir] : $event,
         )));

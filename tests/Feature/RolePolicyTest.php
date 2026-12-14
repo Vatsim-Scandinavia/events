@@ -48,7 +48,7 @@ class RolePolicyTest extends TestCase
             'ekdk-manager' => tap(User::factory()->create(), fn (User $user) => app(RoleAssignments::class)->give($user, $managers(), $ekdk)),
             'pilot' => User::factory()->create(),
         };
-        $role = Role::findByName(Roles::EVENT_STAFF);
+        $role = Role::findByName(Roles::EventStaff);
         $gate = Gate::forUser($user);
 
         $this->assertSame(

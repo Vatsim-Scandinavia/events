@@ -116,12 +116,12 @@ class PushBookings implements ShouldBeUniqueUntilProcessing, ShouldQueue
 
         try {
             $upstreamId = $this->upstream($api, $booking, $wanted);
-            $booking->fill([...$details, 'upstream_id' => $upstreamId, 'status' => PushedBooking::SENT, 'reason' => null, 'retryable' => false])->save();
+            $booking->fill([...$details, 'upstream_id' => $upstreamId, 'status' => PushedBooking::Sent, 'reason' => null, 'retryable' => false])->save();
         } catch (BookingRefused $refused) {
             // A booking that was sent before stays in Control Center as it was; say so.
             $booking->fill([
                 ...$details,
-                'status' => PushedBooking::NOT_SENT,
+                'status' => PushedBooking::NotSent,
                 'reason' => $refused->getMessage(),
                 'retryable' => $refused->retryable,
             ])->save();

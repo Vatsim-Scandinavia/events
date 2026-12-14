@@ -100,6 +100,6 @@ class SiteSettingsRequest extends FormRequest
      */
     public function details(): array
     {
-        return $this->safe()->only(array_keys(VaccIdentity::FIELDS));
+        return $this->safe()->only(array_keys(VaccIdentity::Fields));
     }
 }

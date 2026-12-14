@@ -24,7 +24,7 @@ class DiscordEventAnnouncementsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const WEBHOOK = 'https://discord.com/api/webhooks/123/secret';
+    private const Webhook = 'https://discord.com/api/webhooks/123/secret';
 
     private FakeDiscord $discord;
 
@@ -270,7 +270,7 @@ class DiscordEventAnnouncementsTest extends TestCase
             ->assertSessionHasErrors(['enabled' => 'Couldn’t connect, so it stays off: Enter the events channel webhook first.']);
         $this->actingAs($admin)->put('/admin/integrations/discord', [...$payload, 'settings' => ['events_webhook' => 'https://example.com/hook']])
             ->assertSessionHasErrors('settings.events_webhook');
-        $this->actingAs($admin)->put('/admin/integrations/discord', [...$payload, 'settings' => ['events_webhook' => self::WEBHOOK, 'announcement_stale_days' => '0']])
+        $this->actingAs($admin)->put('/admin/integrations/discord', [...$payload, 'settings' => ['events_webhook' => self::Webhook, 'announcement_stale_days' => '0']])
             ->assertSessionHasErrors('settings.announcement_stale_days');
 
         $this->assertDatabaseCount('integration_settings', 0);
@@ -284,7 +284,7 @@ class DiscordEventAnnouncementsTest extends TestCase
         $migration->up();
         $this->assertDatabaseCount('integration_settings', 0);
 
-        config(['integrations.settings.discord' => ['events_webhook' => self::WEBHOOK]]);
+        config(['integrations.settings.discord' => ['events_webhook' => self::Webhook]]);
         $migration->up();
 
         $discord = app(Discord::class);
@@ -365,7 +365,7 @@ class DiscordEventAnnouncementsTest extends TestCase
         IntegrationSetting::query()->updateOrCreate(['key' => 'discord'], [
             'enabled' => $enabled,
             'features' => $features,
-            'settings' => ['events_webhook' => self::WEBHOOK, ...$settings],
+            'settings' => ['events_webhook' => self::Webhook, ...$settings],
         ]);
     }
 

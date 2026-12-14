@@ -98,8 +98,7 @@ class StaffingInterests
 
             if ($endsAt->greaterThan($occurrence->ends_at)) {
                 throw ValidationException::withMessages([
-                    "windows.{$index}" => 'Your availability must fall within the event ('
-                        .$display->range($occurrence->starts_at, $occurrence->ends_at).').',
+                    "windows.{$index}" => "Your availability must fall within the event ({$display->range($occurrence->starts_at, $occurrence->ends_at)}).",
                 ]);
             }
 

@@ -8,6 +8,7 @@ use App\Models\IntegrationRun;
 use App\Services\Integrations\Integrations;
 use App\Services\Integrations\Syncable;
 use App\Services\Integrations\SyncContext;
+use App\Services\Integrations\SyncResult;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
@@ -80,12 +81,7 @@ class RunSync implements ShouldQueue
             return;
         }
 
-        // Holding means nothing changed, whatever the sync wrote before deciding to hold.
-        if ($result->status === IntegrationRunStatus::Held) {
-            DB::rollBack();
-        } else {
-            DB::commit();
-        }
+        $this->keepChangesUnlessHeld($result);
 
         $run->update([
             'status' => $result->status,
@@ -96,5 +92,19 @@ class RunSync implements ShouldQueue
             'warnings' => $result->warnings ?: null,
             'finished_at' => now(),
         ]);
+    }
+
+    /**
+     * Holding means nothing changed, whatever the sync wrote before deciding to hold.
+     */
+    private function keepChangesUnlessHeld(SyncResult $result): void
+    {
+        if ($result->status === IntegrationRunStatus::Held) {
+            DB::rollBack();
+
+            return;
+        }
+
+        DB::commit();
     }
 }

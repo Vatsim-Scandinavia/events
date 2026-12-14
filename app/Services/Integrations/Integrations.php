@@ -161,12 +161,14 @@ class Integrations
 
             $value = $values[$setting->key];
 
-            if (blank($value)) {
-                if (! $setting->secret) {
-                    unset($settings[$setting->key]);
-                }
-            } else {
+            if (filled($value)) {
                 $settings[$setting->key] = $value;
+
+                continue;
+            }
+
+            if (! $setting->secret) {
+                unset($settings[$setting->key]);
             }
         }
 

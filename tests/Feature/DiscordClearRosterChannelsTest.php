@@ -225,8 +225,8 @@ class DiscordClearRosterChannelsTest extends TestCase
             'repeats' => $other->repeats->value,
             'repeat_ends' => 'count',
             'repeat_count' => 1,
-            'integration_fields' => [RosterMessages::FIELD => 'https://discord.com/api/webhooks/123/another-secret'],
-        ])->assertSessionHasErrors(['integration_fields.'.RosterMessages::FIELD => 'That channel is already the roster channel of Copenhagen Tuesday. Give each event a channel of its own.']);
+            'integration_fields' => [RosterMessages::Field => 'https://discord.com/api/webhooks/123/another-secret'],
+        ])->assertSessionHasErrors(['integration_fields.'.RosterMessages::Field => 'That channel is already the roster channel of Copenhagen Tuesday. Give each event a channel of its own.']);
 
         $this->assertSame(1, RosterMessage::query()->count());
     }
@@ -254,7 +254,7 @@ class DiscordClearRosterChannelsTest extends TestCase
             'repeats' => $event->repeats->value,
             'repeat_ends' => 'count',
             'repeat_count' => 1,
-            'integration_fields' => [RosterMessages::FIELD => self::Webhook],
+            'integration_fields' => [RosterMessages::Field => self::Webhook],
         ])->assertSessionHasNoErrors();
 
         if ($watch) {

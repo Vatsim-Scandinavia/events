@@ -21,7 +21,7 @@ class ControlCenterPositionSyncTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const string POSITIONS_URL = 'cc.example/api/v1/positions';
+    private const string PositionsUrl = 'cc.example/api/v1/positions';
 
     protected function setUp(): void
     {
@@ -42,7 +42,7 @@ class ControlCenterPositionSyncTest extends TestCase
         $this->catalogue('EKCH_TWR', 'Kastrup Tower', '118.100');
         $this->catalogue('EKCH_DEL', 'Kastrup Delivery', '119.905');
         $this->catalogue('ESSA_TWR', 'Arlanda Tower', '118.500');
-        Http::fake([self::POSITIONS_URL => Http::response(['data' => [
+        Http::fake([self::PositionsUrl => Http::response(['data' => [
             ['callsign' => 'EKCH_TWR', 'name' => 'Kastrup Tower', 'frequency' => '118.105'],
             ['callsign' => 'EKCH_DEL', 'name' => 'Kastrup Delivery', 'frequency' => '119.905'],
             ['callsign' => 'ekch_app', 'name' => 'Copenhagen Approach', 'frequency' => '119.800'],
@@ -61,7 +61,7 @@ class ControlCenterPositionSyncTest extends TestCase
 
     public function test_positions_that_are_not_callsigns_are_skipped_and_odd_frequencies_dropped(): void
     {
-        Http::fake([self::POSITIONS_URL => Http::response(['data' => [
+        Http::fake([self::PositionsUrl => Http::response(['data' => [
             ['callsign' => 'EKCH_TWR', 'name' => 'Kastrup Tower', 'frequency' => '118,105'],
             ['callsign' => 'Kastrup', 'name' => 'Not a callsign', 'frequency' => null],
         ]])]);
@@ -75,7 +75,7 @@ class ControlCenterPositionSyncTest extends TestCase
     public function test_a_failed_fetch_changes_nothing(): void
     {
         $this->catalogue('EKCH_TWR', 'Kastrup Tower', '118.105');
-        Http::fake([self::POSITIONS_URL => Http::response(['data' => [['name' => 'No callsign']]])]);
+        Http::fake([self::PositionsUrl => Http::response(['data' => [['name' => 'No callsign']]])]);
 
         $this->sync();
 
@@ -89,7 +89,7 @@ class ControlCenterPositionSyncTest extends TestCase
         $this->catalogue('EKCH_TWR', 'Kastrup Tower', '118.105');
         $this->catalogue('EKCH_APP', 'Copenhagen Approach', '119.800');
         $this->catalogue('EKCH_DEL', 'Kastrup Delivery', '119.905');
-        Http::fake([self::POSITIONS_URL => Http::response(['data' => [['callsign' => 'EKCH_TWR', 'name' => 'Kastrup Tower', 'frequency' => '118.105']]])]);
+        Http::fake([self::PositionsUrl => Http::response(['data' => [['callsign' => 'EKCH_TWR', 'name' => 'Kastrup Tower', 'frequency' => '118.105']]])]);
 
         $this->sync();
 
@@ -149,7 +149,7 @@ class ControlCenterPositionSyncTest extends TestCase
             'shifts' => [],
         ])->assertSessionHasNoErrors();
 
-        Http::fake([self::POSITIONS_URL => Http::response(['data' => [['callsign' => 'EKCH_TWR', 'name' => 'Kastrup Tower', 'frequency' => '118.300']]])]);
+        Http::fake([self::PositionsUrl => Http::response(['data' => [['callsign' => 'EKCH_TWR', 'name' => 'Kastrup Tower', 'frequency' => '118.300']]])]);
         $this->sync();
         $this->assertSame('118.300', CataloguePosition::query()->sole()->frequency);
 

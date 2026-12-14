@@ -13,7 +13,7 @@ use App\Services\Integrations\Setting;
  */
 class FakeIntegration extends Integration
 {
-    public const string DOWN_URL = 'https://down.example';
+    public const string DownUrl = 'https://down.example';
 
     public function key(): string
     {
@@ -45,7 +45,7 @@ class FakeIntegration extends Integration
 
     public function testConnection(Configuration $configuration): void
     {
-        if ($configuration->get('url') === self::DOWN_URL) {
+        if ($configuration->get('url') === self::DownUrl) {
             throw new ConnectionFailed('The fake system did not answer.');
         }
     }

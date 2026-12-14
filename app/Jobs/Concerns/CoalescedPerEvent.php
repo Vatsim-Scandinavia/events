@@ -15,7 +15,7 @@ use Throwable;
 trait CoalescedPerEvent
 {
     /** How long to wait for more changes before editing. */
-    public const int COALESCE_SECONDS = 5;
+    public const int CoalesceSeconds = 5;
 
     public int $tries = 5;
 
@@ -33,7 +33,7 @@ trait CoalescedPerEvent
     {
         DB::afterCommit(function () use ($eventId) {
             try {
-                static::dispatch($eventId)->delay(self::COALESCE_SECONDS);
+                static::dispatch($eventId)->delay(self::CoalesceSeconds);
             } catch (Throwable $exception) {
                 report($exception);
             }

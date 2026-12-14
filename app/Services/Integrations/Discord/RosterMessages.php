@@ -27,7 +27,7 @@ use Illuminate\Validation\ValidationException;
  */
 class RosterMessages extends Feature implements EventFields
 {
-    public const string FIELD = 'discord_roster_webhook';
+    public const string Field = 'discord_roster_webhook';
 
     public function key(): string
     {
@@ -88,9 +88,9 @@ class RosterMessages extends Feature implements EventFields
         $message = $event ? RosterMessage::query()->where('event_id', $event->id)->whereNotNull('webhook')->first() : null;
 
         return [new EventField(
-            self::FIELD,
+            self::Field,
             'Roster channel webhook',
-            ['string', 'max:255', 'regex:'.Discord::WEBHOOK_PATTERN],
+            ['string', 'max:255', 'regex:'.Discord::WebhookPattern],
             secret: true,
             description: 'A webhook on this event’s own Discord channel (Edit Channel → Integrations → Webhooks → Copy Webhook URL). A message there shows the next date’s roster, kept up to date.',
             status: match (true) {
@@ -112,9 +112,9 @@ class RosterMessages extends Feature implements EventFields
     public function saveEventFields(Event $event, array $values, array $removed): void
     {
         $message = RosterMessage::query()->where('event_id', $event->id)->first();
-        $webhook = $values[self::FIELD] ?? null;
+        $webhook = $values[self::Field] ?? null;
 
-        if ($webhook === null && in_array(self::FIELD, $removed, true)) {
+        if ($webhook === null && in_array(self::Field, $removed, true)) {
             $message?->update(['webhook' => null, 'channel_id' => null, 'webhook_name' => null, 'cleared_through' => null, 'clearing_failure' => null, 'clearing_failed_at' => null]);
         }
 
@@ -122,7 +122,7 @@ class RosterMessages extends Feature implements EventFields
             try {
                 $channel = (new Webhook($webhook))->check();
             } catch (WebhookRefused $refused) {
-                throw ValidationException::withMessages(['integration_fields.'.self::FIELD => $refused->getMessage()]);
+                throw ValidationException::withMessages(['integration_fields.'.self::Field => $refused->getMessage()]);
             } catch (ConnectionFailed) {
                 $channel = ['channel_id' => null, 'name' => null];
             }
@@ -168,7 +168,7 @@ class RosterMessages extends Feature implements EventFields
         $name = $other->event->name ?? 'another event';
 
         throw ValidationException::withMessages([
-            'integration_fields.'.self::FIELD => "That channel is already the roster channel of {$name}. Give each event a channel of its own.",
+            'integration_fields.'.self::Field => "That channel is already the roster channel of {$name}. Give each event a channel of its own.",
         ]);
     }
 

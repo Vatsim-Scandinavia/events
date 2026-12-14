@@ -14,10 +14,10 @@ use App\Models\ControlCenter\Member;
  * Facility endorsements (major airports) are ignored: the API doesn't say which positions need
  * one. Anything it can't tell, such as a position with another suffix, is no warning.
  */
-readonly class Coverage
+class Coverage
 {
     /** @var array<string, ControllerRating> */
-    private const array REQUIRED = [
+    private const array Required = [
         'DEL' => ControllerRating::S1,
         'GND' => ControllerRating::S1,
         'TWR' => ControllerRating::S2,
@@ -37,7 +37,7 @@ readonly class Coverage
      */
     public function problem(?Member $member, string $callsign, string $firIcao): ?string
     {
-        $required = self::REQUIRED[strtoupper((string) str($callsign)->afterLast('_'))] ?? null;
+        $required = self::Required[strtoupper((string) str($callsign)->afterLast('_'))] ?? null;
 
         if ($member === null || $required === null || $this->hasSolo($member, $callsign)) {
             return null;

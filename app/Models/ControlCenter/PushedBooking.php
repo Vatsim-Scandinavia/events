@@ -23,9 +23,9 @@ use Illuminate\Database\Eloquent\Model;
  */
 class PushedBooking extends Model
 {
-    public const string SENT = 'sent';
+    public const string Sent = 'sent';
 
-    public const string NOT_SENT = 'not_sent';
+    public const string NotSent = 'not_sent';
 
     protected $table = 'control_center_bookings';
 
@@ -50,7 +50,7 @@ class PushedBooking extends Model
 
     public function isSent(): bool
     {
-        return $this->status === self::SENT && $this->upstream_id !== null;
+        return $this->status === self::Sent && $this->upstream_id !== null;
     }
 
     /**

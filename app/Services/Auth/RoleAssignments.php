@@ -77,6 +77,6 @@ class RoleAssignments
      */
     private function administratorAssignments(): Builder
     {
-        return RoleAssignment::query()->whereNull('fir_id')->whereRelation('role', 'name', Roles::ADMINISTRATOR);
+        return RoleAssignment::query()->whereNull('fir_id')->whereRelation('role', 'name', Roles::Administrator);
     }
 }
