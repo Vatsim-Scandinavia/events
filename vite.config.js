@@ -31,6 +31,9 @@ export default defineConfig({
         },
     },
     server: {
+        // Inertia's dev SSR links CSS through Vite's own URL, which would be localhost.
+        // Pinning the host keeps it on the 127.0.0.1 origin the CSP and APP_URL use.
+        host: '127.0.0.1',
         watch: {
             ignored: ['**/storage/framework/views/**'],
         },
