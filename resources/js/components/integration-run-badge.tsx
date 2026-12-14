@@ -13,7 +13,14 @@ const labels: Record<IntegrationRunStatus, string> = {
  * How an Integration's sync run went, as a badge.
  */
 export function IntegrationRunBadge({ status }: { status: IntegrationRunStatus }) {
-    const variant = status === 'failed' ? 'destructive' : status === 'held' ? 'default' : status === 'succeeded' ? 'secondary' : 'outline';
+    const variant =
+        status === 'failed'
+            ? 'destructive'
+            : status === 'held'
+              ? 'default'
+              : status === 'succeeded'
+                ? 'secondary'
+                : 'outline';
 
     return <Badge variant={variant}>{labels[status]}</Badge>;
 }

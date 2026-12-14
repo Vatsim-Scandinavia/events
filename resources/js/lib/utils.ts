@@ -5,7 +5,8 @@ export const plural = (count: number, noun: string, nouns = `${noun}s`) => `${co
 
 // Sign in at `signInPath` (the shared auth.signIn.page, or its provider url), then come back to `returnTo` (a path on this site).
 // Link to it with a plain <a>, not an Inertia <Link>: the sign-in provider is on another origin.
-export const signInUrl = (signInPath: string, returnTo: string) => `${signInPath}?return=${encodeURIComponent(returnTo)}`;
+export const signInUrl = (signInPath: string, returnTo: string) =>
+    `${signInPath}?return=${encodeURIComponent(returnTo)}`;
 
 /**
  * Classes for the one link in a list row, stretched over the whole row so any part of it opens the

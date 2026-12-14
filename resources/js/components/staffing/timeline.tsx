@@ -80,7 +80,8 @@ function useSpanLabel(startsAt: string, suffix: string) {
 
     return {
         clock: (minute: number) => clockIn(displayTimezone, startsAt, minute),
-        span: (start: number, end: number) => `${clockIn(displayTimezone, startsAt, start)}–${clockIn(displayTimezone, startsAt, end)}${suffix}`,
+        span: (start: number, end: number) =>
+            `${clockIn(displayTimezone, startsAt, start)}–${clockIn(displayTimezone, startsAt, end)}${suffix}`,
         suffix,
     };
 }
@@ -135,37 +136,37 @@ export default function Timeline({
     // Moving a row moves its buttons in the page, which can drop focus, so the button pressed
     // takes it back, or the other one when the row has reached the top or bottom.
     const refocusMove = useRef<string | null>(null);
-    const refocusButton = (element: HTMLButtonElement | null, rowId: number, direction: 'up' | 'down') => {
+    function refocusButton(element: HTMLButtonElement | null, rowId: number, direction: 'up' | 'down') {
         if (element && refocusMove.current === `${rowId}:${direction}`) {
             refocusMove.current = null;
             element.focus();
         }
-    };
+    }
 
-    const moveRow = (rowId: number, direction: 'up' | 'down') => {
+    function moveRow(rowId: number, direction: 'up' | 'down') {
         const to = rows.findIndex((row) => row.id === rowId) + (direction === 'up' ? -1 : 1);
         const focus = to === 0 ? 'down' : to === rows.length - 1 ? 'up' : direction;
         refocusMove.current = `${rowId}:${focus}`;
         onMoveRow?.(rowId, to);
-    };
+    }
 
     // A row dragged over the top half of another lands before it, over the bottom half after it.
-    const insertionIndex = (event: DragEvent, index: number) => {
+    function insertionIndex(event: DragEvent, index: number) {
         const box = event.currentTarget.getBoundingClientRect();
 
         return event.clientY > box.top + box.height / 2 ? index + 1 : index;
-    };
+    }
 
-    const rowDragOver = (event: DragEvent, index: number) => {
+    function rowDragOver(event: DragEvent, index: number) {
         if (!reorderable || !isRowDrag(event)) {
             return;
         }
 
         event.preventDefault();
         setRowDrop(insertionIndex(event, index));
-    };
+    }
 
-    const rowDropped = (event: DragEvent, index: number) => {
+    function rowDropped(event: DragEvent, index: number) {
         if (!reorderable || !isRowDrag(event)) {
             return;
         }
@@ -180,7 +181,7 @@ export default function Timeline({
         if (from !== -1 && to !== from) {
             onMoveRow?.(rowId, to);
         }
-    };
+    }
 
     useEffect(() => {
         if (!rejected) {
@@ -196,14 +197,14 @@ export default function Timeline({
     // up and down move it to the next row, and Delete removes it. A span moved to another
     // row is remounted there, so it takes focus back as it renders.
     const refocusId = useRef<number | null>(null);
-    const refocus = (element: HTMLDivElement | null, id: number) => {
+    function refocus(element: HTMLDivElement | null, id: number) {
         if (element && refocusId.current === id) {
             refocusId.current = null;
             element.focus();
         }
-    };
+    }
 
-    const keyboard = (event: ReactKeyboardEvent, item: TimelineItem) => {
+    function keyboard(event: ReactKeyboardEvent, item: TimelineItem) {
         if (readOnly || item.locked) {
             return;
         }
@@ -262,10 +263,10 @@ export default function Timeline({
 
         onChange?.(item, rowId, start, end);
         refocusId.current = item.id;
-    };
+    }
 
     // Adds an hour in the first free stretch of the row, for people not using a mouse.
-    const addToRow = (row: TimelineRow) => {
+    function addToRow(row: TimelineRow) {
         const taken = items.filter((item) => item.rowId === row.id).sort((a, b) => a.start - b.start);
         let cursor = 0;
 
@@ -286,16 +287,16 @@ export default function Timeline({
         }
 
         onCreate?.(row.id, cursor, Math.min(cursor + 60, gapEnd));
-    };
+    }
 
-    const external = (event: DragEvent, rowId: number) => {
+    function external(event: DragEvent, rowId: number) {
         if (!onExternalDrop || readOnly || isRowDrag(event)) {
             return;
         }
 
         event.preventDefault();
         setDropTarget({ rowId, minute: minuteAt(event.clientX) });
-    };
+    }
 
     // Hour marks, on whole hours where the event starts mid-hour.
     const firstHour = (60 - Number(clock(0).slice(3))) % 60;
@@ -308,7 +309,12 @@ export default function Timeline({
     const tickLines = ticks
         .filter((minute) => minute > 0 && minute < duration)
         .map((minute) => (
-            <span key={minute} aria-hidden="true" className="absolute inset-y-0 border-l border-foreground/5" style={{ left: percent(minute) }} />
+            <span
+                key={minute}
+                aria-hidden="true"
+                className="absolute inset-y-0 border-l border-foreground/5"
+                style={{ left: percent(minute) }}
+            />
         ));
 
     return (
@@ -343,7 +349,13 @@ export default function Timeline({
                                 }}
                                 onDragEnd={() => setRowDrop(null)}
                             >
-                                <MoveRowButton row={row} direction="up" disabled={index === 0} onMove={moveRow} focusRef={refocusButton} />
+                                <MoveRowButton
+                                    row={row}
+                                    direction="up"
+                                    disabled={index === 0}
+                                    onMove={moveRow}
+                                    focusRef={refocusButton}
+                                />
                                 <GripVertical aria-hidden="true" className="size-3 shrink-0 opacity-60" />
                                 <MoveRowButton
                                     row={row}
@@ -354,15 +366,16 @@ export default function Timeline({
                                 />
                             </span>
                         );
-                        const dropLine = rowDrop !== null && (rowDrop === index || (rowDrop === rows.length && index === rows.length - 1)) && (
-                            <span
-                                aria-hidden="true"
-                                className={cn(
-                                    'pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-primary',
-                                    rowDrop === index ? '-top-px' : '-bottom-px',
-                                )}
-                            />
-                        );
+                        const dropLine = rowDrop !== null &&
+                            (rowDrop === index || (rowDrop === rows.length && index === rows.length - 1)) && (
+                                <span
+                                    aria-hidden="true"
+                                    className={cn(
+                                        'pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-primary',
+                                        rowDrop === index ? '-top-px' : '-bottom-px',
+                                    )}
+                                />
+                            );
 
                         if (row.section) {
                             return (
@@ -434,7 +447,11 @@ export default function Timeline({
                                 >
                                     {handle}
                                     <span className="truncate font-mono text-sm font-medium">{row.label}</span>
-                                    {row.detail && <span className="truncate font-mono text-xs text-muted-foreground">{row.detail}</span>}
+                                    {row.detail && (
+                                        <span className="truncate font-mono text-xs text-muted-foreground">
+                                            {row.detail}
+                                        </span>
+                                    )}
                                     {!readOnly && (onCreate || onRemoveRow) && (
                                         // Shown on hover, and always reachable with the keyboard.
                                         <span className="absolute top-1/2 right-2 flex -translate-y-1/2 gap-1 opacity-0 group-focus-within/label:opacity-100 group-hover/label:opacity-100">
@@ -476,7 +493,11 @@ export default function Timeline({
                                         if (onExternalDrop && !readOnly && !isRowDrag(event)) {
                                             event.preventDefault();
                                             setDropTarget(null);
-                                            onExternalDrop(row.id, minuteAt(event.clientX), event.dataTransfer.getData('text/plain'));
+                                            onExternalDrop(
+                                                row.id,
+                                                minuteAt(event.clientX),
+                                                event.dataTransfer.getData('text/plain'),
+                                            );
                                         }
                                     }}
                                 >
@@ -549,12 +570,15 @@ export default function Timeline({
             {/* Folded away: the essentials are in the card's description. Items still point at the keyboard help while it's closed. */}
             {!readOnly && (
                 <details className="text-xs text-muted-foreground">
-                    <summary className="w-fit cursor-pointer font-medium hover:text-foreground">How to edit the timeline</summary>
+                    <summary className="w-fit cursor-pointer font-medium hover:text-foreground">
+                        How to edit the timeline
+                    </summary>
                     <div className="mt-2 flex flex-col gap-2">
                         {help && <p>{help}</p>}
                         <p id={hintId}>
-                            With the keyboard: Tab to a {noun}, then use the arrow keys to move it by {SNAP} minutes, Shift + arrows to change its
-                            length{allowRowChange && ', up and down to move it to another position'}, and Delete to remove it.
+                            With the keyboard: Tab to a {noun}, then use the arrow keys to move it by {SNAP} minutes,
+                            Shift + arrows to change its length
+                            {allowRowChange && ', up and down to move it to another position'}, and Delete to remove it.
                         </p>
                     </div>
                 </details>
@@ -626,7 +650,8 @@ function Block({
     const time = useSpanLabel(startsAt, zone).span(item.start, item.end);
     const editable = !readOnly && !item.locked;
     const notes = item.notes?.length ? ` ${item.notes.join(' ')}` : '';
-    const label = (item.locked ? `${item.label}, ${time}. ${item.lockedReason ?? ''}` : `${item.label}, ${time}`) + notes;
+    const label =
+        (item.locked ? `${item.label}, ${time}. ${item.lockedReason ?? ''}` : `${item.label}, ${time}`) + notes;
 
     return (
         <div

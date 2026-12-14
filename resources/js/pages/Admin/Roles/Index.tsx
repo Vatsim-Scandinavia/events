@@ -23,7 +23,7 @@ const people = (count: number) => `${count} ${count === 1 ? 'person' : 'people'}
 export default function RolesIndex({ roles }: { roles: RoleSummary[] }) {
     const confirm = useConfirm();
 
-    const destroy = async (role: RoleSummary) => {
+    async function destroy(role: RoleSummary) {
         const confirmed = await confirm({
             title: `Delete ${role.name}?`,
             description:
@@ -37,7 +37,7 @@ export default function RolesIndex({ roles }: { roles: RoleSummary[] }) {
         if (confirmed) {
             router.delete(`/admin/roles/${role.id}`, { preserveScroll: true });
         }
-    };
+    }
 
     return (
         <>
@@ -59,7 +59,10 @@ export default function RolesIndex({ roles }: { roles: RoleSummary[] }) {
             <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:px-6">
                 <ul className="divide-y overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
                     {roles.map((role) => (
-                        <li key={role.id} className="relative flex items-center gap-4 px-4 py-4 transition-colors hover:bg-muted/50">
+                        <li
+                            key={role.id}
+                            className="relative flex items-center gap-4 px-4 py-4 transition-colors hover:bg-muted/50"
+                        >
                             <div className="flex min-w-0 flex-1 flex-col gap-2">
                                 <span className="flex flex-wrap items-center gap-2 font-medium">
                                     <Link href={`/admin/roles/${role.id}/edit`} className={rowLink}>
@@ -71,7 +74,9 @@ export default function RolesIndex({ roles }: { roles: RoleSummary[] }) {
                                             Built in
                                         </Badge>
                                     )}
-                                    <span className="text-sm font-normal text-muted-foreground">· {people(role.users)}</span>
+                                    <span className="text-sm font-normal text-muted-foreground">
+                                        · {people(role.users)}
+                                    </span>
                                 </span>
                                 <div className="flex flex-wrap gap-1">
                                     {role.permissions.length > 0 ? (

@@ -55,7 +55,9 @@ export function SaveBar({
                             {error}
                         </span>
                     ) : (
-                        <span className="font-medium">{status ?? (dirty ? 'You have unsaved changes' : 'All changes saved')}</span>
+                        <span className="font-medium">
+                            {status ?? (dirty ? 'You have unsaved changes' : 'All changes saved')}
+                        </span>
                     )}
                     {liveNote && <span className="text-xs text-muted-foreground">{liveNote}</span>}
                     {warning && <span className="text-xs font-medium text-warning">{warning}</span>}

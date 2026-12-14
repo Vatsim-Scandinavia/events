@@ -4,7 +4,9 @@ import type { PositionSection } from '@/types/staffing';
  * Pairs each item with the Section heading to show above it: one wherever the Section
  * changes. Sections with nothing shown under them never come up.
  */
-export function withSectionHeadings<T extends { section: PositionSection | null }>(items: T[]): { item: T; heading: PositionSection | null }[] {
+export function withSectionHeadings<T extends { section: PositionSection | null }>(
+    items: T[],
+): { item: T; heading: PositionSection | null }[] {
     return items.map((item, index) => {
         const changed = item.section !== null && item.section.id !== items[index - 1]?.section?.id;
 

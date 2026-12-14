@@ -26,7 +26,9 @@ export function RoutesCard({ form, newKey }: { form: EventForm; newKey: () => nu
                             data.routes.map((item) => (item.key === route.key ? { ...item, ...change } : item)),
                         );
                     const rowError =
-                        errorFor(form, `routes.${index}.from`) ?? errorFor(form, `routes.${index}.to`) ?? errorFor(form, `routes.${index}.route`);
+                        errorFor(form, `routes.${index}.from`) ??
+                        errorFor(form, `routes.${index}.to`) ??
+                        errorFor(form, `routes.${index}.route`);
 
                     return (
                         <div key={route.key} className="flex flex-col gap-2 rounded-lg p-3 ring-1 ring-foreground/10">
@@ -72,7 +74,10 @@ export function RoutesCard({ form, newKey }: { form: EventForm; newKey: () => nu
                                 onChange={(e) => set({ route: e.target.value.toUpperCase() })}
                             />
                             <label className="flex items-center gap-2 text-sm">
-                                <Checkbox checked={!!route.mandatory} onCheckedChange={(checked) => set({ mandatory: checked === true })} />
+                                <Checkbox
+                                    checked={!!route.mandatory}
+                                    onCheckedChange={(checked) => set({ mandatory: checked === true })}
+                                />
                                 Mandatory route
                             </label>
                             <FieldError message={rowError} />
@@ -84,7 +89,12 @@ export function RoutesCard({ form, newKey }: { form: EventForm; newKey: () => nu
                     variant="outline"
                     size="sm"
                     className="self-start"
-                    onClick={() => form.setData('routes', [...data.routes, { key: newKey(), from: '', to: '', route: '', mandatory: false }])}
+                    onClick={() =>
+                        form.setData('routes', [
+                            ...data.routes,
+                            { key: newKey(), from: '', to: '', route: '', mandatory: false },
+                        ])
+                    }
                 >
                     <Plus />
                     Add a route

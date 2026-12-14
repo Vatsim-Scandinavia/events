@@ -39,23 +39,32 @@ export default function IntegrationsIndex({ integrations }: { integrations: Inte
                 ) : (
                     <ul className="divide-y overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
                         {integrations.map((integration) => (
-                            <li key={integration.key} className="relative flex items-center gap-4 px-4 py-4 transition-colors hover:bg-muted/50">
+                            <li
+                                key={integration.key}
+                                className="relative flex items-center gap-4 px-4 py-4 transition-colors hover:bg-muted/50"
+                            >
                                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                                     <span className="flex flex-wrap items-center gap-2 font-medium">
                                         <Link href={`/admin/integrations/${integration.key}`} className={rowLink}>
                                             {integration.name}
                                         </Link>
-                                        <Badge variant={integration.enabled ? 'secondary' : 'outline'}>{integration.enabled ? 'On' : 'Off'}</Badge>
+                                        <Badge variant={integration.enabled ? 'secondary' : 'outline'}>
+                                            {integration.enabled ? 'On' : 'Off'}
+                                        </Badge>
                                         {integration.held > 0 && (
                                             <Badge>
-                                                {integration.held === 1 ? '1 sync held for review' : `${integration.held} syncs held for review`}
+                                                {integration.held === 1
+                                                    ? '1 sync held for review'
+                                                    : `${integration.held} syncs held for review`}
                                             </Badge>
                                         )}
                                     </span>
                                     <span className="text-sm text-muted-foreground">{integration.description}</span>
                                     {integration.enabled && (
                                         <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                                            {integration.features.length > 0 ? integration.features.join(' · ') : 'No features switched on'}
+                                            {integration.features.length > 0
+                                                ? integration.features.join(' · ')
+                                                : 'No features switched on'}
                                             {integration.lastRun && (
                                                 <>
                                                     <span aria-hidden>·</span>

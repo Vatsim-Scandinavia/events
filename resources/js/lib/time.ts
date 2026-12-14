@@ -4,13 +4,21 @@
 
 const clocks = new Map<string, Intl.DateTimeFormat>();
 
-const clockFormat = (timezone: string) => {
+function clockFormat(timezone: string) {
     if (!clocks.has(timezone)) {
-        clocks.set(timezone, new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: timezone }));
+        clocks.set(
+            timezone,
+            new Intl.DateTimeFormat('en-GB', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hourCycle: 'h23',
+                timeZone: timezone,
+            }),
+        );
     }
 
     return clocks.get(timezone)!;
-};
+}
 
 /**
  * HH:MM in the given time zone, a number of minutes after an ISO 8601 moment.

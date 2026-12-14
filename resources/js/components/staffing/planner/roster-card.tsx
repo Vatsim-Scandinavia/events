@@ -35,7 +35,15 @@ function PositionChips({ callsigns, visible = 3 }: { callsigns: string[]; visibl
     );
 }
 
-export function RosterCard({ occurrence, controllers, interests, roster, draft, update, newKey }: StaffingPageProps & DraftProps) {
+export function RosterCard({
+    occurrence,
+    controllers,
+    interests,
+    roster,
+    draft,
+    update,
+    newKey,
+}: StaffingPageProps & DraftProps) {
     const confirm = useConfirm();
     const { durationMinutes } = occurrence;
     const locked = occurrence.rosterArchived;
@@ -46,7 +54,9 @@ export function RosterCard({ occurrence, controllers, interests, roster, draft, 
     const candidates = useMemo<Candidate[]>(
         () => [
             ...interests.map((interest) => ({ ...interest.controller, interest })),
-            ...controllers.filter((controller) => extraIds.includes(controller.id)).map((controller) => ({ ...controller, interest: null })),
+            ...controllers
+                .filter((controller) => extraIds.includes(controller.id))
+                .map((controller) => ({ ...controller, interest: null })),
         ],
         [interests, controllers, extraIds],
     );
@@ -56,7 +66,7 @@ export function RosterCard({ occurrence, controllers, interests, roster, draft, 
     // A dropped controller starts where they were dropped (not before they're available) and
     // runs until that availability window ends or the next slot on that position begins. The
     // window is the one dropped into, else the next one after the drop, else their last.
-    const assign = (position: number, minute: number, userId: string) => {
+    function assign(position: number, minute: number, userId: string) {
         const candidate = candidates.find((item) => item.id === Number(userId));
 
         if (!candidate) {
@@ -68,12 +78,17 @@ export function RosterCard({ occurrence, controllers, interests, roster, draft, 
         const from = availability?.fromOffset ?? 0;
         const until = availability?.untilOffset ?? durationMinutes;
         const start = Math.max(from, Math.min(minute, until - 15));
-        const nextOnRow = draft.roster.filter((slot) => slot.position === position && slot.start > start).map((slot) => slot.start);
+        const nextOnRow = draft.roster
+            .filter((slot) => slot.position === position && slot.start > start)
+            .map((slot) => slot.start);
         const end = Math.min(until, ...nextOnRow);
         const { interest, ...controller } = candidate;
 
-        update((current) => ({ ...current, roster: [...current.roster, { key: newKey(), id: null, position, controller, start, end }] }));
-    };
+        update((current) => ({
+            ...current,
+            roster: [...current.roster, { key: newKey(), id: null, position, controller, start, end }],
+        }));
+    }
 
     const items: TimelineItem[] = draft.roster.map((slot) => ({
         id: slot.key,
@@ -90,7 +105,11 @@ export function RosterCard({ occurrence, controllers, interests, roster, draft, 
             <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                     Roster
-                    {occurrence.rosterPublished ? <Badge>Published</Badge> : <Badge variant="outline">Not published</Badge>}
+                    {occurrence.rosterPublished ? (
+                        <Badge>Published</Badge>
+                    ) : (
+                        <Badge variant="outline">Not published</Badge>
+                    )}
                     {locked && <Badge variant="secondary">Archived</Badge>}
                 </CardTitle>
                 <CardDescription>
@@ -103,7 +122,9 @@ export function RosterCard({ occurrence, controllers, interests, roster, draft, 
                         <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => router.delete(`/occurrences/${occurrence.id}/roster/publish`, { preserveScroll: true })}
+                            onClick={() =>
+                                router.delete(`/occurrences/${occurrence.id}/roster/publish`, { preserveScroll: true })
+                            }
                         >
                             <EyeOff />
                             Unpublish
@@ -118,7 +139,9 @@ export function RosterCard({ occurrence, controllers, interests, roster, draft, 
                         {candidates.length === 0 ? (
                             <p className="text-sm text-muted-foreground">
                                 Nobody has shown interest yet
-                                {occurrence.interestState === 'upcoming' ? `. Interest opens ${occurrence.interestOpensAt}.` : '.'}
+                                {occurrence.interestState === 'upcoming'
+                                    ? `. Interest opens ${occurrence.interestOpensAt}.`
+                                    : '.'}
                             </p>
                         ) : (
                             <ul className="flex flex-wrap gap-2">
@@ -134,7 +157,9 @@ export function RosterCard({ occurrence, controllers, interests, roster, draft, 
                                         onDragEnd={() => setDragging(null)}
                                         title={
                                             candidate.interest
-                                                ? [candidate.interest.callsigns.join(', '), candidate.interest.notes].filter(Boolean).join('\n')
+                                                ? [candidate.interest.callsigns.join(', '), candidate.interest.notes]
+                                                      .filter(Boolean)
+                                                      .join('\n')
                                                 : undefined
                                         }
                                         className={cn(
@@ -147,7 +172,9 @@ export function RosterCard({ occurrence, controllers, interests, roster, draft, 
                                             <span className="flex items-baseline justify-between gap-2">
                                                 <span className="truncate font-medium">{candidate.name}</span>
                                                 {candidate.rating && (
-                                                    <span className="shrink-0 text-xs text-muted-foreground">{candidate.rating}</span>
+                                                    <span className="shrink-0 text-xs text-muted-foreground">
+                                                        {candidate.rating}
+                                                    </span>
                                                 )}
                                             </span>
                                             {candidate.interest ? (
@@ -161,7 +188,9 @@ export function RosterCard({ occurrence, controllers, interests, roster, draft, 
                                                 <span className="text-xs text-muted-foreground">No interest shown</span>
                                             )}
                                             {candidate.interest?.notes && (
-                                                <span className="truncate text-xs text-muted-foreground">“{candidate.interest.notes}”</span>
+                                                <span className="truncate text-xs text-muted-foreground">
+                                                    “{candidate.interest.notes}”
+                                                </span>
                                             )}
                                         </span>
                                     </li>
@@ -173,12 +202,16 @@ export function RosterCard({ occurrence, controllers, interests, roster, draft, 
                                 <NativeSelect
                                     aria-label="Add another controller"
                                     value=""
-                                    onChange={(e) => e.target.value && setExtraIds((ids) => [...ids, Number(e.target.value)])}
+                                    onChange={(e) =>
+                                        e.target.value && setExtraIds((ids) => [...ids, Number(e.target.value)])
+                                    }
                                 >
                                     <option value="">Add a controller who didn’t show interest…</option>
                                     {others.map((controller) => (
                                         <option key={controller.id} value={controller.id}>
-                                            {[controllerText(controller), controller.rating && `(${controller.rating})`].filter(Boolean).join(' ')}
+                                            {[controllerText(controller), controller.rating && `(${controller.rating})`]
+                                                .filter(Boolean)
+                                                .join(' ')}
                                         </option>
                                     ))}
                                 </NativeSelect>
@@ -194,9 +227,17 @@ export function RosterCard({ occurrence, controllers, interests, roster, draft, 
                     duration={durationMinutes}
                     readOnly={locked}
                     allowRowChange
-                    rows={timelineRows({ draft, update, newKey }, (key) => dragging?.interest?.positionIds.includes(key) ?? false)}
+                    rows={timelineRows(
+                        { draft, update, newKey },
+                        (key) => dragging?.interest?.positionIds.includes(key) ?? false,
+                    )}
                     items={items}
-                    highlight={dragging?.interest?.windows.map((item) => ({ start: item.fromOffset, end: item.untilOffset })) ?? null}
+                    highlight={
+                        dragging?.interest?.windows.map((item) => ({
+                            start: item.fromOffset,
+                            end: item.untilOffset,
+                        })) ?? null
+                    }
                     emptyHint={locked ? undefined : 'Drop a controller here'}
                     onExternalDrop={assign}
                     onRemoveRow={(key) => removeRow({ draft, update, newKey }, key, confirm)}
@@ -206,10 +247,17 @@ export function RosterCard({ occurrence, controllers, interests, roster, draft, 
                     onChange={(item, position, start, end) =>
                         update((current) => ({
                             ...current,
-                            roster: current.roster.map((slot) => (slot.key === item.id ? { ...slot, position, start, end } : slot)),
+                            roster: current.roster.map((slot) =>
+                                slot.key === item.id ? { ...slot, position, start, end } : slot,
+                            ),
                         }))
                     }
-                    onDelete={(item) => update((current) => ({ ...current, roster: current.roster.filter((slot) => slot.key !== item.id) }))}
+                    onDelete={(item) =>
+                        update((current) => ({
+                            ...current,
+                            roster: current.roster.filter((slot) => slot.key !== item.id),
+                        }))
+                    }
                 />
             </CardContent>
         </Card>

@@ -23,7 +23,8 @@ export function DetailsCard({
     bannerUrl: string | null;
 }) {
     const { data, errors } = form;
-    const firstError = (prefix: string) => Object.entries(errors).find(([key]) => key.startsWith(prefix))?.[1] as string | undefined;
+    const firstError = (prefix: string) =>
+        Object.entries(errors).find(([key]) => key.startsWith(prefix))?.[1] as string | undefined;
 
     return (
         <Card>
@@ -33,7 +34,12 @@ export function DetailsCard({
             <CardContent className="flex flex-col gap-6">
                 <div className="grid gap-6 sm:grid-cols-[1fr_14rem]">
                     <Field label="Name" error={errors.name}>
-                        <Input value={data.name} onChange={(e) => form.setData('name', e.target.value)} aria-invalid={!!errors.name} required />
+                        <Input
+                            value={data.name}
+                            onChange={(e) => form.setData('name', e.target.value)}
+                            aria-invalid={!!errors.name}
+                            required
+                        />
                     </Field>
                     <Field label="Run by" error={errors.fir_id}>
                         {/* Staff of a single FIR have nothing to choose. */}
@@ -44,7 +50,9 @@ export function DetailsCard({
                         ) : (
                             <NativeSelect
                                 value={data.fir_id}
-                                onChange={(e) => form.setData('fir_id', e.target.value === '' ? '' : Number(e.target.value))}
+                                onChange={(e) =>
+                                    form.setData('fir_id', e.target.value === '' ? '' : Number(e.target.value))
+                                }
                                 aria-invalid={!!errors.fir_id}
                                 required
                             >
@@ -64,7 +72,9 @@ export function DetailsCard({
                     <Field label="Type" error={errors.event_type_id}>
                         <NativeSelect
                             value={data.event_type_id}
-                            onChange={(e) => form.setData('event_type_id', e.target.value === '' ? '' : Number(e.target.value))}
+                            onChange={(e) =>
+                                form.setData('event_type_id', e.target.value === '' ? '' : Number(e.target.value))
+                            }
                             aria-invalid={!!errors.event_type_id}
                         >
                             <option value="">General</option>
@@ -85,7 +95,11 @@ export function DetailsCard({
                         />
                     </Field>
                 </div>
-                <SummaryInput value={data.summary} error={errors.summary} onChange={(summary) => form.setData('summary', summary)} />
+                <SummaryInput
+                    value={data.summary}
+                    error={errors.summary}
+                    onChange={(summary) => form.setData('summary', summary)}
+                />
                 <DescriptionInput
                     value={data.description}
                     error={errors.description}
@@ -97,7 +111,11 @@ export function DetailsCard({
                     error={errors.banner}
                     onChange={(file) => form.setData('banner', file)}
                     onRemove={() => {
-                        form.setData((values) => ({ ...values, banner: null, remove_banner: values.banner ? values.remove_banner : true }));
+                        form.setData((values) => ({
+                            ...values,
+                            banner: null,
+                            remove_banner: values.banner ? values.remove_banner : true,
+                        }));
                     }}
                 />
             </CardContent>
@@ -108,7 +126,15 @@ export function DetailsCard({
 const SUMMARY_LIMIT = 200;
 
 // One line of plain text for where the description won't fit. The server collapses line breaks.
-function SummaryInput({ value, error, onChange }: { value: string; error?: string; onChange: (summary: string) => void }) {
+function SummaryInput({
+    value,
+    error,
+    onChange,
+}: {
+    value: string;
+    error?: string;
+    onChange: (summary: string) => void;
+}) {
     const hintId = useId();
     // Counted as it will be saved, in characters like the server, so an emoji counts once.
     const length = [...value.trim().replace(/\s+/g, ' ')].length;

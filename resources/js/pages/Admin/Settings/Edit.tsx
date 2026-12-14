@@ -34,7 +34,13 @@ type SiteSettingsProps = {
     controllersOnlyByRule: number;
 };
 
-export default function SiteSettings({ settings, locked, themes, controllerSource, controllersOnlyByRule }: SiteSettingsProps) {
+export default function SiteSettings({
+    settings,
+    locked,
+    themes,
+    controllerSource,
+    controllersOnlyByRule,
+}: SiteSettingsProps) {
     const form = useForm({
         name: settings.name,
         division: settings.division ?? '',
@@ -48,13 +54,13 @@ export default function SiteSettings({ settings, locked, themes, controllerSourc
 
     const { data, errors } = form;
 
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
+    function submit(event: FormEvent) {
+        event.preventDefault();
         form.post('/admin/settings', {
             preserveScroll: true,
             onSuccess: () => form.setData((values) => ({ ...values, logo: null, remove_logo: false })),
         });
-    };
+    }
 
     const hint = (detail: Detail, fallback?: string) =>
         locked[detail] ? (
@@ -70,15 +76,18 @@ export default function SiteSettings({ settings, locked, themes, controllerSourc
         <>
             <Head title="Settings · Admin" />
 
-            <AdminHeader title="Settings" description="Who this Event Hub belongs to: the vACC’s details, logo and colors, shown across the site." />
+            <AdminHeader
+                title="Settings"
+                description="Who this Event Hub belongs to: the vACC’s details, logo and colors, shown across the site."
+            />
 
             <form onSubmit={submit} className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8 sm:px-6">
                 <Card>
                     <CardHeader>
                         <CardTitle>vACC</CardTitle>
                         <CardDescription>
-                            Details set on the server can’t be changed here. Keys and secrets for VATSIM and other services are never shown in the
-                            app.
+                            Details set on the server can’t be changed here. Keys and secrets for VATSIM and other
+                            services are never shown in the app.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-6">
@@ -133,12 +142,15 @@ export default function SiteSettings({ settings, locked, themes, controllerSourc
                 <Card>
                     <CardHeader>
                         <CardTitle>Controllers</CardTitle>
-                        <CardDescription>Only Controllers can book shifts, show interest and be rostered.</CardDescription>
+                        <CardDescription>
+                            Only Controllers can book shifts, show interest and be rostered.
+                        </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-2">
                         {controllerSource && (
                             <p className="rounded-lg bg-muted px-3 py-2 text-sm">
-                                {controllerSource} decides who is a Controller, so this rule is set aside. Change it on the{' '}
+                                {controllerSource} decides who is a Controller, so this rule is set aside. Change it on
+                                the{' '}
                                 <Link href="/admin/integrations" className="font-medium underline underline-offset-4">
                                     Integrations
                                 </Link>{' '}
@@ -156,15 +168,15 @@ export default function SiteSettings({ settings, locked, themes, controllerSourc
                             <label htmlFor="auto-controller" className="flex flex-col gap-1">
                                 <span className="font-medium">Use the Controller Rule</span>
                                 <span className="text-sm text-muted-foreground">
-                                    Everyone rated S1 or above in your subdivision is a Controller across the hub, for as long as they are. People you
-                                    make Controllers by hand are left alone.
+                                    Everyone rated S1 or above in your subdivision is a Controller across the hub, for
+                                    as long as they are. People you make Controllers by hand are left alone.
                                 </span>
                             </label>
                         </div>
                         {settings.autoController && !data.auto_controller && controllersOnlyByRule > 0 && (
                             <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                                {controllersOnlyByRule} {controllersOnlyByRule === 1 ? 'Controller' : 'Controllers'} will no longer be able to staff
-                                events once you save.
+                                {controllersOnlyByRule} {controllersOnlyByRule === 1 ? 'Controller' : 'Controllers'}{' '}
+                                will no longer be able to staff events once you save.
                             </p>
                         )}
                         <FieldError message={errors.auto_controller} />
@@ -180,9 +192,15 @@ export default function SiteSettings({ settings, locked, themes, controllerSourc
                             current={data.remove_logo ? null : settings.logo}
                             file={data.logo}
                             error={errors.logo}
-                            onChange={(file) => form.setData((values) => ({ ...values, logo: file, remove_logo: false }))}
+                            onChange={(file) =>
+                                form.setData((values) => ({ ...values, logo: file, remove_logo: false }))
+                            }
                             onRemove={() =>
-                                form.setData((values) => ({ ...values, logo: null, remove_logo: values.logo ? values.remove_logo : true }))
+                                form.setData((values) => ({
+                                    ...values,
+                                    logo: null,
+                                    remove_logo: values.logo ? values.remove_logo : true,
+                                }))
                             }
                         />
                         <Field label="Theme" error={errors.theme}>
@@ -194,7 +212,8 @@ export default function SiteSettings({ settings, locked, themes, controllerSourc
                                 ))}
                             </NativeSelect>
                             <span className="text-xs font-normal text-muted-foreground">
-                                The colors the whole site is shown in, from the navbar and cards to buttons and the front page.
+                                The colors the whole site is shown in, from the navbar and cards to buttons and the
+                                front page.
                             </span>
                         </Field>
                     </CardContent>

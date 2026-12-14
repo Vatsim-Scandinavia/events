@@ -52,13 +52,17 @@ export function ScheduleCard({
             <CardHeader>
                 <CardTitle>When</CardTitle>
                 <CardDescription>
-                    Set the first date; repeats start and end at the same local time. In a zone with daylight saving time, repeats keep that local
-                    time when the clocks change.
+                    Set the first date; repeats start and end at the same local time. In a zone with daylight saving
+                    time, repeats keep that local time when the clocks change.
                 </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-6">
                 <Field label="Time zone" error={scheduleError('timezone')} className="sm:max-w-xs">
-                    <TimezoneSelect timezones={timezones} value={data.timezone} onChange={(e) => form.setData('timezone', e.target.value)} />
+                    <TimezoneSelect
+                        timezones={timezones}
+                        value={data.timezone}
+                        onChange={(e) => form.setData('timezone', e.target.value)}
+                    />
                 </Field>
                 <div className="grid gap-6 sm:grid-cols-2">
                     <div className="flex flex-col gap-2">
@@ -144,13 +148,21 @@ export function ScheduleCard({
                                     />
                                 )}
                             </div>
-                            <FieldError message={scheduleError('repeat_count') ?? scheduleError('repeat_until') ?? scheduleError('repeat_ends')} />
+                            <FieldError
+                                message={
+                                    scheduleError('repeat_count') ??
+                                    scheduleError('repeat_until') ??
+                                    scheduleError('repeat_ends')
+                                }
+                            />
                         </div>
                     )}
                 </div>
 
                 {event && schedule.preview && <ScheduleWarnings event={event} preview={schedule.preview} />}
-                {checkFailed && <FieldError message="The new dates couldn’t be checked, so nothing was saved. Try again." />}
+                {checkFailed && (
+                    <FieldError message="The new dates couldn’t be checked, so nothing was saved. Try again." />
+                )}
             </CardContent>
         </Card>
     );

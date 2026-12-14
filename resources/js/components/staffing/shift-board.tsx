@@ -48,7 +48,15 @@ export function shiftBoardHint(staffing: Extract<EventStaffing, { mode: 'shifts'
 
 // One row per shift, with each position's callsign spanning its shifts, so positions with
 // many shifts don't leave gaps next to positions with few.
-function ShiftTable({ positions, occurrenceId, canBook }: { positions: PositionWithShifts[]; occurrenceId: number; canBook: boolean }) {
+function ShiftTable({
+    positions,
+    occurrenceId,
+    canBook,
+}: {
+    positions: PositionWithShifts[];
+    occurrenceId: number;
+    canBook: boolean;
+}) {
     return (
         <div className="overflow-x-auto rounded-xl bg-card ring-1 ring-foreground/10">
             <table className="w-full text-sm">
@@ -90,7 +98,12 @@ function ShiftTable({ positions, occurrenceId, canBook }: { positions: PositionW
                                     {index === 0 && <PositionCell position={position} rows={position.shifts.length} />}
                                     <td className="px-4 py-2 font-mono whitespace-nowrap tabular-nums">{shift.time}</td>
                                     <td className="px-4 py-2 text-right">
-                                        <ShiftStatus shift={shift} callsign={position.callsign} occurrenceId={occurrenceId} canBook={canBook} />
+                                        <ShiftStatus
+                                            shift={shift}
+                                            callsign={position.callsign}
+                                            occurrenceId={occurrenceId}
+                                            canBook={canBook}
+                                        />
                                     </td>
                                 </tr>
                             ))}
@@ -114,19 +127,31 @@ function PositionCell({ position, rows }: { position: PositionWithShifts; rows: 
     return (
         <th scope="rowgroup" rowSpan={rows} className="px-4 py-2 text-left align-top font-normal">
             <span className="block font-mono font-medium">{position.callsign}</span>
-            {position.frequency && <span className="block font-mono text-xs text-muted-foreground tabular-nums">{position.frequency}</span>}
+            {position.frequency && (
+                <span className="block font-mono text-xs text-muted-foreground tabular-nums">{position.frequency}</span>
+            )}
             <PositionNote note={position.note} className="max-sm:hidden" />
         </th>
     );
 }
 
-function ShiftStatus({ shift, callsign, occurrenceId, canBook }: { shift: Shift; callsign: string; occurrenceId: number; canBook: boolean }) {
+function ShiftStatus({
+    shift,
+    callsign,
+    occurrenceId,
+    canBook,
+}: {
+    shift: Shift;
+    callsign: string;
+    occurrenceId: number;
+    canBook: boolean;
+}) {
     const confirm = useConfirm();
 
     if (shift.booking) {
         const booking = shift.booking;
 
-        const cancel = async () => {
+        async function cancel() {
             const confirmed = await confirm({
                 title: booking.isMine ? 'Cancel your booking?' : `Cancel ${booking.controller.name}'s booking?`,
                 description: `${callsign} ${shift.time} will be open for other controllers to book.`,
@@ -138,7 +163,7 @@ function ShiftStatus({ shift, callsign, occurrenceId, canBook }: { shift: Shift;
             if (confirmed) {
                 router.delete(`/bookings/${booking.id}`, { preserveScroll: true });
             }
-        };
+        }
 
         return (
             <span className="inline-flex items-center gap-2">
@@ -160,7 +185,9 @@ function ShiftStatus({ shift, callsign, occurrenceId, canBook }: { shift: Shift;
             <Button
                 size="xs"
                 variant="outline"
-                onClick={() => router.post(`/occurrences/${occurrenceId}/shifts/${shift.id}/booking`, {}, { preserveScroll: true })}
+                onClick={() =>
+                    router.post(`/occurrences/${occurrenceId}/shifts/${shift.id}/booking`, {}, { preserveScroll: true })
+                }
             >
                 Book
             </Button>

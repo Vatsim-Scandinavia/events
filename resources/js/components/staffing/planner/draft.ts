@@ -36,8 +36,22 @@ export type DraftPosition = { kind: 'position'; key: number; callsign: string; f
 export type DraftSection = { kind: 'section'; key: number; id: number | null; label: string };
 // Positions and Sections in the order shown, which is the order saved.
 export type DraftRow = DraftPosition | DraftSection;
-export type DraftShift = { key: number; id: number | null; position: number; start: number; end: number; booking: Shift['booking'] };
-export type DraftSlot = { key: number; id: number | null; position: number; controller: Controller; start: number; end: number };
+export type DraftShift = {
+    key: number;
+    id: number | null;
+    position: number;
+    start: number;
+    end: number;
+    booking: Shift['booking'];
+};
+export type DraftSlot = {
+    key: number;
+    id: number | null;
+    position: number;
+    controller: Controller;
+    start: number;
+    end: number;
+};
 export type Draft = { rows: DraftRow[]; shifts: DraftShift[]; roster: DraftSlot[] };
 
 export const CALLSIGN = /^[A-Z0-9]+(_[A-Z0-9]+)+$/;
@@ -49,7 +63,12 @@ export function draftFrom({ positions, sections, roster }: StaffingPageProps, ne
     const rows = [
         ...positions.map((position) => ({
             sort: position.sort,
-            row: { kind: 'position', key: position.id, callsign: position.callsign, frequency: position.frequency } as DraftRow,
+            row: {
+                kind: 'position',
+                key: position.id,
+                callsign: position.callsign,
+                frequency: position.frequency,
+            } as DraftRow,
         })),
         ...sections.map((section) => ({
             sort: section.sort,
@@ -154,7 +173,15 @@ export function unbookedBy(draft: Draft, saved: Draft): { shift: DraftShift; cal
         .filter((shift) => {
             const current = draft.shifts.find((item) => item.id === shift.id);
 
-            return !current || current.position !== shift.position || current.start !== shift.start || current.end !== shift.end;
+            return (
+                !current ||
+                current.position !== shift.position ||
+                current.start !== shift.start ||
+                current.end !== shift.end
+            );
         })
-        .map((shift) => ({ shift, callsign: positionsOf(saved).find((position) => position.key === shift.position)?.callsign ?? '' }));
+        .map((shift) => ({
+            shift,
+            callsign: positionsOf(saved).find((position) => position.key === shift.position)?.callsign ?? '',
+        }));
 }

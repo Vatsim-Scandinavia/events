@@ -12,7 +12,15 @@ const maxVisibleAirports = 4;
  * An event as a card. The featured variant is the larger "Next event" card in the front-page hero.
  * Spacing follows a 4-point grid: 8px inside a group, 16px between groups.
  */
-export default function EventCard({ event, featured = false, className }: { event: HubEvent; featured?: boolean; className?: string }) {
+export default function EventCard({
+    event,
+    featured = false,
+    className,
+}: {
+    event: HubEvent;
+    featured?: boolean;
+    className?: string;
+}) {
     return (
         <Card
             className={cn(
@@ -25,7 +33,9 @@ export default function EventCard({ event, featured = false, className }: { even
         >
             <EventBanner event={event} label={featured ? undefined : event.type} />
             <CardHeader className="gap-2">
-                {featured && <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Next event</p>}
+                {featured && (
+                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Next event</p>
+                )}
                 <CardTitle className={cn('leading-7', featured ? 'text-xl' : 'text-lg')}>{event.name}</CardTitle>
                 {event.summary && <CardDescription className="line-clamp-2">{event.summary}</CardDescription>}
             </CardHeader>
@@ -62,7 +72,10 @@ export function EventBanner({ event, label, className }: { event: HubEvent; labe
                     className="size-full object-cover transition-transform duration-300 motion-safe:group-hover/card:scale-105"
                 />
             ) : (
-                <div aria-hidden="true" className="flex size-full items-center justify-center bg-(image:--banner) text-muted-foreground">
+                <div
+                    aria-hidden="true"
+                    className="flex size-full items-center justify-center bg-(image:--banner) text-muted-foreground"
+                >
                     <Plane className="size-10 opacity-40 transition-all duration-300 group-hover/card:opacity-70 motion-safe:group-hover/card:translate-x-1 motion-safe:group-hover/card:-translate-y-1" />
                 </div>
             )}
@@ -111,7 +124,12 @@ function typeColor(type: string): string {
 
 export function EventTypeBadge({ type }: { type: string }) {
     return (
-        <span className={cn('inline-flex w-fit items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset', typeColor(type))}>
+        <span
+            className={cn(
+                'inline-flex w-fit items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset',
+                typeColor(type),
+            )}
+        >
             {type}
         </span>
     );

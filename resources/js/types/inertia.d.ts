@@ -32,7 +32,13 @@ export type AuthUser = {
     subdivision: string | null;
     // The policy abilities that decide which pages and links show.
     can: Record<
-        'createEvent' | 'viewAnyUser' | 'viewAnyRole' | 'viewAnyFir' | 'viewAnyEventType' | 'viewAnyIntegration' | 'updateSiteSettings',
+        | 'createEvent'
+        | 'viewAnyUser'
+        | 'viewAnyRole'
+        | 'viewAnyFir'
+        | 'viewAnyEventType'
+        | 'viewAnyIntegration'
+        | 'updateSiteSettings',
         boolean
     >;
 };

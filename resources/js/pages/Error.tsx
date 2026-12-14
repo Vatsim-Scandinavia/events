@@ -8,11 +8,27 @@ import AppLayout from '@/layouts/AppLayout';
 type ErrorDetails = { title: string; message: string; icon: LucideIcon };
 
 const errors: Record<number, ErrorDetails> = {
-    403: { title: 'Not allowed', message: 'You don’t have permission to see this page. If you think you should, ask an admin.', icon: Lock },
+    403: {
+        title: 'Not allowed',
+        message: 'You don’t have permission to see this page. If you think you should, ask an admin.',
+        icon: Lock,
+    },
     404: { title: 'Page not found', message: 'This page doesn’t exist, or the event has been removed.', icon: Compass },
-    419: { title: 'Page expired', message: 'You were away for a while, so the page expired. Reload it and try again.', icon: RefreshCw },
-    429: { title: 'Slow down', message: 'That was a lot of requests in a short time. Wait a minute and try again.', icon: Hourglass },
-    503: { title: 'Back soon', message: 'The hub is down for maintenance. Try again in a few minutes.', icon: Hourglass },
+    419: {
+        title: 'Page expired',
+        message: 'You were away for a while, so the page expired. Reload it and try again.',
+        icon: RefreshCw,
+    },
+    429: {
+        title: 'Slow down',
+        message: 'That was a lot of requests in a short time. Wait a minute and try again.',
+        icon: Hourglass,
+    },
+    503: {
+        title: 'Back soon',
+        message: 'The hub is down for maintenance. Try again in a few minutes.',
+        icon: Hourglass,
+    },
 };
 
 const fallback: ErrorDetails = {

@@ -49,8 +49,8 @@ export function BannerInput({
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif"
                 className="sr-only"
-                onChange={(e) => {
-                    const chosen = e.target.files?.[0];
+                onChange={(event) => {
+                    const chosen = event.target.files?.[0];
 
                     // Caught here so a large file isn't sent only to be refused.
                     setTooLarge(!!chosen && chosen.size > MAX_BANNER_BYTES);
@@ -59,12 +59,16 @@ export function BannerInput({
                         onChange(chosen);
                     }
 
-                    e.target.value = '';
+                    event.target.value = '';
                 }}
             />
             {shown ? (
                 <div className="flex flex-col gap-2">
-                    <img src={shown} alt="Banner preview" className="aspect-[3/1] w-full rounded-lg object-cover ring-1 ring-foreground/10" />
+                    <img
+                        src={shown}
+                        alt="Banner preview"
+                        className="aspect-[3/1] w-full rounded-lg object-cover ring-1 ring-foreground/10"
+                    />
                     <div className="flex flex-wrap items-center gap-2">
                         <Button type="button" variant="outline" size="sm" onClick={() => input.current?.click()}>
                             <ImageUp />

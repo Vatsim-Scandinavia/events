@@ -32,17 +32,20 @@ export default function RoleForm({ role, permissions }: RoleFormProps) {
     const locked = role !== null && !role.canChange;
 
     const toggle = (value: PermissionName, on: boolean) =>
-        form.setData('permissions', on ? [...form.data.permissions, value] : form.data.permissions.filter((permission) => permission !== value));
+        form.setData(
+            'permissions',
+            on ? [...form.data.permissions, value] : form.data.permissions.filter((permission) => permission !== value),
+        );
 
-    const submit = (e: FormEvent) => {
-        e.preventDefault();
+    function submit(event: FormEvent) {
+        event.preventDefault();
 
         if (role) {
             form.put(`/admin/roles/${role.id}`, { preserveScroll: true });
         } else {
             form.post('/admin/roles', { preserveScroll: true });
         }
-    };
+    }
 
     return (
         <>
@@ -57,9 +60,13 @@ export default function RoleForm({ role, permissions }: RoleFormProps) {
                         </Link>
                     </Button>
                     <div className="flex flex-col gap-2">
-                        <h1 className="text-2xl font-semibold tracking-tight">{role ? (locked ? role.name : `Edit ${role.name}`) : 'New role'}</h1>
+                        <h1 className="text-2xl font-semibold tracking-tight">
+                            {role ? (locked ? role.name : `Edit ${role.name}`) : 'New role'}
+                        </h1>
                         {role && (
-                            <p className="text-muted-foreground">{role.users === 1 ? '1 person has' : `${role.users} people have`} this role.</p>
+                            <p className="text-muted-foreground">
+                                {role.users === 1 ? '1 person has' : `${role.users} people have`} this role.
+                            </p>
                         )}
                     </div>
                 </div>
@@ -74,7 +81,8 @@ export default function RoleForm({ role, permissions }: RoleFormProps) {
                 {role?.builtIn && !locked && (
                     <p className="flex items-start gap-2 rounded-lg bg-muted px-3 py-3 text-sm text-muted-foreground">
                         <Lock className="mt-0.5 size-4 shrink-0" />
-                        {role.name} is built in, so it keeps its name and can’t be deleted. You can still choose what it allows.
+                        {role.name} is built in, so it keeps its name and can’t be deleted. You can still choose what it
+                        allows.
                     </p>
                 )}
 
@@ -107,7 +115,10 @@ export default function RoleForm({ role, permissions }: RoleFormProps) {
                                 const id = `permission-${permission.value}`;
 
                                 return (
-                                    <li key={permission.value} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                                    <li
+                                        key={permission.value}
+                                        className="flex items-start gap-3 py-3 first:pt-0 last:pb-0"
+                                    >
                                         <Checkbox
                                             id={id}
                                             className="mt-0.5"
@@ -117,7 +128,9 @@ export default function RoleForm({ role, permissions }: RoleFormProps) {
                                         />
                                         <label htmlFor={id} className="flex flex-1 flex-col gap-1">
                                             <span className="font-medium">{permission.label}</span>
-                                            <span className="text-sm text-muted-foreground">{permission.description}</span>
+                                            <span className="text-sm text-muted-foreground">
+                                                {permission.description}
+                                            </span>
                                         </label>
                                     </li>
                                 );

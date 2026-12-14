@@ -12,7 +12,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { describeTimezone } from '@/lib/time';
-import type { AvailabilityWindow, EventStaffing, Interest, InterestRefusal, RosterEntry, StaffingPosition, StaffInterest } from '@/types/staffing';
+import type {
+    AvailabilityWindow,
+    EventStaffing,
+    Interest,
+    InterestRefusal,
+    RosterEntry,
+    StaffingPosition,
+    StaffInterest,
+} from '@/types/staffing';
 
 /**
  * Staffing by open interest on the event page: controllers show their interest and
@@ -29,9 +37,13 @@ export default function OpenInterest({ staffing }: { staffing: Extract<EventStaf
                 <>
                     {interest.mine && <InterestSummary interest={interest.mine} />}
                     {interest.refusal === 'not_controller' && (
-                        <p className="text-sm text-muted-foreground">You need a controller rating (S1 or above) to show interest.</p>
+                        <p className="text-sm text-muted-foreground">
+                            You need a controller rating (S1 or above) to show interest.
+                        </p>
                     )}
-                    {interest.refusal === 'sign_in_needed' && <SignInPrompt>Sign in to show your interest in controlling this event.</SignInPrompt>}
+                    {interest.refusal === 'sign_in_needed' && (
+                        <SignInPrompt>Sign in to show your interest in controlling this event.</SignInPrompt>
+                    )}
                     <PositionList positions={staffing.positions} />
                 </>
             )}
@@ -77,10 +89,16 @@ function InterestList({ interests }: { interests: StaffInterest[] }) {
                                 <tr key={item.id} className="align-top">
                                     <td className="px-4 py-3">
                                         <ControllerName controller={item.controller} />
-                                        {item.notes && <p className="mt-1 text-xs whitespace-pre-line text-muted-foreground">{item.notes}</p>}
+                                        {item.notes && (
+                                            <p className="mt-1 text-xs whitespace-pre-line text-muted-foreground">
+                                                {item.notes}
+                                            </p>
+                                        )}
                                     </td>
                                     <td className="px-4 py-3 font-mono">{item.callsigns.join(', ')}</td>
-                                    <td className="px-4 py-3 text-right font-mono whitespace-nowrap tabular-nums">{formatWindows(item.windows)}</td>
+                                    <td className="px-4 py-3 text-right font-mono whitespace-nowrap tabular-nums">
+                                        {formatWindows(item.windows)}
+                                    </td>
                                 </tr>
                             ))}
                         </tbody>
@@ -112,7 +130,15 @@ export function openInterestHint(staffing: Extract<EventStaffing, { mode: 'open_
     return hints[refusal ?? 'open'];
 }
 
-function InterestForm({ occurrenceId, positions, mine }: { occurrenceId: number; positions: StaffingPosition[]; mine: Interest | null }) {
+function InterestForm({
+    occurrenceId,
+    positions,
+    mine,
+}: {
+    occurrenceId: number;
+    positions: StaffingPosition[];
+    mine: Interest | null;
+}) {
     const { displayTimezone } = usePage().props;
     const form = useForm({
         positions: mine?.positionIds ?? [],
@@ -125,7 +151,9 @@ function InterestForm({ occurrenceId, positions, mine }: { occurrenceId: number;
     const toggle = (id: number) =>
         form.setData(
             'positions',
-            form.data.positions.includes(id) ? form.data.positions.filter((value) => value !== id) : [...form.data.positions, id],
+            form.data.positions.includes(id)
+                ? form.data.positions.filter((value) => value !== id)
+                : [...form.data.positions, id],
         );
 
     const setWindow = (index: number, field: 'from' | 'until', value: string) =>
@@ -134,10 +162,10 @@ function InterestForm({ occurrenceId, positions, mine }: { occurrenceId: number;
             form.data.windows.map((item, i) => (i === index ? { ...item, [field]: value } : item)),
         );
 
-    const submit = (event: FormEvent) => {
+    function submit(event: FormEvent) {
         event.preventDefault();
         form.put(`/occurrences/${occurrenceId}/interest`, { preserveScroll: true });
-    };
+    }
 
     return (
         <form onSubmit={submit} className="flex flex-col gap-6 rounded-xl bg-card p-4 ring-1 ring-foreground/10">
@@ -168,7 +196,9 @@ function InterestForm({ occurrenceId, positions, mine }: { occurrenceId: number;
                                     <span className="font-mono leading-5">{position.callsign}</span>
                                     <PositionNote note={position.note} />
                                 </span>
-                                <span className="ml-auto font-mono text-xs leading-5 text-muted-foreground">{position.frequency}</span>
+                                <span className="ml-auto font-mono text-xs leading-5 text-muted-foreground">
+                                    {position.frequency}
+                                </span>
                             </Label>
                         </Fragment>
                     ))}
@@ -177,9 +207,13 @@ function InterestForm({ occurrenceId, positions, mine }: { occurrenceId: number;
             </fieldset>
 
             <fieldset className="flex flex-col gap-2">
-                <legend className="mb-2 text-sm font-medium">When you're available ({describeTimezone(displayTimezone)})</legend>
+                <legend className="mb-2 text-sm font-medium">
+                    When you're available ({describeTimezone(displayTimezone)})
+                </legend>
                 {form.data.windows.length === 0 && (
-                    <p className="text-sm text-muted-foreground">Leave this empty if you're available for the whole event.</p>
+                    <p className="text-sm text-muted-foreground">
+                        Leave this empty if you're available for the whole event.
+                    </p>
                 )}
                 {form.data.windows.map((availability, index) => {
                     const fromError = errors[`windows.${index}.from`];
@@ -243,7 +277,11 @@ function InterestForm({ occurrenceId, positions, mine }: { occurrenceId: number;
             </fieldset>
 
             <Field label="Notes for Event Staff (optional)" error={form.errors.notes}>
-                <Textarea value={form.data.notes} maxLength={500} onChange={(event) => form.setData('notes', event.target.value)} />
+                <Textarea
+                    value={form.data.notes}
+                    maxLength={500}
+                    onChange={(event) => form.setData('notes', event.target.value)}
+                />
             </Field>
 
             <p className="text-xs text-muted-foreground">Only you, Event Staff and vACC Staff can see your interest.</p>
@@ -272,7 +310,8 @@ function InterestSummary({ interest }: { interest: Interest }) {
         <div className="flex flex-col gap-2 rounded-xl bg-card p-4 text-sm ring-1 ring-foreground/10">
             <span className="font-medium">Your interest</span>
             <span className="text-muted-foreground">
-                <span className="font-mono">{interest.callsigns.join(', ')}</span> · available {formatWindows(interest.windows)}
+                <span className="font-mono">{interest.callsigns.join(', ')}</span> · available{' '}
+                {formatWindows(interest.windows)}
             </span>
         </div>
     );
@@ -354,7 +393,9 @@ function RosterTable({ entries }: { entries: RosterEntry[] }) {
                                     <ControllerName controller={entry.controller} />
                                     <NotesIcon notes={entry.notes} className="ml-2" />
                                 </td>
-                                <td className="px-4 py-3 text-right font-mono whitespace-nowrap tabular-nums">{entry.time}</td>
+                                <td className="px-4 py-3 text-right font-mono whitespace-nowrap tabular-nums">
+                                    {entry.time}
+                                </td>
                             </tr>
                         </Fragment>
                     ))}

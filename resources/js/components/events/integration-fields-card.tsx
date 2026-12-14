@@ -15,7 +15,8 @@ export function IntegrationFieldsCard({ form, fields }: { form: EventForm; field
         return null;
     }
 
-    const setValue = (key: string, value: string) => form.setData('integration_fields', { ...data.integration_fields, [key]: value });
+    const setValue = (key: string, value: string) =>
+        form.setData('integration_fields', { ...data.integration_fields, [key]: value });
     const isRemoved = (key: string) => data.remove_integration_fields.includes(key);
     const setRemoved = (key: string, removed: boolean) =>
         form.setData((current) => ({
@@ -43,18 +44,29 @@ export function IntegrationFieldsCard({ form, fields }: { form: EventForm; field
                                 <Input
                                     type={field.secret ? 'password' : 'text'}
                                     autoComplete="off"
-                                    value={data.integration_fields[field.key] ?? (field.secret ? '' : (field.value ?? ''))}
+                                    value={
+                                        data.integration_fields[field.key] ?? (field.secret ? '' : (field.value ?? ''))
+                                    }
                                     onChange={(e) => setValue(field.key, e.target.value)}
                                     disabled={isRemoved(field.key)}
                                     placeholder={isSet ? 'Saved; paste a new one to replace it' : undefined}
                                     aria-invalid={!!error}
                                 />
-                                {field.description && <span className="text-xs font-normal text-muted-foreground">{field.description}</span>}
+                                {field.description && (
+                                    <span className="text-xs font-normal text-muted-foreground">
+                                        {field.description}
+                                    </span>
+                                )}
                             </Field>
                             {isSet && (
                                 <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                                     <span>{isRemoved(field.key) ? 'Removed when you save.' : field.status}</span>
-                                    <Button type="button" variant="ghost" size="sm" onClick={() => setRemoved(field.key, !isRemoved(field.key))}>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => setRemoved(field.key, !isRemoved(field.key))}
+                                    >
                                         {isRemoved(field.key) ? 'Keep it' : 'Remove'}
                                     </Button>
                                 </div>

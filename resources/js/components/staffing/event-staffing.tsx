@@ -26,7 +26,9 @@ export default function EventStaffing({ eventKey, staffing }: Props) {
                 action={
                     staffing.canManage && (
                         <Button variant="outline" size="sm" asChild>
-                            <Link href={`/events/${eventKey}/staffing?occurrence=${staffing.occurrence.id}`}>Manage staffing</Link>
+                            <Link href={`/events/${eventKey}/staffing?occurrence=${staffing.occurrence.id}`}>
+                                Manage staffing
+                            </Link>
                         </Button>
                     )
                 }

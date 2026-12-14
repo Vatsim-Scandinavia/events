@@ -63,7 +63,8 @@ type EditUserProps = {
     controller: ControllerStatus;
 };
 
-const describe = (assignment: Assignment) => (assignment.fir ? `${assignment.role} in ${assignment.fir.icao}` : assignment.role);
+const describe = (assignment: Assignment) =>
+    assignment.fir ? `${assignment.role} in ${assignment.fir.icao}` : assignment.role;
 
 export default function EditUser({ user, assignments, roles, firs, controller }: EditUserProps) {
     const confirm = useConfirm();
@@ -73,17 +74,18 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
     const picked = roles.find((role) => role.id === form.data.role_id);
     const places = picked?.grantableIn ?? [];
 
-    const add = (e: FormEvent) => {
-        e.preventDefault();
+    function add(event: FormEvent) {
+        event.preventDefault();
         form.post(`/admin/users/${user.id}/roles`, { preserveScroll: true, onSuccess: () => form.reset() });
-    };
+    }
 
-    const remove = async (assignment: Assignment) => {
+    async function remove(assignment: Assignment) {
         const confirmed = await confirm(
             isMe
                 ? {
                       title: `Remove ${describe(assignment)} from yourself?`,
-                      description: 'You may lose access to pages you can open now, and someone else would have to give it back.',
+                      description:
+                          'You may lose access to pages you can open now, and someone else would have to give it back.',
                       confirmLabel: 'Remove',
                       destructive: true,
                   }
@@ -98,7 +100,7 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
         if (confirmed) {
             router.delete(`/admin/users/${user.id}/roles/${assignment.id}`, { preserveScroll: true });
         }
-    };
+    }
 
     const details: [string, ReactNode][] = [
         ['VATSIM CID', user.cid ?? '—'],
@@ -140,7 +142,8 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
                     <CardHeader>
                         <CardTitle>Roles</CardTitle>
                         <CardDescription>
-                            A role applies across the hub, or only to one FIR’s events. A person can do everything any of their roles allows.
+                            A role applies across the hub, or only to one FIR’s events. A person can do everything any
+                            of their roles allows.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-6">
@@ -149,7 +152,10 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
                         ) : (
                             <ul className="flex flex-col divide-y">
                                 {assignments.map((assignment) => (
-                                    <li key={assignment.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                                    <li
+                                        key={assignment.id}
+                                        className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+                                    >
                                         <span className="flex flex-1 flex-wrap items-center gap-2">
                                             <span className="font-medium">{assignment.role}</span>
                                             {assignment.fir ? (
@@ -186,13 +192,15 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
                                     <NativeSelect
                                         aria-label="Role"
                                         value={form.data.role_id}
-                                        onChange={(e) => {
-                                            const role = roles.find((item) => item.id === Number(e.target.value));
+                                        onChange={(event) => {
+                                            const role = roles.find((item) => item.id === Number(event.target.value));
                                             // Keep the place if the new role can be given there, otherwise take the first place it can.
                                             form.setData((data) => {
                                                 const allowed = role?.grantableIn ?? [];
                                                 const current = data.fir_id === '' ? null : data.fir_id;
-                                                const place = allowed.includes(current) ? current : (allowed[0] ?? null);
+                                                const place = allowed.includes(current)
+                                                    ? current
+                                                    : (allowed[0] ?? null);
 
                                                 return { role_id: role?.id ?? '', fir_id: place ?? '' };
                                             });
@@ -203,7 +211,11 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
                                             Pick a role
                                         </option>
                                         {roles.map((role) => (
-                                            <option key={role.id} value={role.id} disabled={role.grantableIn.length === 0}>
+                                            <option
+                                                key={role.id}
+                                                value={role.id}
+                                                disabled={role.grantableIn.length === 0}
+                                            >
                                                 {role.name}
                                                 {role.grantableIn.length > 0 ? '' : ' (needs more than you have)'}
                                             </option>
@@ -214,7 +226,9 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
                                     <NativeSelect
                                         aria-label="Where it applies"
                                         value={form.data.fir_id}
-                                        onChange={(e) => form.setData('fir_id', e.target.value === '' ? '' : Number(e.target.value))}
+                                        onChange={(e) =>
+                                            form.setData('fir_id', e.target.value === '' ? '' : Number(e.target.value))
+                                        }
                                         disabled={!picked || picked.hubWideOnly}
                                     >
                                         {(!picked || places.includes(null)) && <option value="">Across the hub</option>}
@@ -233,7 +247,9 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
                                 </Button>
                             </div>
                             {picked && picked.permissions.length > 0 && (
-                                <span className="text-xs text-muted-foreground">Allows: {picked.permissions.join(', ')}</span>
+                                <span className="text-xs text-muted-foreground">
+                                    Allows: {picked.permissions.join(', ')}
+                                </span>
                             )}
                             <FieldError message={form.errors.role_id ?? form.errors.fir_id ?? errors.roles} />
                         </form>
@@ -246,9 +262,18 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
     );
 }
 
-const describeGrant = (grant: ControllerGrant) => (grant.fir ? `Controller in ${grant.fir.icao}` : 'Controller Hub-wide');
+const describeGrant = (grant: ControllerGrant) =>
+    grant.fir ? `Controller in ${grant.fir.icao}` : 'Controller Hub-wide';
 
-function ControllerCard({ user, controller, firs }: { user: AdminUser; controller: ControllerStatus; firs: EditUserProps['firs'] }) {
+function ControllerCard({
+    user,
+    controller,
+    firs,
+}: {
+    user: AdminUser;
+    controller: ControllerStatus;
+    firs: EditUserProps['firs'];
+}) {
     const confirm = useConfirm();
     const { errors } = usePage().props;
     const taken = controller.grants.map((grant) => grant.fir?.icao ?? null);
@@ -259,12 +284,12 @@ function ControllerCard({ user, controller, firs }: { user: AdminUser; controlle
     });
     const form = useForm({ fir_id: (places[0] ?? '') as number | '' });
 
-    const add = (e: FormEvent) => {
-        e.preventDefault();
+    function add(event: FormEvent) {
+        event.preventDefault();
         form.post(`/admin/users/${user.id}/controller-grants`, { preserveScroll: true });
-    };
+    }
 
-    const remove = async (grant: ControllerGrant) => {
+    async function remove(grant: ControllerGrant) {
         const confirmed = await confirm({
             title: `Remove ${describeGrant(grant)}?`,
             description: `${user.name} will no longer be able to staff those events, unless they’re a Controller there some other way.`,
@@ -275,25 +300,30 @@ function ControllerCard({ user, controller, firs }: { user: AdminUser; controlle
         if (confirmed) {
             router.delete(`/admin/users/${user.id}/controller-grants/${grant.id}`, { preserveScroll: true });
         }
-    };
+    }
 
     return (
         <Card>
             <CardHeader>
                 <CardTitle>Controller</CardTitle>
-                <CardDescription>Controllers may staff events: book shifts, show interest and be rostered, Hub-wide or in one FIR.</CardDescription>
+                <CardDescription>
+                    Controllers may staff events: book shifts, show interest and be rostered, Hub-wide or in one FIR.
+                </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-6">
                 <ul className="flex flex-col divide-y">
                     {controller.administrator && (
                         <li className="py-3 text-sm first:pt-0 last:pb-0">
-                            <span className="font-medium">Everywhere</span> <span className="text-muted-foreground">as an Administrator</span>
+                            <span className="font-medium">Everywhere</span>{' '}
+                            <span className="text-muted-foreground">as an Administrator</span>
                         </li>
                     )}
                     {controller.byRule && (
                         <li className="py-3 text-sm first:pt-0 last:pb-0">
                             <span className="font-medium">Hub-wide</span>{' '}
-                            <span className="text-muted-foreground">by the Controller Rule: rated S1 or above in the vACC’s subdivision</span>
+                            <span className="text-muted-foreground">
+                                by the Controller Rule: rated S1 or above in the vACC’s subdivision
+                            </span>
                         </li>
                     )}
                     {controller.grants.map((grant) => (
@@ -305,13 +335,18 @@ function ControllerCard({ user, controller, firs }: { user: AdminUser; controlle
                                         <Badge variant="outline" className="font-mono">
                                             {grant.fir.icao}
                                         </Badge>
-                                        <span className="text-muted-foreground">{grant.fir.name !== grant.fir.icao && grant.fir.name}</span>
+                                        <span className="text-muted-foreground">
+                                            {grant.fir.name !== grant.fir.icao && grant.fir.name}
+                                        </span>
                                     </span>
                                 ) : (
                                     <span className="text-sm font-medium">Hub-wide</span>
                                 )}
                                 {grant.fromSource ? (
-                                    <Badge variant="secondary" title="Given and taken away by the Integration deciding who is a Controller.">
+                                    <Badge
+                                        variant="secondary"
+                                        title="Given and taken away by the Integration deciding who is a Controller."
+                                    >
                                         From {controller.source ?? 'the Controller Source'}
                                     </Badge>
                                 ) : (
@@ -319,14 +354,21 @@ function ControllerCard({ user, controller, firs }: { user: AdminUser; controlle
                                 )}
                             </span>
                             {grant.canRemove && (
-                                <Button variant="ghost" size="sm" onClick={() => remove(grant)} aria-label={`Remove ${describeGrant(grant)}`}>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => remove(grant)}
+                                    aria-label={`Remove ${describeGrant(grant)}`}
+                                >
                                     <Trash2 />
                                 </Button>
                             )}
                         </li>
                     ))}
                     {!controller.administrator && !controller.byRule && controller.grants.length === 0 && (
-                        <li className="text-sm text-muted-foreground">Not a Controller anywhere, so they can’t staff events.</li>
+                        <li className="text-sm text-muted-foreground">
+                            Not a Controller anywhere, so they can’t staff events.
+                        </li>
                     )}
                 </ul>
 
@@ -338,7 +380,9 @@ function ControllerCard({ user, controller, firs }: { user: AdminUser; controlle
                                 <NativeSelect
                                     aria-label="Where they’re a Controller"
                                     value={form.data.fir_id}
-                                    onChange={(e) => form.setData('fir_id', e.target.value === '' ? '' : Number(e.target.value))}
+                                    onChange={(e) =>
+                                        form.setData('fir_id', e.target.value === '' ? '' : Number(e.target.value))
+                                    }
                                 >
                                     {places.includes(null) && <option value="">Hub-wide</option>}
                                     {firs

@@ -7,7 +7,17 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { formatDay, parseDay, toDay } from '@/lib/repeat';
 import { isUtc } from '@/lib/time';
 
-function TimeSelect({ value, onChange, label, zulu }: { value: string; onChange: (value: string) => void; label: string; zulu: boolean }) {
+function TimeSelect({
+    value,
+    onChange,
+    label,
+    zulu,
+}: {
+    value: string;
+    onChange: (value: string) => void;
+    label: string;
+    zulu: boolean;
+}) {
     const [hours, minutes] = value.split(':');
     const pad = (number: number) => String(number).padStart(2, '0');
     // Keep a minute that isn't on the 5-minute grid selectable.
@@ -15,7 +25,11 @@ function TimeSelect({ value, onChange, label, zulu }: { value: string; onChange:
 
     return (
         <div className="flex items-center gap-2">
-            <NativeSelect aria-label={`${label}, hour`} value={hours} onChange={(e) => onChange(`${e.target.value}:${minutes}`)}>
+            <NativeSelect
+                aria-label={`${label}, hour`}
+                value={hours}
+                onChange={(e) => onChange(`${e.target.value}:${minutes}`)}
+            >
                 {Array.from({ length: 24 }, (_, hour) => (
                     <option key={hour} value={pad(hour)}>
                         {pad(hour)}
@@ -23,7 +37,11 @@ function TimeSelect({ value, onChange, label, zulu }: { value: string; onChange:
                 ))}
             </NativeSelect>
             <span className="text-muted-foreground">:</span>
-            <NativeSelect aria-label={`${label}, minutes`} value={minutes} onChange={(e) => onChange(`${hours}:${e.target.value}`)}>
+            <NativeSelect
+                aria-label={`${label}, minutes`}
+                value={minutes}
+                onChange={(e) => onChange(`${hours}:${e.target.value}`)}
+            >
                 {minuteOptions.map((minute) => (
                     <option key={minute} value={minute}>
                         {minute}
@@ -35,14 +53,29 @@ function TimeSelect({ value, onChange, label, zulu }: { value: string; onChange:
     );
 }
 
-export function DatePicker({ value, min, label, onChange }: { value: string; min: string; label: string; onChange: (value: string) => void }) {
+export function DatePicker({
+    value,
+    min,
+    label,
+    onChange,
+}: {
+    value: string;
+    min: string;
+    label: string;
+    onChange: (value: string) => void;
+}) {
     const [open, setOpen] = useState(false);
     const selected = parseDay(value);
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button type="button" variant="outline" className="flex-1 justify-start font-normal" aria-label={`${label}: ${formatDay(value)}`}>
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1 justify-start font-normal"
+                    aria-label={`${label}: ${formatDay(value)}`}
+                >
                     <CalendarDays className="text-muted-foreground" />
                     {formatDay(value)}
                 </Button>
@@ -99,7 +132,12 @@ export function DateTimePicker({
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <Button type="button" variant="outline" className="w-full justify-start font-normal" aria-label={`${label}: ${text}`}>
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full justify-start font-normal"
+                    aria-label={`${label}: ${text}`}
+                >
                     <CalendarDays className="text-muted-foreground" />
                     {text}
                 </Button>

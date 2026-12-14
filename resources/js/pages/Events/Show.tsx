@@ -79,7 +79,10 @@ export default function EventsShow({ event, staffing, canEdit }: EventsShowProps
                         <div className="flex flex-wrap items-center gap-2">
                             <EventTypeBadge type={event.type} />
                             {event.draft && (
-                                <Badge variant="outline" title="Only staff who can view or manage this FIR’s events can see it until it’s published.">
+                                <Badge
+                                    variant="outline"
+                                    title="Only staff who can view or manage this FIR’s events can see it until it’s published."
+                                >
                                     Draft
                                 </Badge>
                             )}
@@ -120,7 +123,9 @@ export default function EventsShow({ event, staffing, canEdit }: EventsShowProps
                         </section>
                     )}
 
-                    {!cancelled && staffing.mode !== 'none' && <EventStaffing eventKey={event.key} staffing={staffing} />}
+                    {!cancelled && staffing.mode !== 'none' && (
+                        <EventStaffing eventKey={event.key} staffing={staffing} />
+                    )}
 
                     {!cancelled && staffing.mode === 'none' && staffing.canManage && (
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm ring-1 ring-foreground/10">
@@ -187,7 +192,9 @@ export default function EventsShow({ event, staffing, canEdit }: EventsShowProps
                                 {event.cancelled ? 'This event has been cancelled.' : 'This date has been cancelled.'}
                             </p>
                         ) : event.hasEnded ? (
-                            <p className="w-full rounded-lg bg-muted px-3 py-2 text-center text-sm text-muted-foreground">This event has finished.</p>
+                            <p className="w-full rounded-lg bg-muted px-3 py-2 text-center text-sm text-muted-foreground">
+                                This event has finished.
+                            </p>
                         ) : (
                             event.bookingUrl && (
                                 <Button className="w-full" asChild>
@@ -207,7 +214,9 @@ export default function EventsShow({ event, staffing, canEdit }: EventsShowProps
                             </Button>
                         )}
                         {!cancelled && !event.hasEnded && !event.bookingUrl && (
-                            <p className="text-center text-xs text-muted-foreground">No slot needed. Just show up and fly.</p>
+                            <p className="text-center text-xs text-muted-foreground">
+                                No slot needed. Just show up and fly.
+                            </p>
                         )}
                     </CardFooter>
                 </Card>
@@ -222,17 +231,18 @@ export default function EventsShow({ event, staffing, canEdit }: EventsShowProps
 function PublishButton({ event }: { event: HubEventDetail }) {
     const confirm = useConfirm();
 
-    const publish = async () => {
+    async function publish() {
         const confirmed = await confirm({
             title: `Publish ${event.name}?`,
-            description: 'Everyone will be able to see it on the events list. Published events can’t go back to being a Draft.',
+            description:
+                'Everyone will be able to see it on the events list. Published events can’t go back to being a Draft.',
             confirmLabel: 'Publish',
         });
 
         if (confirmed) {
             router.post(`/events/${event.key}/publish`, {}, { preserveScroll: true });
         }
-    };
+    }
 
     return (
         <Button size="sm" onClick={publish}>
@@ -246,11 +256,11 @@ EventsShow.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;
 
 const MINUTE = 60_000;
 
-const everyMinute = (tick: () => void) => {
+function everyMinute(tick: () => void) {
     const timer = setInterval(tick, MINUTE);
 
     return () => clearInterval(timer);
-};
+}
 
 // The viewer's clock to the minute. Null when rendered on the server, which can't know the
 // viewer's time zone or clock.
@@ -325,7 +335,7 @@ function OtherDates({ staffing }: { staffing: EventStaffingProps }) {
 function RouteRow({ route }: { route: EventRoute }) {
     const [copied, setCopied] = useState(false);
 
-    const copy = async () => {
+    async function copy() {
         try {
             await navigator.clipboard.writeText(route.route);
             setCopied(true);
@@ -333,7 +343,7 @@ function RouteRow({ route }: { route: EventRoute }) {
         } catch {
             // Clipboard access can be blocked; the route stays selectable either way.
         }
-    };
+    }
 
     return (
         <div className="flex flex-col gap-2 p-4">
@@ -345,12 +355,20 @@ function RouteRow({ route }: { route: EventRoute }) {
                     {route.mandatory && <Badge>Mandatory</Badge>}
                 </span>
                 {/* Pulled out by the button's own padding, so its label lines up with the route below. */}
-                <Button variant="ghost" size="sm" className="-mr-3" onClick={copy} aria-label={`Copy route from ${route.from} to ${route.to}`}>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    className="-mr-3"
+                    onClick={copy}
+                    aria-label={`Copy route from ${route.from} to ${route.to}`}
+                >
                     {copied ? <Check /> : <Copy />}
                     {copied ? 'Copied' : 'Copy'}
                 </Button>
             </div>
-            <code className="rounded-md bg-muted px-3 py-2 font-mono text-xs leading-relaxed break-words text-muted-foreground">{route.route}</code>
+            <code className="rounded-md bg-muted px-3 py-2 font-mono text-xs leading-relaxed break-words text-muted-foreground">
+                {route.route}
+            </code>
         </div>
     );
 }
