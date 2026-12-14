@@ -11,19 +11,21 @@ use Inertia\Inertia;
 /**
  * Publishing and hiding a roster. Its slots are saved with the staffing plan.
  */
-class RosterController extends Controller
+class RosterPublicationsController extends Controller
 {
-    public function publish(EventOccurrence $occurrence): RedirectResponse
+    public function store(EventOccurrence $occurrence): RedirectResponse
     {
         Gate::authorize('manageStaffing', $occurrence->event);
+
         $occurrence->publishRoster();
 
         return Inertia::flash('success', 'The roster is published.')->back();
     }
 
-    public function unpublish(EventOccurrence $occurrence): RedirectResponse
+    public function destroy(EventOccurrence $occurrence): RedirectResponse
     {
         Gate::authorize('manageStaffing', $occurrence->event);
+
         $occurrence->unpublishRoster();
 
         return Inertia::flash('success', 'The roster is hidden again.')->back();
