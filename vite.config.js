@@ -1,7 +1,7 @@
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
 import laravel from 'laravel-vite-plugin';
-import { bunny } from 'laravel-vite-plugin/fonts';
+import { fontsource } from 'laravel-vite-plugin/fonts';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import inertia from '@inertiajs/vite';
@@ -11,12 +11,13 @@ export default defineConfig({
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
             refresh: true,
+            // Read from node_modules, so a build never depends on a font CDN being reachable.
             fonts: [
-                bunny('Roboto', {
+                fontsource('Roboto', {
                     weights: [400, 500, 600],
                 }),
                 // For ICAO codes, callsigns and times, so they look the same on every system.
-                bunny('Roboto Mono', {
+                fontsource('Roboto Mono', {
                     weights: [400, 500],
                 }),
             ],

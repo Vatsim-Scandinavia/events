@@ -12,6 +12,8 @@
         "test": "vitest run"
     },
     "devDependencies": {
+        "@fontsource/roboto": "^5.3.1",
+        "@fontsource/roboto-mono": "^5.3.1",
         "@inertiajs/vite": "^3.9.1",
         "@tailwindcss/vite": "^4.0.0",
         "@testing-library/react": "^16.3.3",
