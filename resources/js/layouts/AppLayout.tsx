@@ -184,39 +184,66 @@ function UserMenu({ user }: { user: AuthUser }) {
     );
 }
 
+// How long a success message stays up. Errors stay until they're dismissed.
+const successDuration = 6000;
+
 // The outcome of the last action: a success message or a rule the server refused it on.
+// Floats over the page, so it doesn't push the content down.
 function Notices() {
     const { flash, props } = usePage();
     const error = generalErrorKeys.map((key) => props.errors[key]).find(Boolean);
     const message = error ?? flash.success;
-    const [dismissed, setDismissed] = useState<string | null>(null);
+    // What is on screen, kept after it closes until it has eased out.
+    const [notice, setNotice] = useState<{ message: string; isError: boolean } | null>(null);
+    const [open, setOpen] = useState(false);
 
-    useEffect(() => setDismissed(null), [message]);
+    // Every response brings new flash and errors objects, so the same message twice in a row shows again.
+    useEffect(() => {
+        setOpen(!!message);
 
-    if (!message || dismissed === message) {
+        if (!message) {
+            return;
+        }
+
+        setNotice({ message, isError: !!error });
+
+        if (error) {
+            return;
+        }
+
+        const timer = setTimeout(() => setOpen(false), successDuration);
+
+        return () => clearTimeout(timer);
+    }, [message, error, flash, props.errors]);
+
+    if (!notice) {
         return null;
     }
 
     return (
-        <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
+        <div className="pointer-events-none fixed inset-x-0 top-20 z-30 flex justify-center px-4">
             <div
-                role={error ? 'alert' : 'status'}
+                role={notice.isError ? 'alert' : 'status'}
+                onAnimationEnd={() => !open && setNotice(null)}
                 className={cn(
-                    'flex items-start gap-3 rounded-lg px-3 py-2.5 text-sm ring-1',
-                    error
-                        ? 'bg-destructive/10 text-destructive ring-destructive/30'
-                        : 'bg-success/10 text-success ring-success/30',
+                    'flex w-full max-w-md items-start gap-3 rounded-lg bg-popover px-3 py-2.5 text-sm shadow-lg ring-1',
+                    // Without motion the animation still runs, instantly, so its end still takes the notice away.
+                    'duration-200 motion-reduce:duration-0',
+                    open
+                        ? 'pointer-events-auto animate-in ease-out fade-in slide-in-from-top-4'
+                        : 'animate-out ease-in fill-mode-forwards fade-out slide-out-to-top-4',
+                    notice.isError ? 'text-destructive ring-destructive/50' : 'text-success ring-success/50',
                 )}
             >
-                {error ? (
+                {notice.isError ? (
                     <CircleAlert className="mt-0.5 size-4 shrink-0" />
                 ) : (
                     <CircleCheck className="mt-0.5 size-4 shrink-0" />
                 )}
-                <p className="flex-1">{message}</p>
+                <p className="flex-1">{notice.message}</p>
                 <button
                     type="button"
-                    onClick={() => setDismissed(message)}
+                    onClick={() => setOpen(false)}
                     aria-label="Dismiss"
                     className="opacity-70 hover:opacity-100"
                 >
