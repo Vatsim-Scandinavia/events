@@ -36,8 +36,6 @@ class StaffingPresenter
     public function __construct(
         private DisplayTime $display,
         private Integrations $integrations,
-        private ShiftBookings $shiftBookings,
-        private StaffingInterests $staffingInterests,
         private Controllers $controllers,
     ) {}
 
@@ -48,21 +46,21 @@ class StaffingPresenter
      */
     public function forEventPage(Event $event, EventOccurrence $occurrence, ?User $viewer): array
     {
-        // vACC Staff may see what staffing managers see, without changing anything.
-        $canSeeAsStaff = (bool) $viewer?->can('viewStaffing', $event);
+        $eligibility = StaffingEligibility::for($occurrence, $viewer);
+        $canSeeAsStaff = $eligibility->seesStaffingAsStaff();
         $roster = Roster::of($occurrence, $viewer);
         $notes = $viewer !== null ? $this->notes($occurrence) : [];
         // A controller hears what they should know before working each position.
-        $noteFor = $viewer?->can('staff', $event) ? $viewer : null;
+        $noteFor = $eligibility->isController() ? $viewer : null;
 
         $staffing = [
             'mode' => $event->staffing_mode->value,
             // Staff see a Draft's staffing, but controllers can't staff it until it's published.
             'draft' => $event->isDraft(),
-            'canManage' => (bool) $viewer?->can('manageStaffing', $event),
+            'canManage' => $eligibility->canManage(),
             'viewer' => [
                 'signedIn' => $viewer !== null,
-                'eligible' => (bool) $viewer?->can('staff', $event),
+                'eligible' => $eligibility->isController(),
             ],
             'occurrence' => $this->occurrence($occurrence),
             'occurrences' => $event->occurrences->map(fn (EventOccurrence $item) => $this->occurrence($item))->all(),
@@ -72,7 +70,7 @@ class StaffingPresenter
             StaffingMode::Shifts => [
                 ...$staffing,
                 // Why the viewer can't book here, if they can't, so the page explains it.
-                'booking' => ['refusal' => $this->shiftBookings->refusal($viewer, $occurrence)?->value],
+                'booking' => ['refusal' => $eligibility->toBook()?->toArray()],
                 'positions' => $roster->items()
                     ->groupBy(fn (RosterItem $item) => $item->position->id)
                     ->map(fn (Collection $items) => [
@@ -88,7 +86,7 @@ class StaffingPresenter
                 'interest' => [
                     'state' => $occurrence->interestWindowState(),
                     // Why the viewer can't show interest here, if they can't, so the page explains it.
-                    'refusal' => $this->staffingInterests->refusal($viewer, $occurrence)?->value,
+                    'refusal' => $eligibility->toShowInterest()?->toArray(),
                     'opensAt' => $this->moment($occurrence->interestOpensAt()),
                     'closesAt' => $this->moment($occurrence->interestClosesAt()),
                     'mine' => $viewer ? $this->interest($occurrence->interests()->where('user_id', $viewer->id)->first()) : null,

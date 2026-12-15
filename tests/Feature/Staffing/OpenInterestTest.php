@@ -188,7 +188,7 @@ class OpenInterestTest extends TestCase
             ->get("/events/{$this->event->getRouteKey()}")
             ->assertInertia(fn (Assert $page) => $page
                 ->where('staffing.interest.state', 'open')
-                ->where('staffing.interest.refusal', 'cancelled')
+                ->where('staffing.interest.refusal.reason', 'cancelled')
             );
     }
 

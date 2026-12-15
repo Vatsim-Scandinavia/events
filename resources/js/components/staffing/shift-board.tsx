@@ -7,7 +7,7 @@ import SignInPrompt from '@/components/staffing/sign-in-prompt';
 import { NotesIcon, PositionNote } from '@/components/staffing/staffing-notes';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import type { BookingRefusal, EventStaffing, PositionWithShifts, Shift } from '@/types/staffing';
+import type { EventStaffing, PositionWithShifts, Shift } from '@/types/staffing';
 
 /**
  * Staffing by shifts on the event page: controllers book a free shift on a position.
@@ -18,7 +18,7 @@ export default function ShiftBoard({ staffing }: { staffing: Extract<EventStaffi
 
     return (
         <>
-            {refusal === 'sign_in_needed' && <SignInPrompt>Sign in to book a shift.</SignInPrompt>}
+            {refusal?.reason === 'sign_in_needed' && <SignInPrompt>{refusal.message}</SignInPrompt>}
             {staffing.positions.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Positions for this event haven't been set up yet.</p>
             ) : (
@@ -32,18 +32,13 @@ export default function ShiftBoard({ staffing }: { staffing: Extract<EventStaffi
  * What the section's description says about booking, or null when a sign-in prompt says it instead.
  */
 export function shiftBoardHint(staffing: Extract<EventStaffing, { mode: 'shifts' }>): string | null {
-    const hints: Record<BookingRefusal | 'open', string | null> = {
-        draft: 'Controllers can book shifts once the event is published.',
-        started: 'Booking closed when the event started.',
-        cancelled: 'This date has been cancelled.',
-        not_next_date: 'Shifts open for this date once the one before it is over.',
-        not_shifts: null,
-        sign_in_needed: null,
-        not_controller: 'You need a controller rating (S1 or above) to book shifts.',
-        open: 'Pick a free shift to book it. You can cancel until the event starts.',
-    };
+    const { refusal } = staffing.booking;
 
-    return hints[staffing.booking.refusal ?? 'open'];
+    if (refusal === null) {
+        return 'Pick a free shift to book it. You can cancel until the event starts.';
+    }
+
+    return refusal.reason === 'sign_in_needed' ? null : refusal.message;
 }
 
 // One row per shift, with each position's callsign spanning its shifts, so positions with

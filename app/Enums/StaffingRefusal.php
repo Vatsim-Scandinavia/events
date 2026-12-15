@@ -3,16 +3,19 @@
 namespace App\Enums;
 
 /**
- * Why someone can't show Staffing Interest in a date right now. Reasons about the date come
- * before reasons about the person (see StaffingInterests::refusal).
+ * Why someone can't book a shift, show Staffing Interest or withdraw it on a date right now.
+ * Reasons about the date come before reasons about the person (see StaffingEligibility).
  */
-enum InterestRefusal: string
+enum StaffingRefusal: string
 {
     /** The Event isn't published yet. */
     case Draft = 'draft';
 
-    /** The Event isn't staffed through Staffing Interest. */
-    case NotInterest = 'not_interest';
+    /** The Event isn't staffed the way that was asked for: through shifts, or through Staffing Interest. */
+    case OtherMode = 'other_mode';
+
+    /** Booking closed when the date started. */
+    case Started = 'started';
 
     /** The date, or the whole Event, has been cancelled. */
     case Cancelled = 'cancelled';
@@ -31,4 +34,12 @@ enum InterestRefusal: string
 
     /** The person may not control on this Event: no role lets them, across the Hub or in its FIR. */
     case NotController = 'not_controller';
+
+    /**
+     * Whether the refusal is about who is asking rather than the date, so it is an authorization failure.
+     */
+    public function isAboutThePerson(): bool
+    {
+        return $this === self::SignInNeeded || $this === self::NotController;
+    }
 }
