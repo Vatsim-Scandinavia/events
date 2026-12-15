@@ -371,6 +371,26 @@ class StaffingSetupTest extends TestCase
         $this->assertSame([30, 150], [$keep->fresh()->starts_offset, $keep->fresh()->ends_offset]);
     }
 
+    public function test_saving_a_plan_leaves_other_events_shifts_and_bookings_alone(): void
+    {
+        $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
+        $tower = $this->event->positions()->create(['callsign' => 'EKCH_TWR']);
+        $other = Event::factory()->withShifts()->create();
+        $otherShift = $other->positions()->create(['callsign' => 'ESSA_TWR'])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        $otherBooking = $otherShift->bookings()->create([
+            'event_occurrence_id' => $other->occurrences()->sole()->id,
+            'user_id' => User::factory()->controller()->create()->id,
+        ]);
+
+        $this->savePlan([
+            'positions' => [['key' => $tower->id, 'callsign' => 'EKCH_TWR']],
+            'shifts' => [['position' => $tower->id, 'start' => 0, 'end' => 120]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertModelExists($otherShift);
+        $this->assertModelExists($otherBooking);
+    }
+
     public function test_a_shift_of_another_event_cannot_be_moved_through_this_plan(): void
     {
         $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
@@ -413,6 +433,30 @@ class StaffingSetupTest extends TestCase
         $this->assertSame(60, $first->fresh()->starts_offset);
         $this->assertModelMissing($firstBooking);
         $this->assertModelMissing($secondBooking);
+    }
+
+    public function test_moving_a_booked_shift_leaves_the_bookings_on_other_shifts_alone(): void
+    {
+        $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
+        $tower = $this->event->positions()->create(['callsign' => 'EKCH_TWR']);
+        $moved = $tower->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        $kept = $tower->shifts()->create(['starts_offset' => 120, 'ends_offset' => 240]);
+        $occurrence = $this->event->occurrences()->sole();
+        $movedBooking = $moved->bookings()->create(['event_occurrence_id' => $occurrence->id, 'user_id' => User::factory()->controller()->create()->id]);
+        $keptBooking = $kept->bookings()->create(['event_occurrence_id' => $occurrence->id, 'user_id' => User::factory()->controller()->create()->id]);
+        $other = Event::factory()->withShifts()->create();
+        $otherBooking = $other->positions()->create(['callsign' => 'ESSA_TWR'])
+            ->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120])
+            ->bookings()->create(['event_occurrence_id' => $other->occurrences()->sole()->id, 'user_id' => User::factory()->controller()->create()->id]);
+
+        $this->savePlan(['positions' => [['key' => $tower->id, 'callsign' => 'EKCH_TWR']], 'shifts' => [
+            ['id' => $moved->id, 'position' => $tower->id, 'start' => 0, 'end' => 60],
+            ['id' => $kept->id, 'position' => $tower->id, 'start' => 120, 'end' => 240],
+        ]])->assertSessionHasNoErrors();
+
+        $this->assertModelMissing($movedBooking);
+        $this->assertModelExists($keptBooking);
+        $this->assertModelExists($otherBooking);
     }
 
     public function test_shift_positions_stay_hidden_from_controllers_until_they_have_a_shift(): void
