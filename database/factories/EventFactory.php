@@ -37,6 +37,18 @@ class EventFactory extends Factory
     }
 
     /**
+     * Every event has at least one occurrence: the one on its own dates. EventAuthoring adds it
+     * when staff create an event.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(fn (Event $event) => $event->occurrences()->create([
+            'starts_at' => $event->starts_at,
+            'ends_at' => $event->ends_at,
+        ]));
+    }
+
+    /**
      * A Draft, not yet published.
      */
     public function draft(): static

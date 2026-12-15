@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\RepeatInterval;
 use App\Models\Event;
 use App\Services\Staffing\EventSchedule;
+use App\Services\Staffing\ScheduleInput;
 use App\Services\Staffing\Staffing;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -32,7 +33,7 @@ class ExtendRepeatingEventsCommand extends Command
             $this->info("Extending event id `{$event->id}`...");
 
             try {
-                $planned = $schedule->plan($event, $event->starts_at, $event->ends_at, $event->timezone, $event->repeats, null, null);
+                $planned = $schedule->plan($event, ScheduleInput::of($event));
             } catch (ValidationException $exception) {
                 // A rule that no longer fits the event (e.g. shifts longer than it) waits for staff to fix it.
                 $this->warn("{$event->name}: ".collect($exception->errors())->flatten()->first());

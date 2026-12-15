@@ -9,27 +9,23 @@ use App\Models\EventOccurrence;
 use App\Models\EventType;
 use App\Models\Fir;
 use App\Services\DisplayTime;
+use App\Services\EventAuthoring;
 use App\Services\EventBanners;
 use App\Services\Integrations\EventField;
-use App\Services\Integrations\EventFields;
-use App\Services\Integrations\Integrations;
 use App\Services\Staffing\EventSchedule;
 use App\Services\Staffing\Staffing;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
-use Throwable;
 
 /**
  * Event Staff's pages for creating, editing and deleting events.
  */
 class EventManagementController extends Controller
 {
-    public function create(Integrations $integrations): Response
+    public function create(EventAuthoring $authoring): Response
     {
         return Inertia::render('Events/Form', [
             'event' => null,
@@ -37,40 +33,20 @@ class EventManagementController extends Controller
             'firs' => $this->firs(),
             'timezones' => DateTimeZone::listIdentifiers(),
             'maxDates' => EventSchedule::MaxDates,
-            'integrationFields' => $this->integrationFields($integrations, null),
+            'integrationFields' => $authoring->integrationFields(null)->map(fn (EventField $field) => $field->toArray())->all(),
         ]);
     }
 
-    public function store(EventRequest $request, EventSchedule $schedule, EventBanners $banners, Integrations $integrations): RedirectResponse
+    public function store(EventRequest $request, EventAuthoring $authoring): RedirectResponse
     {
-        $dates = $request->plan($schedule, null);
-        $banner = $request->hasFile('banner') ? $banners->store($request->file('banner')) : null;
-
-        $event = $this->discardingBannerOnFailure($banners, $banner, fn () => DB::transaction(function () use ($request, $dates, $banner, $integrations) {
-            // Creating the event adds its first date; the repeats follow.
-            $event = Event::create([
-                ...$request->details(),
-                ...$request->repeatRule(),
-                ...$request->firstSpan(),
-                'banner_path' => $banner,
-            ]);
-
-            $dates->slice(1)->each(fn (array $date) => $event->occurrences()->create([
-                'starts_at' => $date['starts_at'],
-                'ends_at' => $date['ends_at'],
-            ]));
-
-            $this->saveIntegrationFields($request, $event, $integrations);
-
-            return $event;
-        }));
+        $event = $authoring->save(null, $request->eventInput());
 
         Inertia::flash('success', 'Draft created. Publish it when it’s ready for everyone to see.');
 
         return redirect()->route('events.show', $event);
     }
 
-    public function edit(Event $event, EventBanners $banners, Integrations $integrations): Response
+    public function edit(Event $event, EventBanners $banners, EventAuthoring $authoring): Response
     {
         Gate::authorize('update', $event);
 
@@ -116,31 +92,13 @@ class EventManagementController extends Controller
             'firs' => $this->firs($event),
             'timezones' => DateTimeZone::listIdentifiers(),
             'maxDates' => EventSchedule::MaxDates,
-            'integrationFields' => $this->integrationFields($integrations, $event),
+            'integrationFields' => $authoring->integrationFields($event)->map(fn (EventField $field) => $field->toArray())->all(),
         ]);
     }
 
-    public function update(EventRequest $request, Event $event, EventSchedule $schedule, Staffing $staffing, EventBanners $banners, Integrations $integrations): RedirectResponse
+    public function update(EventRequest $request, Event $event, EventAuthoring $authoring): RedirectResponse
     {
-        $dates = $request->plan($schedule, $event);
-        $previous = $event->banner_path;
-        $banner = match (true) {
-            $request->hasFile('banner') => $banners->store($request->file('banner')),
-            $request->boolean('remove_banner') => null,
-            default => $previous,
-        };
-
-        $uploaded = $request->hasFile('banner') ? $banner : null;
-
-        $this->discardingBannerOnFailure($banners, $uploaded, fn () => DB::transaction(function () use ($request, $event, $staffing, $dates, $banner, $integrations) {
-            $event->update([...$request->details(), ...$request->repeatRule(), ...$request->firstSpan(), 'banner_path' => $banner]);
-            $staffing->reschedule($event, $dates);
-            $this->saveIntegrationFields($request, $event, $integrations);
-        }));
-
-        if ($banner !== $previous) {
-            $banners->delete($previous);
-        }
+        $authoring->save($event, $request->eventInput());
 
         Inertia::flash('success', 'Event saved.');
 
@@ -156,54 +114,6 @@ class EventManagementController extends Controller
         Inertia::flash('success', "{$event->name} was deleted.");
 
         return redirect('/events');
-    }
-
-    /**
-     * Run the save, deleting a just-uploaded banner if it fails so no file is left behind.
-     *
-     * @template T
-     *
-     * @param  callable(): T  $save
-     * @return T
-     */
-    private function discardingBannerOnFailure(EventBanners $banners, ?string $uploaded, callable $save): mixed
-    {
-        try {
-            return $save();
-        } catch (Throwable $e) {
-            $banners->delete($uploaded);
-
-            throw $e;
-        }
-    }
-
-    /**
-     * Hand each Integration feature the values of its own fields on the form.
-     */
-    private function saveIntegrationFields(EventRequest $request, Event $event, Integrations $integrations): void
-    {
-        $values = array_filter((array) $request->validated('integration_fields', []), fn (mixed $value) => filled($value));
-        $removed = (array) $request->validated('remove_integration_fields', []);
-
-        foreach ($integrations->eventFields() as $feature) {
-            $keys = collect($feature->eventFields($event))->map(fn (EventField $field) => $field->key)->all();
-
-            $feature->saveEventFields($event, Arr::only($values, $keys), array_values(array_intersect($removed, $keys)));
-        }
-    }
-
-    /**
-     * The fields Integration features add to the form, as the page shows them.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function integrationFields(Integrations $integrations, ?Event $event): array
-    {
-        return collect($integrations->eventFields())
-            ->flatMap(fn (EventFields $feature) => $feature->eventFields($event))
-            ->map(fn (EventField $field) => $field->toArray())
-            ->values()
-            ->all();
     }
 
     /**

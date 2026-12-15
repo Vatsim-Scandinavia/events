@@ -17,7 +17,7 @@ export type ScheduleInput = {
     repeat_until: string;
 };
 
-// Mirrors EventManagementController@preview: each date the schedule gives the event, with the
+// Mirrors PreviewEventScheduleController: each date the schedule gives the event, with the
 // existing date that moves there (if any), and the existing dates saving would delete.
 export type SchedulePreview = { dates: { date: string; id: number | null }[]; removed: number[] };
 

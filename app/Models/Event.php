@@ -87,18 +87,10 @@ class Event extends Model
     }
 
     /**
-     * Every event has at least one occurrence: the one on its own dates. Deleting an
-     * event removes its banner file.
+     * Deleting an event removes its banner file.
      */
     protected static function booted(): void
     {
-        static::created(function (Event $event) {
-            $event->occurrences()->create([
-                'starts_at' => $event->starts_at,
-                'ends_at' => $event->ends_at,
-            ]);
-        });
-
         static::deleted(fn (Event $event) => app(EventBanners::class)->delete($event->banner_path));
     }
 
