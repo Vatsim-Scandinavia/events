@@ -85,6 +85,10 @@ _Avoid_: Signup, application, booking (that is a Shift Booking)
 The stretches of time during one Occurrence a Controller says they can work, given as part of their Staffing Interest.
 _Avoid_: Interest window (that is when Staffing Interest can be shown), slot
 
+**Staffing change**:
+A write that changes who works which position when, on one or more Occurrences: a Shift Booking made or cancelled, the staffing plan saved, a Roster published or unpublished, the staffing mode switched, an Event published, or Occurrences added, moved, cancelled, restored or removed. Integrations follow every one.
+_Avoid_: Staffing update, roster change (a Roster is only one part of it)
+
 ## Discord
 
 **Hub message**:
