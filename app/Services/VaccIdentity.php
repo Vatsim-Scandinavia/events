@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Storage;
  *
  * Each detail comes from the server's environment when it is set there, which locks it.
  * Otherwise it is whatever an admin saved on the settings page, and failing that a default.
+ *
+ * The cache is memoized, so a page asks it for each key only once. Whatever changes a key must
+ * forget it through Cache::memo() too, or the rest of the request keeps the old value.
  */
 class VaccIdentity
 {
@@ -52,7 +55,7 @@ class VaccIdentity
             'name' => $value('name') ?? self::DefaultName,
             'division' => $value('division'),
             'subdivision' => $value('subdivision'),
-            'firs' => Cache::rememberForever(self::FirsCacheKey, fn () => Fir::query()->orderBy('icao')->get(['icao', 'name'])->toArray()),
+            'firs' => Cache::memo()->rememberForever(self::FirsCacheKey, fn () => Fir::query()->orderBy('icao')->get(['icao', 'name'])->toArray()),
             'website' => $value('website'),
             'logo' => $this->url($this->logo()['logo'] ?? null),
         ];
@@ -147,7 +150,7 @@ class VaccIdentity
     {
         $this->write($key, $value);
 
-        Cache::forget(self::CacheKey);
+        Cache::memo()->forget(self::CacheKey);
     }
 
     /**
@@ -169,7 +172,7 @@ class VaccIdentity
      */
     private function stored(): array
     {
-        return Cache::rememberForever(self::CacheKey, fn () => SiteSetting::query()->pluck('value', 'key')->all());
+        return Cache::memo()->rememberForever(self::CacheKey, fn () => SiteSetting::query()->pluck('value', 'key')->all());
     }
 
     private function url(?string $path): ?string

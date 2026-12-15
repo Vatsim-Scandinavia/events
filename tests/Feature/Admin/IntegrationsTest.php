@@ -415,6 +415,18 @@ class IntegrationsTest extends TestCase
         $this->assertTrue($events['integrations:fake.roster']->filtersPass(app()));
     }
 
+    public function test_a_save_counts_at_once_even_after_the_settings_were_read(): void
+    {
+        $integrations = app(Integrations::class);
+        $fake = $integrations->find('fake');
+        $this->assertFalse($integrations->isEnabled($fake));
+
+        $integrations->save($fake, ['url' => 'https://fake.example'], enabled: true, features: ['roster'], removalLimit: 10);
+
+        $this->assertTrue($integrations->isEnabled($fake));
+        $this->assertSame(10, $integrations->removalLimit($fake));
+    }
+
     /**
      * @param  list<string>  $features
      */
@@ -427,6 +439,7 @@ class IntegrationsTest extends TestCase
             'settings' => ['url' => 'https://fake.example', 'token' => 's3cret-token'],
             'removal_limit' => $removalLimit,
         ]);
+        $this->startNewRequest();
     }
 
     /**

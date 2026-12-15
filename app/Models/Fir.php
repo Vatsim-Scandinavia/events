@@ -35,8 +35,8 @@ class Fir extends Model
             $fir->roleAssignments()->delete();
             $fir->controllerGrants()->delete();
         });
-        static::saved(fn () => Cache::forget(VaccIdentity::FirsCacheKey));
-        static::deleted(fn () => DB::afterCommit(fn () => Cache::forget(VaccIdentity::FirsCacheKey)));
+        static::saved(fn () => Cache::memo()->forget(VaccIdentity::FirsCacheKey));
+        static::deleted(fn () => DB::afterCommit(fn () => Cache::memo()->forget(VaccIdentity::FirsCacheKey)));
     }
 
     /**

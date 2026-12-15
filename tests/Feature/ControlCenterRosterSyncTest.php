@@ -336,6 +336,7 @@ class ControlCenterRosterSyncTest extends TestCase
             'settings' => ['url' => 'https://cc.example', 'token' => 'cc-key', 'areas' => $areas],
             'removal_limit' => $removalLimit,
         ]);
+        $this->startNewRequest();
     }
 
     /**

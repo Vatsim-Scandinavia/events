@@ -5,6 +5,7 @@ namespace App\Services\Staffing;
 use App\Models\EventOccurrence;
 use App\Models\EventPosition;
 use App\Models\User;
+use Illuminate\Support\Collection;
 
 /**
  * Something other than the core that has a word to say about staffing, shown next to it but
@@ -22,8 +23,12 @@ interface StaffingNotes
     public function staffingNotes(EventOccurrence $occurrence): array;
 
     /**
-     * What the controller should know before working the position, such as a missing
-     * endorsement. Null when there's nothing to say, or it can't tell.
+     * What the controller should know before working each of one event's positions, such as a
+     * missing endorsement, keyed by position id. Positions with nothing to say, or that it can't
+     * tell about, are left out. Asked once for them all, so it needn't query for each.
+     *
+     * @param  Collection<int, EventPosition>  $positions
+     * @return array<int, string>
      */
-    public function positionNote(User $controller, EventPosition $position): ?string;
+    public function positionNotes(User $controller, Collection $positions): array;
 }

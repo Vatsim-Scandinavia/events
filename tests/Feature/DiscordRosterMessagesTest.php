@@ -563,6 +563,7 @@ class DiscordRosterMessagesTest extends TestCase
             'features' => $features,
             'settings' => $settings,
         ]);
+        $this->startNewRequest();
     }
 
     /**

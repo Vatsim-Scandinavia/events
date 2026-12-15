@@ -17,4 +17,13 @@ abstract class TestCase extends BaseTestCase
 
         parent::tearDown();
     }
+
+    /**
+     * Forget what the Hub remembers for a single request or queued job, as happens between two
+     * of them. Needed after writing straight to a table the Hub has already read.
+     */
+    protected function startNewRequest(): void
+    {
+        $this->app->forgetScopedInstances();
+    }
 }

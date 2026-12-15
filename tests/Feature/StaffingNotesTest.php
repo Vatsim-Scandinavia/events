@@ -213,5 +213,6 @@ class StaffingNotesTest extends TestCase
             'features' => $features,
             'settings' => ['url' => 'https://cc.example', 'token' => 'cc-key', 'areas' => "denmark = EKDK\nnorway = ENOR"],
         ]);
+        $this->startNewRequest();
     }
 }
