@@ -318,5 +318,6 @@ class DiscordClearRosterChannelsTest extends TestCase
             'features' => $features,
             'settings' => ['bot_token' => FakeDiscord::BotToken],
         ]);
+        $this->startNewRequest();
     }
 }

@@ -81,7 +81,7 @@ class Roster
     private static function shifts(EventOccurrence $occurrence): Collection
     {
         $event = $occurrence->event;
-        $positions = $event->positions()->with('shifts')->get();
+        $positions = $event->loadMissing('positions.shifts')->positions;
         $sections = $event->sectionsFor($positions);
         $bookings = $occurrence->bookings()->chaperone('occurrence')->with('user')->get()->keyBy('position_shift_id');
 
@@ -100,7 +100,7 @@ class Roster
     private static function entries(EventOccurrence $occurrence): Collection
     {
         $event = $occurrence->event;
-        $positions = $event->positions()->get();
+        $positions = $event->positions;
         $sections = $event->sectionsFor($positions);
         $order = $positions->pluck('id')->flip();
         $positions = $positions->keyBy('id');

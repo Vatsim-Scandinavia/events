@@ -148,13 +148,20 @@ class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syn
         return $notes;
     }
 
-    public function positionNote(User $controller, EventPosition $position): ?string
+    public function positionNotes(User $controller, Collection $positions): array
     {
-        if (! Member::query()->exists()) {
-            return null;
+        $member = Member::query()->find($controller->id);
+
+        if ($member === null) {
+            return [];
         }
 
-        return (new Coverage($this->areas()))->problem(Member::query()->find($controller->id), $position->callsign, $position->event->fir->icao);
+        $coverage = new Coverage($this->areas());
+
+        return $positions
+            ->mapWithKeys(fn (EventPosition $position) => [$position->id => $coverage->problem($member, $position->callsign, $position->event->fir->icao)])
+            ->filter()
+            ->all();
     }
 
     public function switchedOff(): void

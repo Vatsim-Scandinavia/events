@@ -399,6 +399,7 @@ class ControllersTest extends TestCase
             'features' => ['roster'],
             'settings' => ['url' => 'https://fake.example', 'token' => 's3cret-token'],
         ]);
+        $this->startNewRequest();
     }
 
     private function signIn(int $cid, ControllerRating $rating, string $subdivision): void

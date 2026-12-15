@@ -163,7 +163,8 @@ class Event extends Model
      */
     public function positions(): HasMany
     {
-        return $this->hasMany(EventPosition::class)->orderBy('sort')->orderBy('id');
+        // Notes on positions read the event for its FIR, so hand it to them.
+        return $this->hasMany(EventPosition::class)->orderBy('sort')->orderBy('id')->chaperone();
     }
 
     /**

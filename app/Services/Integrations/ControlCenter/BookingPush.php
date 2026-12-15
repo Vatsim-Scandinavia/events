@@ -7,7 +7,6 @@ use App\Events\StaffingChanged;
 use App\Jobs\ControlCenter\PushBookings;
 use App\Models\ControlCenter\PushedBooking;
 use App\Models\EventOccurrence;
-use App\Models\EventPosition;
 use App\Models\User;
 use App\Services\Integrations\Feature;
 use App\Services\Integrations\Integrations;
@@ -133,9 +132,9 @@ class BookingPush extends Feature implements StaffingNotes, Syncable
             ->all();
     }
 
-    public function positionNote(User $controller, EventPosition $position): ?string
+    public function positionNotes(User $controller, Collection $positions): array
     {
-        return null;
+        return [];
     }
 
     /**

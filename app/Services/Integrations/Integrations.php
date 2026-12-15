@@ -7,6 +7,7 @@ use App\Models\IntegrationSetting;
 use App\Services\Auth\ControllerSource;
 use App\Services\Staffing\StaffingNotes;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Collection;
 
 /**
@@ -14,9 +15,16 @@ use Illuminate\Support\Collection;
  *
  * A setting comes from the server's environment when it is set there, which locks it.
  * Otherwise it is whatever an admin saved on the Integrations page.
+ *
+ * What's stored is read once per request or queued job, so a running job finishes with the
+ * settings it started with.
  */
+#[Scoped]
 class Integrations
 {
+    /** @var array<string, IntegrationSetting> What's stored, by Integration key, as far as it's been read. */
+    private array $stored = [];
+
     /**
      * Every registered Integration, by key.
      *
@@ -194,6 +202,8 @@ class Integrations
             'settings' => $settings,
             'removal_limit' => $removalLimit,
         ]);
+
+        unset($this->stored[$integration->key()]);
     }
 
     /**
@@ -266,7 +276,8 @@ class Integrations
 
                 $event = $schedule->job(new RunSync($integration->key(), $feature->key()))
                     ->name("integrations:{$integration->key()}.{$feature->key()}")
-                    ->when(fn () => $this->isOn($integration, $feature));
+                    // Asked afresh, as the schedule outlives what this instance has read.
+                    ->when(fn () => app(self::class)->isOn($integration, $feature));
 
                 $feature->schedule($event);
             }
@@ -275,7 +286,7 @@ class Integrations
 
     private function stored(Integration $integration): IntegrationSetting
     {
-        return IntegrationSetting::query()->find($integration->key()) ?? new IntegrationSetting(['key' => $integration->key()]);
+        return $this->stored[$integration->key()] ??= IntegrationSetting::query()->find($integration->key()) ?? new IntegrationSetting(['key' => $integration->key()]);
     }
 
     /**

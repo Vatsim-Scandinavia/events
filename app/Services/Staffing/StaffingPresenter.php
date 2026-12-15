@@ -51,7 +51,7 @@ class StaffingPresenter
         $roster = Roster::of($occurrence, $viewer);
         $notes = $viewer !== null ? $this->notes($occurrence) : [];
         // A controller hears what they should know before working each position.
-        $noteFor = $eligibility->isController() ? $viewer : null;
+        $positionNotes = $eligibility->isController() ? $this->positionNotes($viewer, $event) : [];
 
         $staffing = [
             'mode' => $event->staffing_mode->value,
@@ -74,7 +74,7 @@ class StaffingPresenter
                 'positions' => $roster->items()
                     ->groupBy(fn (RosterItem $item) => $item->position->id)
                     ->map(fn (Collection $items) => [
-                        ...$this->position($items->first()->position, $items->first()->section, $noteFor),
+                        ...$this->position($items->first()->position, $items->first()->section, $positionNotes),
                         'shifts' => $items->map(fn (RosterItem $item) => $this->shift($item, $viewer, $notes, $canSeeAsStaff))->all(),
                     ])
                     ->values()
@@ -82,7 +82,7 @@ class StaffingPresenter
             ],
             StaffingMode::OpenInterest => [
                 ...$staffing,
-                'positions' => $this->positions($event, $noteFor),
+                'positions' => $this->positions($event, $positionNotes),
                 'interest' => [
                     'state' => $occurrence->interestWindowState(),
                     // Why the viewer can't show interest here, if they can't, so the page explains it.
@@ -109,7 +109,7 @@ class StaffingPresenter
     public function forStaff(Event $event, EventOccurrence $occurrence, User $viewer): array
     {
         // Every position, even one with no shifts yet, to lay out the planner.
-        $positions = $event->positions()->get();
+        $positions = $event->positions;
         $sections = $event->sectionsFor($positions);
         $roster = Roster::of($occurrence, $viewer);
         $shifts = $roster->items()
@@ -201,23 +201,22 @@ class StaffingPresenter
     /**
      * Every position, in order, for the controller picking which they'd like to work.
      *
-     * @param  ?User  $noteFor  The controller to tell what they should know before working each.
+     * @param  array<int, string>  $notes  What the controller should know before working each, by position id.
      * @return list<array<string, mixed>>
      */
-    private function positions(Event $event, ?User $noteFor): array
+    private function positions(Event $event, array $notes): array
     {
-        $positions = $event->positions()->get();
-        $sections = $event->sectionsFor($positions);
+        $sections = $event->sectionsFor($event->positions);
 
-        return $positions->map(fn (EventPosition $position) => $this->position($position, $sections[$position->id], $noteFor))->all();
+        return $event->positions->map(fn (EventPosition $position) => $this->position($position, $sections[$position->id], $notes))->all();
     }
 
     /**
      * @param  ?EventSection  $section  The Section the position falls under.
-     * @param  ?User  $noteFor  The controller to tell what they should know before working it.
+     * @param  array<int, string>  $notes  What the controller should know before working each position, by its id.
      * @return array<string, mixed>
      */
-    private function position(EventPosition $position, ?EventSection $section, ?User $noteFor = null): array
+    private function position(EventPosition $position, ?EventSection $section, array $notes = []): array
     {
         return [
             'id' => $position->id,
@@ -225,7 +224,7 @@ class StaffingPresenter
             'frequency' => $position->frequency,
             'sort' => $position->sort,
             'section' => $this->section($section),
-            'note' => $noteFor ? $this->positionNote($noteFor, $position) : null,
+            'note' => $notes[$position->id] ?? null,
         ];
     }
 
@@ -267,15 +266,21 @@ class StaffingPresenter
         return $notes[$key] ?? [];
     }
 
-    private function positionNote(User $controller, EventPosition $position): ?string
+    /**
+     * What Integrations have to say to the controller about the event's positions, by position id.
+     * When several have a note on the same one, the first is shown.
+     *
+     * @return array<int, string>
+     */
+    private function positionNotes(User $controller, Event $event): array
     {
+        $notes = [];
+
         foreach ($this->integrations->staffingNotes() as $source) {
-            if ($note = $source->positionNote($controller, $position)) {
-                return $note;
-            }
+            $notes += $source->positionNotes($controller, $event->positions);
         }
 
-        return null;
+        return $notes;
     }
 
     /**

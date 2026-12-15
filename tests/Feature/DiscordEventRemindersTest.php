@@ -280,6 +280,7 @@ class DiscordEventRemindersTest extends TestCase
             'features' => $features,
             'settings' => ['events_webhook' => self::Webhook, 'event_notification_role' => self::Role, ...$settings],
         ]);
+        $this->startNewRequest();
     }
 
     private function eventsChannel(): FakeDiscordChannel

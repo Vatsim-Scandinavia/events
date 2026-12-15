@@ -362,6 +362,7 @@ class ControlCenterBookingPushTest extends TestCase
             'features' => $features,
             'settings' => ['url' => 'https://cc.example', 'token' => 'cc-key', 'areas' => 'denmark = EKDK'],
         ]);
+        $this->startNewRequest();
     }
 
     /**

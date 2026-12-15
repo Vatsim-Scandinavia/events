@@ -383,6 +383,7 @@ class DiscordEventAnnouncementsTest extends TestCase
             'features' => $features,
             'settings' => ['events_webhook' => self::Webhook, ...$settings],
         ]);
+        $this->startNewRequest();
     }
 
     private function sweep(): void
