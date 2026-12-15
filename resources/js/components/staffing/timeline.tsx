@@ -691,7 +691,13 @@ function Block({
                     onPointerDown={(event) => onPointerDown(event, 'resize-start')}
                 />
             )}
-            <span className="flex min-w-0 flex-1 flex-col px-2 leading-tight">
+            <span
+                className={cn(
+                    'flex min-w-0 flex-1 flex-col px-2 leading-tight',
+                    // Room for the remove button while it's shown.
+                    !readOnly && onDelete && 'group-hover:pr-8 group-has-focus-visible:pr-8',
+                )}
+            >
                 <span className="flex items-center gap-1 truncate font-medium">
                     {item.locked && <Lock className="size-3 shrink-0" />}
                     {item.notes?.length ? <TriangleAlert className="size-3 shrink-0 text-warning" aria-hidden /> : null}
@@ -700,10 +706,11 @@ function Block({
                 <span className="truncate font-mono text-[11px] text-muted-foreground tabular-nums">{time}</span>
             </span>
             {!readOnly && onDelete && (
+                // Shown on hover, and always reachable with the keyboard. Sits beside the resize handle, never under it.
                 <button
                     type="button"
                     aria-label={`Remove ${item.label}, ${time}`}
-                    className="sr-only mr-1 rounded p-1 text-muted-foreground group-hover:not-sr-only hover:bg-foreground/10 hover:text-foreground focus-visible:not-sr-only"
+                    className="pointer-events-none absolute top-1/2 right-3 z-10 -translate-y-1/2 rounded p-1 text-muted-foreground opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100"
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={() => onDelete(item)}
                 >
