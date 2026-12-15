@@ -1,6 +1,6 @@
 import type { InertiaFormProps } from '@inertiajs/react';
 import type { RepeatEnds } from '@/components/events/schedule';
-import type { RepeatInterval } from '@/lib/repeat';
+import type { RepeatInterval } from '@/types/enums';
 import type { EventRoute } from '@/types/event';
 
 export type RouteRow = EventRoute & { key: number };

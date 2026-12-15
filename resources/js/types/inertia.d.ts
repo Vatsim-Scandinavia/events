@@ -1,4 +1,5 @@
 import '@inertiajs/core';
+import type { Permission } from '@/types/enums';
 
 // Mirrors App\Models\Fir as the site lists it.
 export type Fir = {
@@ -18,8 +19,7 @@ export type Vacc = {
     logo: string | null;
 };
 
-// Mirrors App\Enums\Permission.
-export type PermissionName = 'manage-events' | 'manage-staffing' | 'view-events' | 'manage-users';
+export type PermissionName = Permission;
 
 // Mirrors the auth props shared by App\Http\Middleware\HandleInertiaRequests.
 export type AuthUser = {
