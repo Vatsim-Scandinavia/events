@@ -16,7 +16,6 @@ import type {
     AvailabilityWindow,
     EventStaffing,
     Interest,
-    InterestRefusal,
     RosterEntry,
     StaffingPosition,
     StaffInterest,
@@ -36,13 +35,11 @@ export default function OpenInterest({ staffing }: { staffing: Extract<EventStaf
             ) : (
                 <>
                     {interest.mine && <InterestSummary interest={interest.mine} />}
-                    {interest.refusal === 'not_controller' && (
-                        <p className="text-sm text-muted-foreground">
-                            You need a controller rating (S1 or above) to show interest.
-                        </p>
+                    {interest.refusal.reason === 'not_controller' && (
+                        <p className="text-sm text-muted-foreground">{interest.refusal.message}</p>
                     )}
-                    {interest.refusal === 'sign_in_needed' && (
-                        <SignInPrompt>Sign in to show your interest in controlling this event.</SignInPrompt>
+                    {interest.refusal.reason === 'sign_in_needed' && (
+                        <SignInPrompt>{interest.refusal.message}</SignInPrompt>
                     )}
                     <PositionList positions={staffing.positions} />
                 </>
@@ -113,21 +110,15 @@ function InterestList({ interests }: { interests: StaffInterest[] }) {
  * What the section's description says about the interest window.
  */
 export function openInterestHint(staffing: Extract<EventStaffing, { mode: 'open_interest' }>): string {
-    const { refusal, opensAt, closesAt } = staffing.interest;
-    const open = `Show your interest and availability by ${closesAt}. Event Staff will publish a roster before the event.`;
-    const hints: Record<InterestRefusal | 'open', string> = {
-        draft: 'Controllers can show interest once the event is published.',
-        cancelled: 'This date has been cancelled.',
-        not_open_yet: `Controllers can show interest from ${opensAt}.`,
-        closed: `Interest closed ${closesAt}.`,
-        not_next_date: 'Interest opens for this date once the one before it is over.',
-        not_interest: open,
-        sign_in_needed: open,
-        not_controller: open,
-        open,
-    };
+    const { refusal, closesAt } = staffing.interest;
+    // Who may show interest is said beside the form, so the hint keeps to when.
+    const aboutTheViewer = ['other_mode', 'sign_in_needed', 'not_controller'];
 
-    return hints[refusal ?? 'open'];
+    if (refusal === null || aboutTheViewer.includes(refusal.reason)) {
+        return `Show your interest and availability by ${closesAt}. Event Staff will publish a roster before the event.`;
+    }
+
+    return refusal.message;
 }
 
 function InterestForm({

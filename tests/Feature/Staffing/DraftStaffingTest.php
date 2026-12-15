@@ -51,7 +51,7 @@ class DraftStaffingTest extends TestCase
 
         $this->actingAs(User::factory()->controller()->create())
             ->post("/occurrences/{$occurrence->id}/shifts/{$shift->id}/booking")
-            ->assertSessionHasErrors(['booking' => 'This event isn’t published yet.']);
+            ->assertSessionHasErrors(['booking' => 'Controllers can book shifts once the event is published.']);
 
         $this->assertDatabaseCount('shift_bookings', 0);
     }
@@ -70,7 +70,7 @@ class DraftStaffingTest extends TestCase
         $this->actingAs(User::factory()->controller()->create())->put("/occurrences/{$occurrence->id}/interest", [
             'positions' => [$tower->id],
             'windows' => [['from' => '18:00', 'until' => '21:00']],
-        ])->assertSessionHasErrors(['interest' => 'This event isn’t published yet.']);
+        ])->assertSessionHasErrors(['interest' => 'Controllers can show interest once the event is published.']);
 
         $this->assertDatabaseCount('staffing_interests', 0);
     }

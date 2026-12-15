@@ -101,19 +101,21 @@ export type RosterEntry = {
 
 export type InterestWindowState = 'upcoming' | 'open' | 'closed';
 
-// Why the viewer can't book or show interest on the date, from App\Enums\BookingRefusal and
-// App\Enums\InterestRefusal; null when they can.
-export type BookingRefusal =
-    'draft' | 'not_shifts' | 'started' | 'cancelled' | 'not_next_date' | 'sign_in_needed' | 'not_controller';
-export type InterestRefusal =
-    | 'draft'
-    | 'not_interest'
-    | 'cancelled'
-    | 'not_open_yet'
-    | 'closed'
-    | 'not_next_date'
-    | 'sign_in_needed'
-    | 'not_controller';
+// Why the viewer can't book or show interest on the date, from App\Enums\StaffingRefusal, with the
+// sentence that tells them; null when they can.
+export type StaffingRefusal = {
+    reason:
+        | 'draft'
+        | 'other_mode'
+        | 'started'
+        | 'cancelled'
+        | 'not_open_yet'
+        | 'closed'
+        | 'not_next_date'
+        | 'sign_in_needed'
+        | 'not_controller';
+    message: string;
+};
 
 type StaffingBase = {
     // Controllers can't book or show interest until the event is published.
@@ -126,14 +128,14 @@ type StaffingBase = {
 
 export type EventStaffing =
     | (StaffingBase & { mode: 'none' })
-    | (StaffingBase & { mode: 'shifts'; booking: { refusal: BookingRefusal | null }; positions: PositionWithShifts[] })
+    | (StaffingBase & { mode: 'shifts'; booking: { refusal: StaffingRefusal | null }; positions: PositionWithShifts[] })
     | (StaffingBase & {
           mode: 'open_interest';
           positions: StaffingPosition[];
           // `all` is everyone's interest, sent only to staff and vACC Staff.
           interest: {
               state: InterestWindowState;
-              refusal: InterestRefusal | null;
+              refusal: StaffingRefusal | null;
               opensAt: string;
               closesAt: string;
               mine: Interest | null;

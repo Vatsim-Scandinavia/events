@@ -2,8 +2,6 @@
 
 namespace App\Services\Staffing;
 
-use App\Enums\InterestRefusal;
-use App\Enums\StaffingMode;
 use App\Models\EventOccurrence;
 use App\Models\StaffingInterest;
 use App\Models\User;
@@ -20,28 +18,6 @@ use Illuminate\Validation\ValidationException;
 class StaffingInterests
 {
     /**
-     * Why someone can't show interest in the date right now, or null when they can. Reasons
-     * about the date come first, so the page explains those before asking anyone to sign in.
-     */
-    public function refusal(?User $user, EventOccurrence $occurrence): ?InterestRefusal
-    {
-        $event = $occurrence->event;
-
-        return match (true) {
-            $event->isDraft() => InterestRefusal::Draft,
-            $event->staffing_mode !== StaffingMode::OpenInterest => InterestRefusal::NotInterest,
-            $occurrence->isCancelled() => InterestRefusal::Cancelled,
-            $occurrence->interestWindowState() === 'upcoming' => InterestRefusal::NotOpenYet,
-            $occurrence->interestWindowState() === 'closed' => InterestRefusal::Closed,
-            // For now controllers only staff the next date; the one after opens once it is over.
-            $event->occurrenceToShow()?->isNot($occurrence) => InterestRefusal::NotNextDate,
-            $user === null => InterestRefusal::SignInNeeded,
-            ! $user->can('staff', $event) => InterestRefusal::NotController,
-            default => null,
-        };
-    }
-
-    /**
      * Create or replace the user's interest in the occurrence.
      *
      * @param  list<int>  $positionIds
@@ -52,9 +28,7 @@ class StaffingInterests
      */
     public function submit(User $user, EventOccurrence $occurrence, array $positionIds, array $windows, ?string $notes): StaffingInterest
     {
-        if ($refusal = $this->refusal($user, $occurrence)) {
-            $this->refuse($refusal, $user, $occurrence);
-        }
+        StaffingEligibility::for($occurrence, $user)->ensureCanShowInterest();
 
         $validPositions = $occurrence->event->positions()->whereKey($positionIds)->pluck('id');
 
@@ -125,51 +99,8 @@ class StaffingInterests
      */
     public function withdraw(User $user, EventOccurrence $occurrence): void
     {
-        $this->ensureWindowIsOpen($user, $occurrence);
+        StaffingEligibility::for($occurrence, $user)->ensureCanWithdrawInterest();
 
         $occurrence->interests()->where('user_id', $user->id)->delete();
-    }
-
-    /**
-     * @throws AuthorizationException|ValidationException
-     */
-    private function refuse(InterestRefusal $refusal, User $user, EventOccurrence $occurrence): never
-    {
-        if ($refusal === InterestRefusal::SignInNeeded || $refusal === InterestRefusal::NotController) {
-            throw new AuthorizationException('Only controllers can show interest in staffing.');
-        }
-
-        throw ValidationException::withMessages(['interest' => match ($refusal) {
-            InterestRefusal::Draft => 'This event isn’t published yet.',
-            InterestRefusal::NotInterest => 'This event does not take staffing interest.',
-            InterestRefusal::Cancelled => 'This date has been cancelled.',
-            InterestRefusal::NotOpenYet => 'Interest opens '.DisplayTime::for($user)->moment($occurrence->interestOpensAt()).'.',
-            InterestRefusal::Closed => 'The window for showing interest has closed.',
-            InterestRefusal::NotNextDate => 'You can only show interest in the next date of this event.',
-        }]);
-    }
-
-    /**
-     * Withdrawing only needs the window open: it harms nobody, even on a cancelled date.
-     */
-    private function ensureWindowIsOpen(User $user, EventOccurrence $occurrence): void
-    {
-        if (! $user->can('staff', $occurrence->event)) {
-            throw new AuthorizationException('Only controllers can show interest in staffing.');
-        }
-
-        if ($occurrence->event->staffing_mode !== StaffingMode::OpenInterest) {
-            throw ValidationException::withMessages(['interest' => 'This event does not take staffing interest.']);
-        }
-
-        $message = match ($occurrence->interestWindowState()) {
-            'upcoming' => 'Interest opens '.DisplayTime::for($user)->moment($occurrence->interestOpensAt()).'.',
-            'closed' => 'The window for showing interest has closed.',
-            default => null,
-        };
-
-        if ($message) {
-            throw ValidationException::withMessages(['interest' => $message]);
-        }
     }
 }

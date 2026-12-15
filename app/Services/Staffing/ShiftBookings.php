@@ -2,8 +2,6 @@
 
 namespace App\Services\Staffing;
 
-use App\Enums\BookingRefusal;
-use App\Enums\StaffingMode;
 use App\Models\EventOccurrence;
 use App\Models\PositionShift;
 use App\Models\ShiftBooking;
@@ -19,27 +17,6 @@ use Illuminate\Validation\ValidationException;
 class ShiftBookings
 {
     /**
-     * Why someone can't book shifts on the date right now, or null when they can. Reasons
-     * about the date come first, so the page explains those before asking anyone to sign in.
-     */
-    public function refusal(?User $user, EventOccurrence $occurrence): ?BookingRefusal
-    {
-        $event = $occurrence->event;
-
-        return match (true) {
-            $event->isDraft() => BookingRefusal::Draft,
-            $event->staffing_mode !== StaffingMode::Shifts => BookingRefusal::NotShifts,
-            $occurrence->hasStarted() => BookingRefusal::Started,
-            $occurrence->isCancelled() => BookingRefusal::Cancelled,
-            // For now controllers only book the next date; the one after opens once it is over.
-            $event->occurrenceToShow()?->isNot($occurrence) => BookingRefusal::NotNextDate,
-            $user === null => BookingRefusal::SignInNeeded,
-            ! $user->can('staff', $event) => BookingRefusal::NotController,
-            default => null,
-        };
-    }
-
-    /**
      * Writes the booking without announcing it. Call it through Staffing::book, whose
      * transaction holds the lock on the controller until the booking is in.
      *
@@ -52,9 +29,7 @@ class ShiftBookings
             throw ValidationException::withMessages(['booking' => 'That shift belongs to a different event.']);
         }
 
-        if ($refusal = $this->refusal($user, $occurrence)) {
-            $this->refuse($refusal);
-        }
+        StaffingEligibility::for($occurrence, $user)->ensureCanBook();
 
         $startsAt = $shift->startsAtFor($occurrence);
         $endsAt = $shift->endsAtFor($occurrence);
@@ -97,24 +72,6 @@ class ShiftBookings
             // Someone booked it between the check above and this insert.
             $this->alreadyBooked();
         }
-    }
-
-    /**
-     * @throws AuthorizationException|ValidationException
-     */
-    private function refuse(BookingRefusal $refusal): never
-    {
-        if ($refusal === BookingRefusal::SignInNeeded || $refusal === BookingRefusal::NotController) {
-            throw new AuthorizationException('Only controllers can book shifts.');
-        }
-
-        throw ValidationException::withMessages(['booking' => match ($refusal) {
-            BookingRefusal::Draft => 'This event isn’t published yet.',
-            BookingRefusal::NotShifts => 'This event does not use shift booking.',
-            BookingRefusal::Started => 'Booking closed when the event started.',
-            BookingRefusal::Cancelled => 'This date has been cancelled.',
-            BookingRefusal::NotNextDate => 'Shifts can only be booked for the next date of this event.',
-        }]);
     }
 
     private function alreadyBooked(): never

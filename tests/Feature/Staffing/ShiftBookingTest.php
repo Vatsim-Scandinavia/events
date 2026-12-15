@@ -289,7 +289,7 @@ class ShiftBookingTest extends TestCase
 
         $this->actingAs(User::factory()->controller()->create())
             ->get("/events/{$this->event->getRouteKey()}")
-            ->assertInertia(fn (Assert $page) => $page->where('staffing.booking.refusal', 'cancelled'));
+            ->assertInertia(fn (Assert $page) => $page->where('staffing.booking.refusal.reason', 'cancelled'));
     }
 
     public function test_everyone_can_see_who_booked_each_shift(): void
@@ -301,7 +301,7 @@ class ShiftBookingTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('staffing.mode', 'shifts')
-                ->where('staffing.booking.refusal', 'sign_in_needed')
+                ->where('staffing.booking.refusal.reason', 'sign_in_needed')
                 ->where('staffing.positions.0.callsign', 'EKCH_TWR')
                 ->where('staffing.positions.0.shifts.0.time', '16:00–18:00z')
                 ->where('staffing.positions.0.shifts.0.booking.controller.name', 'Jane')
