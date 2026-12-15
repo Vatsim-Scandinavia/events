@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\RepeatInterval;
+use App\Jobs\Discord\UpdateAnnouncement;
 use App\Models\Discord\Announcement;
 use App\Models\Event;
 use App\Models\Fir;
@@ -224,6 +225,21 @@ class DiscordEventAnnouncementsTest extends TestCase
 
         $this->assertTrue($this->eventsChannel()->isEmpty());
         $this->assertSame(0, Announcement::query()->count());
+    }
+
+    public function test_an_update_queued_before_announcements_were_switched_off_changes_nothing(): void
+    {
+        $event = $this->weeklyDraft();
+        $this->publish($event);
+        $posted = $this->announcement()->texts();
+        $requests = $this->discord->requests();
+
+        $this->switchOn(features: []);
+        $event->update(['name' => 'Copenhagen Wednesday']);
+        UpdateAnnouncement::dispatchSync($event->id);
+
+        $this->assertSame($posted, $this->announcement()->texts());
+        $this->assertSame($requests, $this->discord->requests());
     }
 
     public function test_nothing_is_posted_while_announcements_or_discord_are_off(): void

@@ -275,6 +275,21 @@ class ControlCenterBookingPushTest extends TestCase
         $this->assertSame(['GET users'], array_slice($this->methods(), 3));
     }
 
+    public function test_a_push_queued_before_booking_push_was_switched_off_sends_nothing(): void
+    {
+        [$event, $shift] = $this->shiftEvent();
+        $occurrence = $event->occurrences()->sole();
+        $this->book($occurrence, $shift);
+        $sent = count($this->calls);
+
+        $this->switchOn(features: []);
+        $occurrence->bookings()->delete();
+        PushBookings::dispatchSync($occurrence->id);
+
+        $this->assertCount($sent, $this->calls);
+        $this->assertSame(PushedBooking::Sent, PushedBooking::query()->sole()->status);
+    }
+
     public function test_switching_it_on_needs_a_key_that_can_edit(): void
     {
         $this->switchOn(features: []);
