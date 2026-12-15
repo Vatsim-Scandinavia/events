@@ -4,10 +4,10 @@ namespace App\Http\Requests;
 
 use App\Models\Event;
 use App\Models\Fir;
+use App\Services\EventAuthoring;
 use App\Services\EventDescription;
+use App\Services\EventInput;
 use App\Services\Integrations\EventField;
-use App\Services\Integrations\EventFields;
-use App\Services\Integrations\Integrations;
 use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -108,8 +108,8 @@ class EventRequest extends EventScheduleRequest
     {
         $event = $this->route('event');
 
-        return collect(app(Integrations::class)->eventFields())
-            ->flatMap(fn (EventFields $feature) => $feature->eventFields($event instanceof Event ? $event : null));
+        // The rules, messages and labels all need them; looking them up once is enough.
+        return once(fn () => app(EventAuthoring::class)->integrationFields($event instanceof Event ? $event : null));
     }
 
     /**
@@ -149,15 +149,20 @@ class EventRequest extends EventScheduleRequest
     }
 
     /**
-     * The event's own fields, ready to save.
-     *
-     * @return array<string, mixed>
+     * The event as entered, for EventAuthoring to save.
      */
-    public function details(): array
+    public function eventInput(): EventInput
     {
-        return [
-            ...$this->safe()->only(['fir_id', 'name', 'event_type_id', 'description', 'summary', 'airports', 'booking_url', 'briefing_url']),
-            'routes' => $this->validated('routes') ?: null,
-        ];
+        return new EventInput(
+            details: [
+                ...$this->safe()->only(['fir_id', 'name', 'event_type_id', 'description', 'summary', 'airports', 'booking_url', 'briefing_url']),
+                'routes' => $this->validated('routes') ?: null,
+            ],
+            schedule: $this->scheduleInput(),
+            banner: $this->file('banner'),
+            removeBanner: $this->boolean('remove_banner'),
+            integrationFields: $this->validated('integration_fields', []),
+            removedIntegrationFields: $this->validated('remove_integration_fields', []),
+        );
     }
 }

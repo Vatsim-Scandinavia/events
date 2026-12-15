@@ -39,9 +39,8 @@ class EventSchedule
     public const int MaxHours = 72;
 
     /**
-     * Work out the dates to save from the first date's start and end and how the event
-     * repeats, or fail with errors keyed to the form's fields. With neither a count nor
-     * a last date, the event repeats indefinitely and dates are planned HORIZON_MONTHS ahead.
+     * Work out the dates to save from the schedule staff entered, or fail with errors keyed
+     * to the form's fields. An event that repeats indefinitely is planned HorizonMonths ahead.
      *
      * Generated dates keep the existing occurrence on the same day, so its staffing
      * stays put; any left over move to the remaining dates in order. Dates that have
@@ -51,12 +50,13 @@ class EventSchedule
      *
      * @throws ValidationException
      */
-    public function plan(?Event $event, CarbonImmutable $first, CarbonImmutable $firstEnd, string $timezone, RepeatInterval $repeats, ?int $count, ?string $until): Collection
+    public function plan(?Event $event, ScheduleInput $schedule): Collection
     {
         // Days and start times are worked out in the event's zone, so dates keep their local time across DST.
-        $first = $first->setTimezone($timezone);
+        $timezone = $schedule->timezone;
+        $first = $schedule->startsAt->setTimezone($timezone);
         $localDay = fn (CarbonImmutable $moment) => $moment->setTimezone($timezone)->toDateString();
-        $duration = (int) $first->diffInMinutes($firstEnd, false);
+        $duration = (int) $first->diffInMinutes($schedule->endsAt, false);
         // A series already under way keeps its first date; only its upcoming dates change.
         $underWay = $event && $event->starts_at->lessThanOrEqualTo(now()) && $localDay($event->starts_at) === $first->toDateString();
 
@@ -72,11 +72,11 @@ class EventSchedule
             $this->fail('starts_at', (new DisplayTime($timezone))->moment($first).' has already passed. Pick a later start.');
         }
 
-        if (! $repeats->fits($first)) {
+        if (! $schedule->repeats->fits($first)) {
             $this->fail('repeats', 'That doesn’t repeat well from this date. Pick another interval.');
         }
 
-        $days = $this->days($first, $repeats, $count, $until);
+        $days = $this->days($first, $schedule->repeats, $schedule->count, $schedule->until);
 
         $existing = $event ? $event->occurrences()->get() : collect();
         [$locked, $upcoming] = $existing->partition(fn (EventOccurrence $occurrence) => $occurrence->hasStarted());

@@ -6,9 +6,12 @@ use App\Enums\StaffingMode;
 use App\Models\Event;
 use App\Models\EventType;
 use App\Models\Fir;
+use App\Services\EventAuthoring;
+use App\Services\EventInput;
+use App\Services\Staffing\ScheduleInput;
 use App\Services\Staffing\Staffing;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Carbon;
 
 class EventSeeder extends Seeder
 {
@@ -34,21 +37,19 @@ class EventSeeder extends Seeder
         ];
 
         foreach ($events as [$fir, $name, $type, $airports, $inDays, $start, $hours]) {
-            $startsAt = Carbon::today('UTC')->addDays($inDays)->setTimeFromTimeString($start);
+            $startsAt = CarbonImmutable::today('UTC')->addDays($inDays)->setTimeFromTimeString($start);
 
             $details = $this->details()[$name] ?? [];
             $positions = $details['positions'] ?? [];
             unset($details['positions']);
 
-            $event = Event::create([
+            $event = app(EventAuthoring::class)->save(null, new EventInput([
                 'fir_id' => $firs[$fir],
                 'name' => $name,
                 'event_type_id' => $types[$type],
                 'airports' => $airports,
-                'starts_at' => $startsAt,
-                'ends_at' => $startsAt->copy()->addHours($hours),
                 ...$details,
-            ]);
+            ], new ScheduleInput($startsAt, $startsAt->addHours($hours))));
 
             foreach ($positions as $sort => $position) {
                 isset($position['section'])

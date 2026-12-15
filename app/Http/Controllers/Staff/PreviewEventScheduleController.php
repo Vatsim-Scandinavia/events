@@ -19,11 +19,11 @@ class PreviewEventScheduleController extends Controller
      */
     public function __invoke(EventScheduleRequest $request, EventSchedule $schedule, ?Event $event = null): JsonResponse
     {
-        $planned = $request->plan($schedule, $event);
-        $timezone = $request->firstSpan()['timezone'];
+        $input = $request->scheduleInput();
+        $planned = $schedule->plan($event, $input);
 
         return response()->json([
-            'dates' => $planned->map(fn (array $date) => ['date' => $date['starts_at']->setTimezone($timezone)->toDateString(), 'id' => $date['id']])->values(),
+            'dates' => $planned->map(fn (array $date) => ['date' => $date['starts_at']->setTimezone($input->timezone)->toDateString(), 'id' => $date['id']])->values(),
             'removed' => $event ? $schedule->removed($event->occurrences()->get(), $planned)->pluck('id') : [],
         ]);
     }

@@ -5,12 +5,11 @@ namespace App\Http\Requests;
 use App\Enums\RepeatInterval;
 use App\Models\Event;
 use App\Services\Staffing\EventSchedule;
+use App\Services\Staffing\ScheduleInput;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /**
  * When an event takes place, as Event Staff set it on the create and edit pages. The form
@@ -59,48 +58,22 @@ class EventScheduleRequest extends FormRequest
     }
 
     /**
-     * How the event repeats, ready to save on the event.
-     *
-     * @return array{repeats: RepeatInterval, repeat_count: int|null, repeat_until: string|null}
+     * The schedule as entered, its times typed in the event's time zone (UTC unless staff
+     * picked another).
      */
-    public function repeatRule(): array
-    {
-        return [
-            'repeats' => RepeatInterval::from($this->validated('repeats')),
-            'repeat_count' => $this->validated('repeat_count'),
-            'repeat_until' => $this->validated('repeat_until'),
-        ];
-    }
-
-    /**
-     * The first date's start and end, which the event itself keeps, typed in the event's
-     * time zone (UTC unless staff picked another).
-     *
-     * @return array{starts_at: CarbonImmutable, ends_at: CarbonImmutable, timezone: string}
-     */
-    public function firstSpan(): array
+    public function scheduleInput(): ScheduleInput
     {
         $timezone = $this->validated('timezone') ?? 'UTC';
+        $count = $this->validated('repeat_count');
 
-        return [
-            'starts_at' => CarbonImmutable::parse($this->validated('starts_at'), $timezone)->utc(),
-            'ends_at' => CarbonImmutable::parse($this->validated('ends_at'), $timezone)->utc(),
-            'timezone' => $timezone,
-        ];
-    }
-
-    /**
-     * The dates this schedule gives the event (see EventSchedule::plan()).
-     *
-     * @return Collection<int, array{id: int|null, starts_at: CarbonImmutable, ends_at: CarbonImmutable}>
-     *
-     * @throws ValidationException
-     */
-    public function plan(EventSchedule $schedule, ?Event $event): Collection
-    {
-        $rule = $this->repeatRule();
-        $first = $this->firstSpan();
-
-        return $schedule->plan($event, $first['starts_at'], $first['ends_at'], $first['timezone'], $rule['repeats'], $rule['repeat_count'], $rule['repeat_until']);
+        return new ScheduleInput(
+            CarbonImmutable::parse($this->validated('starts_at'), $timezone)->utc(),
+            CarbonImmutable::parse($this->validated('ends_at'), $timezone)->utc(),
+            $timezone,
+            RepeatInterval::from($this->validated('repeats')),
+            // The form sends it as text when there's a banner with it.
+            $count === null ? null : (int) $count,
+            $this->validated('repeat_until'),
+        );
     }
 }
