@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Models\Event;
 use App\Models\EventType;
 use App\Models\Fir;
+use App\Services\Staffing\Staffing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Testing\Fluent\AssertableJson;
@@ -69,9 +70,9 @@ class OccurrencesApiTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-07-01 12:00', 'UTC'));
         $cancelledEvent = Event::factory()->create(['starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHours(2)]);
-        $cancelledEvent->cancel();
+        app(Staffing::class)->cancel($cancelledEvent);
         $withCancelledDate = Event::factory()->create(['starts_at' => now()->addDays(2), 'ends_at' => now()->addDays(2)->addHours(2)]);
-        $withCancelledDate->occurrences->first()->cancel();
+        app(Staffing::class)->cancel($withCancelledDate->occurrences->first());
 
         $this->getJson('/api/v1/occurrences')
             ->assertJsonPath('data.0.cancelledAt', '2026-07-01T12:00:00+00:00')

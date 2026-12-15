@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Staff;
 
 use App\Http\Controllers\Controller;
 use App\Models\Event;
+use App\Services\Staffing\Staffing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -13,11 +14,11 @@ use Inertia\Inertia;
  */
 class EventPublicationsController extends Controller
 {
-    public function store(Event $event): RedirectResponse
+    public function store(Event $event, Staffing $staffing): RedirectResponse
     {
         Gate::authorize('publish', $event);
 
-        $event->publish();
+        $staffing->publish($event);
 
         Inertia::flash('success', "{$event->name} is published.");
 

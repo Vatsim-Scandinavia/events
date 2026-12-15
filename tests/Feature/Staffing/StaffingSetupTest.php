@@ -6,7 +6,7 @@ use App\Enums\StaffingMode;
 use App\Models\Event;
 use App\Models\EventSection;
 use App\Models\User;
-use App\Services\Staffing\StaffingPlan;
+use App\Services\Staffing\Staffing;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -233,7 +233,7 @@ class StaffingSetupTest extends TestCase
         $this->switchMode('none')->assertSessionHasNoErrors();
 
         try {
-            app(StaffingPlan::class)->save($checkedAgainst, $this->event->occurrences()->sole(), [
+            app(Staffing::class)->savePlan($checkedAgainst, $this->event->occurrences()->sole(), [
                 'positions' => [['kind' => 'section', 'id' => null, 'label' => 'Kastrup'], ['key' => -1, 'callsign' => 'EKCH_TWR']],
             ]);
             $this->fail('The plan was saved.');

@@ -6,6 +6,7 @@ use App\Enums\RepeatInterval;
 use App\Models\Event;
 use App\Models\EventType;
 use App\Models\Fir;
+use App\Services\Staffing\Staffing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Testing\Fluent\AssertableJson;
@@ -98,9 +99,9 @@ class EventsApiTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-07-01 12:00', 'UTC'));
         $cancelled = Event::factory()->create(['starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHours(2)]);
-        $cancelled->cancel();
+        app(Staffing::class)->cancel($cancelled);
         $withCancelledDate = Event::factory()->create(['starts_at' => now()->addDays(2), 'ends_at' => now()->addDays(2)->addHours(2)]);
-        $withCancelledDate->occurrences->first()->cancel();
+        app(Staffing::class)->cancel($withCancelledDate->occurrences->first());
 
         $this->getJson('/api/v1/events')
             ->assertJsonPath('data.0.id', $cancelled->id)

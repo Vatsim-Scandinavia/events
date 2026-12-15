@@ -6,6 +6,7 @@ use App\Enums\StaffingMode;
 use App\Models\Event;
 use App\Models\EventType;
 use App\Models\Fir;
+use App\Services\Staffing\Staffing;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
@@ -56,7 +57,7 @@ class EventSeeder extends Seeder
             }
 
             if ($name !== 'Winter Wonderland Fly-in') {
-                $event->publish();
+                app(Staffing::class)->publish($event);
             }
         }
 

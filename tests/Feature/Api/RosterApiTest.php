@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\EventOccurrence;
 use App\Models\EventPosition;
 use App\Models\User;
+use App\Services\Staffing\Staffing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -58,7 +59,7 @@ class RosterApiTest extends TestCase
         $approach = $this->event->positions()->create(['callsign' => 'EKCH_APP', 'frequency' => '119.805']);
         $this->roster($this->tower, $this->controller, '2026-07-18 20:00', '2026-07-18 22:00');
         $this->roster($approach, User::factory()->controller()->create(['id' => 7654321, 'name' => 'Bo Berg']), '2026-07-18 18:00', '2026-07-18 20:00');
-        $this->occurrence->publishRoster();
+        app(Staffing::class)->publishRoster($this->occurrence);
 
         $this->getJson("/api/v1/occurrences/{$this->occurrence->id}/roster")
             ->assertOk()
@@ -80,7 +81,7 @@ class RosterApiTest extends TestCase
         $this->getJson("/api/v1/occurrences/{$this->occurrence->id}/roster")->assertOk()->assertExactJson(['data' => []]);
         $this->getJson("/api/v1/occurrences/{$this->occurrence->id}")->assertJsonPath('data.rosterPublished', false);
 
-        $this->occurrence->publishRoster();
+        app(Staffing::class)->publishRoster($this->occurrence);
 
         $this->getJson("/api/v1/occurrences/{$this->occurrence->id}/roster")->assertJsonCount(1, 'data');
         $this->getJson("/api/v1/occurrences/{$this->occurrence->id}")->assertJsonPath('data.rosterPublished', true);
@@ -89,7 +90,7 @@ class RosterApiTest extends TestCase
     public function test_past_rosters_are_served(): void
     {
         $this->roster($this->tower, $this->controller, '2026-07-18 18:00', '2026-07-18 20:00');
-        $this->occurrence->publishRoster();
+        app(Staffing::class)->publishRoster($this->occurrence);
         $this->travelTo(Carbon::parse('2026-08-01 12:00', 'UTC'));
 
         $this->getJson("/api/v1/occurrences/{$this->occurrence->id}/roster")->assertJsonCount(1, 'data');
@@ -170,7 +171,7 @@ class RosterApiTest extends TestCase
     {
         // A past date's roster is kept as a record when staffing switches, but it's no longer shown.
         $this->roster($this->tower, $this->controller, '2026-07-18 18:00', '2026-07-18 20:00');
-        $this->occurrence->publishRoster();
+        app(Staffing::class)->publishRoster($this->occurrence);
         $this->staffWith(StaffingMode::Shifts);
         $this->tower->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
 
@@ -183,7 +184,7 @@ class RosterApiTest extends TestCase
     {
         $this->tower->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
         $this->roster($this->tower, $this->controller, '2026-07-18 18:00', '2026-07-18 20:00');
-        $this->occurrence->publishRoster();
+        app(Staffing::class)->publishRoster($this->occurrence);
         $this->staffWith(StaffingMode::None);
 
         $this->getJson("/api/v1/occurrences/{$this->occurrence->id}/roster")->assertOk()->assertExactJson(['data' => []]);

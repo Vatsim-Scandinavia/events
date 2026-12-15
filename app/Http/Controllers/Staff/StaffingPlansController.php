@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Staff;
 
 use App\Http\Controllers\Controller;
 use App\Models\Event;
-use App\Services\Staffing\StaffingPlan;
+use App\Services\Staffing\Staffing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -19,7 +19,7 @@ class StaffingPlansController extends Controller
     /**
      * Save the positions plus their shifts or the roster, as planned on the staffing page.
      */
-    public function update(Request $request, Event $event, StaffingPlan $plan): RedirectResponse
+    public function update(Request $request, Event $event, Staffing $staffing): RedirectResponse
     {
         Gate::authorize('manageStaffing', $event);
 
@@ -50,7 +50,7 @@ class StaffingPlansController extends Controller
         ]);
 
         $occurrence = $event->occurrences()->findOrFail($validated['occurrence_id']);
-        $plan->save($event, $occurrence, $validated);
+        $staffing->savePlan($event, $occurrence, $validated);
 
         return Inertia::flash('success', ($validated['publish'] ?? false) ? 'Saved and published.' : 'Changes saved.')->back();
     }
