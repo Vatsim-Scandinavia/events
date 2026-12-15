@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Staffing;
 
+use App\Enums\StaffingMode;
 use App\Models\Event;
 use App\Models\EventOccurrence;
 use App\Models\EventPosition;
@@ -102,6 +103,40 @@ class RosterTest extends TestCase
     public function test_roster_slots_must_fall_within_the_event(): void
     {
         $this->saveRoster([[$this->controller, $this->tower, 180, 300]])->assertSessionHasErrors('plan');
+    }
+
+    public function test_the_roster_stays_hidden_when_saving_does_not_ask_to_publish_it(): void
+    {
+        $this->actingAs($this->staff)->put("/events/{$this->event->getRouteKey()}/staffing/plan", [
+            'occurrence_id' => $this->occurrence->id,
+            'positions' => [['key' => $this->tower->id, 'callsign' => 'ESSA_TWR']],
+            'roster' => [['position' => $this->tower->id, 'user_id' => $this->controller->id, 'start' => 0, 'end' => 120]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertModelExists(RosterEntry::sole());
+        $this->assertNull($this->occurrence->fresh()->roster_published_at);
+    }
+
+    public function test_asking_to_publish_a_shifts_plan_saves_it_without_a_roster(): void
+    {
+        $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
+
+        $this->saveRoster([], publish: true)->assertSessionHasNoErrors();
+
+        $this->assertSame(2, $this->event->positions()->count());
+        $this->assertNull($this->occurrence->fresh()->roster_published_at);
+    }
+
+    public function test_only_the_roster_of_an_open_interest_date_that_has_not_ended_can_be_published(): void
+    {
+        $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
+        $this->actingAs($this->staff)->post("/occurrences/{$this->occurrence->id}/roster/publish")->assertSessionHasErrors('roster');
+
+        $this->event->update(['staffing_mode' => StaffingMode::OpenInterest]);
+        $this->travelTo(Carbon::parse('2026-11-20 22:00', 'UTC'));
+        $this->actingAs($this->staff)->post("/occurrences/{$this->occurrence->id}/roster/publish")->assertSessionHasErrors('roster');
+
+        $this->assertNull($this->occurrence->fresh()->roster_published_at);
     }
 
     public function test_only_rated_controllers_can_be_rostered(): void
