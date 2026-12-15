@@ -38,7 +38,7 @@ export default function Staffing(props: StaffingPageProps) {
 
                 {settings.mode === 'none' ? (
                     <p className="rounded-xl px-4 py-3 text-sm text-muted-foreground ring-1 ring-foreground/10">
-                        Choose pre-defined shifts or open interest above to start adding positions.
+                        Choose open booking or open interest above to start adding positions.
                     </p>
                 ) : (
                     <Planner {...props} />

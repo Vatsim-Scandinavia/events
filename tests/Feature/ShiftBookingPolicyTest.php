@@ -34,7 +34,7 @@ class ShiftBookingPolicyTest extends TestCase
             'EKDK Event Staff during the event' => ['ekdk-staff', 'during', true],
             'EKDK Event Staff after the end' => ['ekdk-staff', 'after', false],
             'ESAA Event Staff during the event' => ['esaa-staff', 'during', false],
-            'hub-wide Event Staff during the event' => ['hub-staff', 'during', true],
+            'Hub-wide Event Staff during the event' => ['hub-staff', 'during', true],
         ];
     }
 

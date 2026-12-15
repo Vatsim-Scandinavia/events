@@ -14,7 +14,7 @@ import { clockIn, describeTimezone, isUtc } from '@/lib/time';
 type ProfileProps = {
     // As VATSIM knows them; read-only here.
     details: { name: string; cid: number | null; rating: string | null; subdivision: string | null };
-    // Across the Hub first, then each FIR. Empty for a Pilot.
+    // Hub-wide first, then each FIR. Empty for a Pilot.
     roleGroups: { scope: string; roles: { name: string; automatic: boolean }[] }[];
     settings: {
         nameDisplay: string;

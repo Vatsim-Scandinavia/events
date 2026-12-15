@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
 /**
- * Event Staff cancelling a whole event, and putting it back on.
+ * Cancels a whole event for Users who can manage it, and restores it.
  */
 class EventCancellationsController extends Controller
 {

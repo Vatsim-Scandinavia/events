@@ -60,7 +60,7 @@ function NetworkStatsContent({ stats }: { stats: NetworkStatsData }) {
             <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
                 <StatTile icon={Plane} label="Pilots online" value={stats.pilots} />
                 <StatTile icon={Headset} label="Controllers online" value={stats.controllers} />
-                <StatTile icon={Users} label="Members connected" value={stats.users} />
+                <StatTile icon={Users} label="VATSIM members connected" value={stats.users} />
             </div>
 
             <Card className="lg:col-span-2">

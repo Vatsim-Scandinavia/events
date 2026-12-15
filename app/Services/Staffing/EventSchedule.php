@@ -57,7 +57,7 @@ class EventSchedule
         $first = $schedule->startsAt->setTimezone($timezone);
         $localDay = fn (CarbonImmutable $moment) => $moment->setTimezone($timezone)->toDateString();
         $duration = (int) $first->diffInMinutes($schedule->endsAt, false);
-        // A series already under way keeps its first date; only its upcoming dates change.
+        // A Repeating Event already under way keeps its first date; only its upcoming dates change.
         $underWay = $event && $event->starts_at->lessThanOrEqualTo(now()) && $localDay($event->starts_at) === $first->toDateString();
 
         if ($duration <= 0) {

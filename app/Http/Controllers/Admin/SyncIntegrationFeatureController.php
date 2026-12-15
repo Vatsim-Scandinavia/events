@@ -13,7 +13,8 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /**
- * Admins asking a feature of an Integration to sync now, instead of waiting for its schedule.
+ * Administrators asking a feature of an Integration to sync now, instead of waiting for its
+ * schedule.
  */
 class SyncIntegrationFeatureController extends Controller
 {

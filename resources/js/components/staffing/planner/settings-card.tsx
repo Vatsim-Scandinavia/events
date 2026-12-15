@@ -13,7 +13,7 @@ const modes: { value: StaffingMode; label: string; description: string }[] = [
     { value: 'none', label: 'Not staffed through the hub', description: 'Staffing is hidden on the event page.' },
     {
         value: 'shifts',
-        label: 'Pre-defined shifts',
+        label: 'Open booking',
         description: 'You lay out shifts per position; controllers book them, first come, first served.',
     },
     {
@@ -25,7 +25,7 @@ const modes: { value: StaffingMode; label: string; description: string }[] = [
 
 const switching: Record<StaffingMode, string> = {
     none: 'Switching staffing off',
-    shifts: 'Switching to pre-defined shifts',
+    shifts: 'Switching to open booking',
     open_interest: 'Switching to open interest',
 };
 

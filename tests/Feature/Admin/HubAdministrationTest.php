@@ -17,7 +17,7 @@ class HubAdministrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_holding_every_permission_across_the_hub_still_leaves_hub_configuration_to_administrators(): void
+    public function test_holding_every_permission_hub_wide_still_leaves_hub_configuration_to_administrators(): void
     {
         $manager = User::factory()->create();
         app(RoleAssignments::class)->give($manager, Role::create(['name' => 'Everything but Administrator', 'permissions' => Permission::cases()]));
@@ -64,7 +64,7 @@ class HubAdministrationTest extends TestCase
         $this->assertTrue($admin->fresh()->can('viewAny', Role::class));
     }
 
-    public function test_roles_can_no_longer_grant_hub_configuration(): void
+    public function test_roles_can_no_longer_allow_hub_configuration(): void
     {
         $admin = User::factory()->admin()->create();
 

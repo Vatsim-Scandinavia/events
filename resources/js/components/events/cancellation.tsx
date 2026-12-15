@@ -8,22 +8,22 @@ import { cn } from '@/lib/utils';
 import type { EditableDate, EditableEvent } from '@/types/event';
 
 /**
- * The danger zone at the end of the event form: calling off the whole event or single dates,
+ * The danger zone at the end of the event form: cancelling the whole event or single dates,
  * and deleting the event. Kept apart from the form's save, and these apply straight away.
  * Cancelling keeps the dates' staffing so they can be restored; deleting can't be undone.
  */
 export function DangerZone({ event, onDelete }: { event: EditableEvent; onDelete: () => void }) {
     const confirm = useConfirm();
     const upcoming = event.dates.filter((date) => !date.hasStarted);
-    const isSeries = event.dates.length > 1;
-    const noun = isSeries ? 'series' : 'event';
+    const isRepeating = event.dates.length > 1;
+    const noun = isRepeating ? 'repeating event' : 'event';
 
     const canCancel = upcoming.length > 0 || event.cancelled;
 
     async function cancelEvent() {
         const confirmed = await confirm({
             title: `Cancel ${event.name}?`,
-            description: `${isSeries ? 'All upcoming dates' : 'The event'} will show as cancelled and drop off the events list. Controllers can no longer book or show interest. Staffing is kept, so you can restore the ${noun} later.`,
+            description: `${isRepeating ? 'All upcoming dates' : 'The event'} will show as cancelled and drop off the events list. Controllers can no longer book or show interest. Staffing is kept, so you can restore the ${noun} later.`,
             confirmLabel: `Cancel ${noun}`,
             cancelLabel: 'Keep it',
             destructive: true,
@@ -58,15 +58,15 @@ export function DangerZone({ event, onDelete }: { event: EditableEvent; onDelete
                         ? 'This event has finished, so it can only be deleted.'
                         : event.cancelled
                           ? `This ${noun} is cancelled. Restore it to put its dates back on.`
-                          : isSeries
-                            ? 'Call off a single date or the whole series. Cancelling applies straight away and can be undone.'
-                            : 'Call off the event. Cancelling applies straight away and can be undone.'}
+                          : isRepeating
+                            ? 'Cancel a single date or the whole repeating event. This applies straight away and can be undone.'
+                            : 'Cancel the event. This applies straight away and can be undone.'}
                 </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-6">
                 {canCancel && (
                     <div className="flex flex-col gap-4">
-                        {isSeries && !event.cancelled && upcoming.length > 0 && (
+                        {isRepeating && !event.cancelled && upcoming.length > 0 && (
                             <ul className="flex max-h-72 flex-col overflow-y-auto rounded-lg ring-1 ring-foreground/10">
                                 {upcoming.map((date) => (
                                     <li

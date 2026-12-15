@@ -41,7 +41,7 @@ export type StaffingPosition = {
     note: string | null;
 };
 
-// A known position from the Position catalogue, suggested when staff add a position.
+// A known position from the ATC Position Catalogue, suggested when staff add a position.
 export type CataloguePosition = {
     callsign: string;
     name: string | null;
@@ -122,7 +122,7 @@ export type EventStaffing =
     | (StaffingBase & {
           mode: 'open_interest';
           positions: StaffingPosition[];
-          // `all` is everyone's interest, sent only to staff and vACC Staff.
+          // `all` is everyone's interest, sent only to Users who can view or manage the event's staffing.
           interest: {
               state: InterestWindowState;
               refusal: Refusal | null;

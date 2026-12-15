@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
  * The roles the hub ships with. Who may hand out which role is decided by RoleAssignmentPolicy.
  *
  * Built-in roles can't be renamed or deleted. Administrator holds every permission by rule,
- * whatever its stored permissions say, and applies across the hub. Someone holding no role at
+ * whatever its stored permissions say, and applies Hub-wide. Someone holding no role at
  * all is a Pilot.
  */
 class Roles
@@ -33,7 +33,8 @@ class Roles
 
     /**
      * The roles every Hub has, created by the roles migration. Administrator holds everything by
-     * rule and stores no permissions; the others start out with a few, which admins can change.
+     * rule and stores no permissions; the others start out with a few, which Administrators can
+     * change.
      *
      * @var list<string>
      */
@@ -46,7 +47,7 @@ class Roles
 
     /**
      * Whether the role may only be given Hub-wide, never in a single FIR: Administrator always
-     * applies across the hub. Ask this rather than isAdministrator when deciding where a role
+     * applies Hub-wide. Ask this rather than isAdministrator when deciding where a role
      * can be given.
      */
     public static function isHubWideOnly(Role $role): bool
@@ -81,7 +82,7 @@ class Roles
 
     /**
      * What the user holds, e.g. "Administrator" or "Event Staff · EKDK" for a role held in one
-     * FIR, and where they're a Controller ("Controller", "Controller · EKDK"), or just "Pilot"
+     * FIR, and their Controller Access ("Controller", "Controller · EKDK"), or just "Pilot"
      * when they're neither.
      *
      * @return Collection<int, string>
@@ -105,7 +106,7 @@ class Roles
     }
 
     /**
-     * A role as held across the hub ("Event Staff") or in one FIR ("Event Staff · EKDK").
+     * A role as held Hub-wide ("Event Staff") or in one FIR ("Event Staff · EKDK").
      */
     public static function label(Role $role, ?Fir $fir): string
     {

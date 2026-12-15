@@ -3,7 +3,7 @@
 namespace App\Services\Integrations;
 
 /**
- * One value an admin enters for an Integration, such as its URL or API token.
+ * One value an Administrator enters for an Integration, such as its URL or API token.
  *
  * Setting it in the environment locks it: add it to config/integrations.php under the
  * Integration's key, read from $envVariable. Secrets are never sent back to the page.

@@ -75,7 +75,7 @@ class EventsChannelContent
     }
 
     /**
-     * How the series repeats, in the Event's own time zone, and when it ends if it does.
+     * How a Repeating Event repeats, in the Event's own time zone, and when it ends if it does.
      */
     private static function repeats(Event $event): ?string
     {
@@ -93,7 +93,7 @@ class EventsChannelContent
     }
 
     /**
-     * The last day of a series that ends: the one staff picked, or the last of its dates.
+     * The last day of a Repeating Event that ends: the one staff picked, or the last of its dates.
      * Null for one that repeats indefinitely.
      */
     private static function lastDay(Event $event): ?CarbonImmutable

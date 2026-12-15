@@ -12,7 +12,7 @@ class SignInPageTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guests_are_sent_to_the_sign_in_page_and_land_where_they_were_going(): void
+    public function test_visitors_are_sent_to_the_sign_in_page_and_land_where_they_were_going(): void
     {
         $this->get('/profile')->assertRedirect('/sign-in');
 
@@ -61,7 +61,7 @@ class SignInPageTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/sign-in')->assertRedirect('/');
     }
 
-    public function test_locally_a_sandbox_account_signs_in_with_one_click_and_returns_where_they_were(): void
+    public function test_locally_a_sandbox_user_signs_in_with_one_click_and_returns_where_they_were(): void
     {
         $user = User::factory()->create(['id' => 10000004]);
         $this->app->detectEnvironment(fn () => 'local');
@@ -75,7 +75,7 @@ class SignInPageTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_dev_sign_in_never_creates_an_account(): void
+    public function test_dev_sign_in_never_creates_a_user(): void
     {
         $this->app->detectEnvironment(fn () => 'local');
 

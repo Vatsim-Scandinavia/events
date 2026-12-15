@@ -11,7 +11,7 @@ use App\Services\Integrations\Discord\Discord;
 use App\Services\Integrations\Discord\Webhook;
 
 /**
- * A Hub message (an Announcement, a Reminder or a Roster message): posted through a webhook,
+ * A Discord Message (an Announcement, a Reminder or a Roster Message): posted through a webhook,
  * edited while what it shows changes, and deleted through the webhook that posted it. Each kind
  * says only which webhook it posts through and what being deleted in Discord means. Failures
  * are recorded on the message, so they need attention until Discord takes it.
@@ -28,7 +28,7 @@ trait HubMessage
      * webhook than it should be is deleted first, so the channel never shows two.
      *
      * @param  array<string, mixed>  $content
-     * @return bool false when there was nothing to post through, it was Withdrawn, or Discord refused it
+     * @return bool false when there was nothing to post through, it was removed for good, or Discord refused it
      *
      * @throws ConnectionFailed to try again later
      */
@@ -85,7 +85,8 @@ trait HubMessage
     abstract protected function webhookToPostThrough(): ?string;
 
     /**
-     * Whether one deleted in Discord is posted again. Otherwise it's taken as Withdrawn by staff.
+     * Whether one deleted in Discord is posted again. Otherwise it's taken as removed for good by
+     * staff.
      */
     protected function repostsWhenDeletedInDiscord(): bool
     {
@@ -151,7 +152,7 @@ trait HubMessage
     }
 
     /**
-     * Posts it again, or takes it as Withdrawn by staff, depending on the kind.
+     * Posts it again, or takes it as removed for good by staff, depending on the kind.
      *
      * @param  ?string  $webhook
      * @param  array<string, mixed>  $content
@@ -219,7 +220,7 @@ trait HubMessage
     }
 
     /**
-     * Forgets the posted message, unsaved. A Withdrawn one is never posted again.
+     * Forgets the posted message, unsaved. One removed for good is never posted again.
      */
     private function forget(bool $withdrawn): void
     {

@@ -220,7 +220,7 @@ class EventManagementTest extends TestCase
         );
     }
 
-    public function test_staff_pick_a_type_from_the_admin_list_or_leave_it_general(): void
+    public function test_staff_pick_a_type_from_the_administrators_list_or_leave_it_general(): void
     {
         $flyIn = EventType::query()->where('name', 'Fly-in')->sole();
 
@@ -464,7 +464,7 @@ class EventManagementTest extends TestCase
         $this->assertSame('22:00', $occurrence->fresh()->ends_at->format('H:i'));
     }
 
-    public function test_changing_a_series_under_way_keeps_past_dates_and_staffing(): void
+    public function test_changing_a_repeating_event_under_way_keeps_past_dates_and_staffing(): void
     {
         // Weekly from Saturday 24 October; two dates have been, two are coming up.
         $event = Event::factory()->withShifts()->create([
@@ -606,19 +606,19 @@ class EventManagementTest extends TestCase
         $this->get("/events/{$event->getRouteKey()}")->assertInertia(fn (Assert $page) => $page->where('event.repeats', 'Every week on Saturday'));
     }
 
-    public function test_topping_up_leaves_cancelled_events_and_series_with_an_end_alone(): void
+    public function test_topping_up_leaves_cancelled_and_ending_repeating_events_alone(): void
     {
         foreach ([
             'Five times' => ['repeat_ends' => 'count', 'repeat_count' => 5],
             'Until December' => ['repeat_ends' => 'until', 'repeat_until' => '2026-12-15'],
-            'Called off' => ['repeat_ends' => 'never'],
+            'Cancelled' => ['repeat_ends' => 'never'],
         ] as $name => $ends) {
             $this->actingAs($this->staff)
                 ->post('/events', $this->payload(['name' => $name, 'repeats' => 'weekly', ...$ends]))
                 ->assertSessionHasNoErrors();
         }
 
-        app(Staffing::class)->cancel(Event::query()->where('name', 'Called off')->sole());
+        app(Staffing::class)->cancel(Event::query()->where('name', 'Cancelled')->sole());
         $before = Event::query()->get()->mapWithKeys(fn (Event $event) => [$event->name => $this->dates($event)])->all();
 
         $this->travelTo(Carbon::parse('2026-12-01 12:00', 'UTC'));

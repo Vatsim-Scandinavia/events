@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * An Event's Announcement in the Events channel. Made when the Event is published, so Events
- * published before Announcements were kept have none. Once Withdrawn it is never posted again.
+ * published before Announcements were kept have none. Once removed it is never posted again.
  *
  * @property int $event_id
  * @property ?CarbonImmutable $announced_at When it was first posted, which the stale limit counts from.

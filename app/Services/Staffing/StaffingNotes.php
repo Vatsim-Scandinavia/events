@@ -15,8 +15,9 @@ use Illuminate\Support\Collection;
 interface StaffingNotes
 {
     /**
-     * Notes for Event Staff on the date's Shift Bookings and Roster Entries, keyed
-     * "shift_booking:{id}" or "roster_entry:{id}". The controller concerned sees them too.
+     * Notes for Users who can view or manage staffing on the date's Shift Bookings and Roster
+     * Entries, keyed "shift_booking:{id}" or "roster_entry:{id}". The controller concerned sees
+     * them too.
      *
      * @return array<string, list<string>>
      */

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
 /**
- * Event Staff publishing a Draft, so everyone can see it. There's no unpublishing.
+ * Publishes a Draft for Users who can manage it, so everyone can see it. There's no unpublishing.
  */
 class EventPublicationsController extends Controller
 {

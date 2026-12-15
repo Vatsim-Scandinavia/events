@@ -15,10 +15,10 @@ use Illuminate\Support\Facades\Event as Events;
 
 /**
  * Posts a Reminder in the Events channel the lead time before each date that isn't cancelled,
- * pinging the Event notification role, and Withdraws it once the date ends (UpdateReminders).
- * A sweep every minute posts the ones that come due and Withdraws the ones that are over.
+ * pinging the Event notification role, and removes it once the date ends (UpdateReminders).
+ * A sweep every minute posts the ones that come due and removes the ones that are over.
  *
- * Switched off, it Withdraws every Reminder and forgets them.
+ * Switched off, it removes every Reminder and forgets them.
  */
 class EventReminders extends Feature
 {
@@ -36,7 +36,7 @@ class EventReminders extends Feature
 
     public function description(): string
     {
-        return 'Posts a reminder in the events channel shortly before each date starts, pinging the event notification role, and deletes it once the date ends.';
+        return 'Posts a reminder in the events channel shortly before each date starts, pinging the event notification role, and removes it once the date ends.';
     }
 
     public function boot(): void
@@ -111,7 +111,7 @@ class EventReminders extends Feature
     }
 
     /**
-     * Reminders that would no longer be Withdrawn when their date ends are Withdrawn now, and
+     * Reminders that would no longer be removed when their date ends are removed now, and
      * forgotten.
      */
     public function switchedOff(): void

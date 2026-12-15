@@ -14,10 +14,10 @@ use Laravel\Socialite\Two\User;
  * VATSIM Scandinavia's Handover as a Socialite driver (`handover`), with S256 PKCE. Handover
  * insists on every scope at its own sign-in, and answers a scope it wasn't given with nulls.
  *
- * The mapped user carries the Member Details as attributes: `firstName`, `rating` (null for one
- * the Hub doesn't know), `subdivision`, and `isComplete`, whether everything the Hub needs came
- * back, a token Handover vouches for included. Requests go through Laravel's HTTP handler stack,
- * so Http::fake covers them in tests.
+ * The mapped user carries the VATSIM member's details as attributes: `firstName`, `rating` (null
+ * for one the Hub doesn't know), `subdivision`, and `isComplete`, whether everything the Hub needs
+ * came back, a token Handover vouches for included. Requests go through Laravel's HTTP handler
+ * stack, so Http::fake covers them in tests.
  */
 class HandoverProvider extends AbstractProvider
 {

@@ -33,7 +33,7 @@ class RoleAssignmentTest extends TestCase
         $this->assertTrue(Gate::forUser($staff)->allows('create', Event::class));
     }
 
-    public function test_a_role_held_across_the_hub_counts_in_every_fir(): void
+    public function test_a_role_held_hub_wide_counts_in_every_fir(): void
     {
         $staff = User::factory()->staff()->create();
 
@@ -53,7 +53,7 @@ class RoleAssignmentTest extends TestCase
 
     public function test_administrator_cannot_be_held_in_a_single_fir(): void
     {
-        $this->expectExceptionObject(ValidationException::withMessages(['roles' => 'Administrator always applies across the hub.']));
+        $this->expectExceptionObject(ValidationException::withMessages(['roles' => 'Administrator always applies Hub-wide.']));
 
         app(RoleAssignments::class)->give(User::factory()->create(), Roles::Administrator, Fir::factory()->create());
     }
@@ -113,7 +113,7 @@ class RoleAssignmentTest extends TestCase
         RoleAssignment::query()->create(['user_id' => $user->id, 'role_id' => $staff->id, 'fir_id' => $copenhagen->id]);
     }
 
-    public function test_the_same_role_can_still_be_held_across_the_hub_and_in_several_firs(): void
+    public function test_the_same_role_can_still_be_held_hub_wide_and_in_several_firs(): void
     {
         $user = User::factory()->create();
 
@@ -129,7 +129,7 @@ class RoleAssignmentTest extends TestCase
         $admin = User::factory()->admin()->create();
         $kim = User::factory()->create(['name' => 'Kim']);
         $staff = Role::findByName(Roles::EventStaff);
-        // Another admin's request got there first, after this one checked.
+        // Another Administrator's request got there first, after this one checked.
         app(RoleAssignments::class)->give($kim, $staff);
 
         // The race itself: the insert hits the unique index and falls back to the existing row.

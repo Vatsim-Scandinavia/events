@@ -12,12 +12,12 @@ use Laravel\Socialite\Two\User;
 
 /**
  * VATSIM Connect as a Socialite driver (`vatsim`), with S256 PKCE and every scope required, so
- * Members can't untick email or VATSIM details at Connect.
+ * VATSIM members can't untick email or VATSIM details at Connect.
  *
- * The mapped user carries the Member Details as attributes: `firstName`, `rating` (null for one
- * the Hub doesn't know), `subdivision`, and `isComplete`, whether everything the Hub needs came
- * back, continuous access included. Requests go through Laravel's HTTP handler stack, so Http::fake
- * covers them in tests.
+ * The mapped user carries the VATSIM member's details as attributes: `firstName`, `rating` (null
+ * for one the Hub doesn't know), `subdivision`, and `isComplete`, whether everything the Hub needs
+ * came back, continuous access included. Requests go through Laravel's HTTP handler stack, so
+ * Http::fake covers them in tests.
  */
 class VatsimConnectProvider extends AbstractProvider
 {

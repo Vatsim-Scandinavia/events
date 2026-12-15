@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 /**
- * Event Staff saving the staffing plan for one date of an event.
+ * Saves the staffing plan for one date of an event, from Users who can manage its staffing.
  */
 class StaffingPlansController extends Controller
 {

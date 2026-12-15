@@ -46,7 +46,7 @@ class ControlCenterRosterSyncTest extends TestCase
         $this->norway = Fir::factory()->create(['icao' => 'ENOR', 'name' => 'Norway']);
     }
 
-    public function test_an_active_member_gets_controller_in_that_firs_only_and_can_book_there(): void
+    public function test_someone_active_gets_controller_access_in_that_firs_only_and_can_book_there(): void
     {
         $this->switchOn();
         $member = User::factory()->rated(ControllerRating::S2)->create(['id' => 1000001]);
@@ -124,7 +124,7 @@ class ControlCenterRosterSyncTest extends TestCase
         $this->assertEqualsCanonicalizing([$this->denmark->id, $this->norway->id], $this->sourceFirs($this->user(1000001)));
     }
 
-    public function test_members_who_stop_qualifying_lose_source_grants_but_keep_hand_grants(): void
+    public function test_those_who_stop_qualifying_lose_automatic_access_but_keep_manual_access(): void
     {
         $this->switchOn();
         $leaver = User::factory()->create(['id' => 1000001]);
@@ -142,7 +142,7 @@ class ControlCenterRosterSyncTest extends TestCase
         $this->assertSame([0, 1], [$this->lastRun()->added, $this->lastRun()->removed]);
     }
 
-    public function test_taking_over_from_the_controller_rule_changes_nothing_until_the_first_sync(): void
+    public function test_taking_over_from_access_by_rating_changes_nothing_until_the_first_sync(): void
     {
         Queue::fake();
         $identity = app(VaccIdentity::class);
@@ -160,7 +160,8 @@ class ControlCenterRosterSyncTest extends TestCase
         ])->assertSessionHasNoErrors();
         auth()->logout();
 
-        // Before any sync, the Controller Rule still decides, and signing in changes nothing.
+        // Before any sync, the rule for Controller Ratings still decides, and signing in changes
+        // nothing.
         $this->signIn(1000002, ControllerRating::S2);
         $this->assertTrue($members->every(fn (User $user) => app(Controllers::class)->ruleApplies($user->fresh())));
         $this->assertSame(0, ControllerGrant::query()->count());
@@ -183,7 +184,7 @@ class ControlCenterRosterSyncTest extends TestCase
             'a refused key' => [fn () => Http::fake([self::UsersUrl => Http::response(['message' => 'Unauthorized'], 401)]), 'Control Center turned the API key down.'],
             'a timeout' => [fn () => Http::fake([self::UsersUrl => fn () => throw new ConnectionException('cURL error 28 for https://cc.example?key=cc-key')]), 'Control Center didn’t answer. Check its URL, or try again later.'],
             'no data' => [fn () => Http::fake([self::UsersUrl => Http::response(['users' => []])]), 'Control Center sent something the Hub couldn’t read.'],
-            'a member without a CID' => [fn () => Http::fake([self::UsersUrl => Http::response(['data' => [['rating' => 'S2']]])]), 'Control Center sent something the Hub couldn’t read.'],
+            'an entry without a CID' => [fn () => Http::fake([self::UsersUrl => Http::response(['data' => [['rating' => 'S2']]])]), 'Control Center sent something the Hub couldn’t read.'],
         ];
     }
 
@@ -237,7 +238,7 @@ class ControlCenterRosterSyncTest extends TestCase
         );
     }
 
-    public function test_switching_it_off_turns_its_grants_into_hand_grants_and_the_controller_rule_takes_over(): void
+    public function test_switching_it_off_makes_its_access_manual_and_access_by_rating_takes_over(): void
     {
         $identity = app(VaccIdentity::class);
         $identity->save(['subdivision' => 'SCA']);
@@ -340,7 +341,7 @@ class ControlCenterRosterSyncTest extends TestCase
     }
 
     /**
-     * Control Center answering with these members, every area listed for each as it does.
+     * Control Center answering with these VATSIM members, every area listed for each as it does.
      *
      * @param  list<array<string, mixed>>  $members
      */

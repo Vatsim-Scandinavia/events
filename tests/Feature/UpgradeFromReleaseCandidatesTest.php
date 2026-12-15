@@ -39,11 +39,11 @@ class UpgradeFromReleaseCandidatesTest extends TestCase
         $this->copenhagen = Fir::factory()->create(['icao' => 'EKDK']);
     }
 
-    public function test_accounts_and_everything_referencing_them_are_keyed_by_cid(): void
+    public function test_users_and_everything_referencing_them_are_keyed_by_cid(): void
     {
         $this->makeReleaseCandidateSchema();
-        $this->insertReleaseCandidateAccount(1, 1000001);
-        $this->insertReleaseCandidateAccount(2, 1000002);
+        $this->insertReleaseCandidateUser(1, 1000001);
+        $this->insertReleaseCandidateUser(2, 1000002);
         $eventStaff = Role::findByName('Event Staff');
         DB::table('role_assignments')->insert(['user_id' => 2, 'role_id' => $eventStaff->id, 'fir_id' => $this->copenhagen->id]);
         $run = IntegrationRun::factory()->create(['approved_by' => 1]);
@@ -61,12 +61,12 @@ class UpgradeFromReleaseCandidatesTest extends TestCase
         $this->assertDatabaseMissing('role_assignments', ['role_id' => $eventStaff->id]);
     }
 
-    public function test_controller_roles_given_by_an_admin_become_hand_grants_and_those_of_the_rule_are_dropped(): void
+    public function test_controller_roles_given_by_an_administrator_become_manual_access_and_those_given_by_rating_are_dropped(): void
     {
         $this->makeReleaseCandidateSchema();
         $controller = $this->insertControllerRole();
-        $this->insertReleaseCandidateAccount(1, 1000001);
-        $this->insertReleaseCandidateAccount(2, 1000002);
+        $this->insertReleaseCandidateUser(1, 1000001);
+        $this->insertReleaseCandidateUser(2, 1000002);
         DB::table('role_assignments')->insert([
             ['user_id' => 1, 'role_id' => $controller, 'fir_id' => $this->copenhagen->id, 'source' => 'manual'],
             ['user_id' => 2, 'role_id' => $controller, 'fir_id' => null, 'source' => 'automatic'],
@@ -80,12 +80,12 @@ class UpgradeFromReleaseCandidatesTest extends TestCase
         $this->assertDatabaseEmpty('role_assignments');
     }
 
-    public function test_controller_roles_given_automatically_become_source_grants_while_a_controller_source_is_in_charge(): void
+    public function test_controller_roles_given_automatically_become_automatic_access_while_an_integration_decides_it(): void
     {
         IntegrationSetting::query()->create(['key' => 'fake', 'enabled' => true, 'features' => ['roster'], 'settings' => []]);
         $this->makeReleaseCandidateSchema();
         $controller = $this->insertControllerRole();
-        $this->insertReleaseCandidateAccount(1, 1000001);
+        $this->insertReleaseCandidateUser(1, 1000001);
         DB::table('role_assignments')->insert(['user_id' => 1, 'role_id' => $controller, 'fir_id' => null, 'source' => 'automatic']);
 
         $this->upgrade();
@@ -94,13 +94,13 @@ class UpgradeFromReleaseCandidatesTest extends TestCase
         $this->assertSame([1000001, null, ControllerGrantOrigin::Source], [$grant->user_id, $grant->fir_id, $grant->origin]);
     }
 
-    public function test_controller_roles_given_automatically_are_dropped_while_the_controller_source_has_not_decided(): void
+    public function test_controller_roles_given_automatically_are_dropped_while_the_integration_has_not_decided(): void
     {
         IntegrationSetting::query()->create(['key' => 'fake', 'enabled' => true, 'features' => ['roster'], 'settings' => []]);
         FakeRosterSync::$decided = false;
         $this->makeReleaseCandidateSchema();
         $controller = $this->insertControllerRole();
-        $this->insertReleaseCandidateAccount(1, 1000001);
+        $this->insertReleaseCandidateUser(1, 1000001);
         DB::table('role_assignments')->insert(['user_id' => 1, 'role_id' => $controller, 'fir_id' => null, 'source' => 'automatic']);
 
         $this->upgrade();
@@ -111,8 +111,8 @@ class UpgradeFromReleaseCandidatesTest extends TestCase
     public function test_an_upgrade_stopped_part_way_is_finished_when_it_runs_again(): void
     {
         $this->makeReleaseCandidateSchema();
-        $this->insertReleaseCandidateAccount(1, 1000001);
-        $this->insertReleaseCandidateAccount(2, 1000002);
+        $this->insertReleaseCandidateUser(1, 1000001);
+        $this->insertReleaseCandidateUser(2, 1000002);
         $eventStaff = Role::findByName('Event Staff');
         DB::table('role_assignments')->insert(['user_id' => 2, 'role_id' => $eventStaff->id, 'fir_id' => null]);
         $run = IntegrationRun::factory()->create(['approved_by' => 1]);
@@ -128,11 +128,11 @@ class UpgradeFromReleaseCandidatesTest extends TestCase
         $this->assertDatabaseMissing('role_assignments', ['role_id' => $eventStaff->id]);
     }
 
-    public function test_accounts_are_left_alone_when_a_cid_is_also_another_accounts_id(): void
+    public function test_users_are_left_alone_when_a_cid_is_also_another_users_id(): void
     {
         $this->makeReleaseCandidateSchema();
-        $this->insertReleaseCandidateAccount(1, 1000001);
-        $this->insertReleaseCandidateAccount(1000001, 1000002);
+        $this->insertReleaseCandidateUser(1, 1000001);
+        $this->insertReleaseCandidateUser(1000001, 1000002);
 
         try {
             $this->upgrade();
@@ -179,9 +179,9 @@ class UpgradeFromReleaseCandidatesTest extends TestCase
         Schema::table('role_assignments', fn (Blueprint $table) => $table->string('source', 10)->default('manual'));
     }
 
-    private function insertReleaseCandidateAccount(int $id, int $cid): void
+    private function insertReleaseCandidateUser(int $id, int $cid): void
     {
-        DB::table('users')->insert(['id' => $id, 'vatsim_cid' => $cid, 'name' => "Member {$cid}"]);
+        DB::table('users')->insert(['id' => $id, 'vatsim_cid' => $cid, 'name' => "User {$cid}"]);
     }
 
     private function insertControllerRole(): int

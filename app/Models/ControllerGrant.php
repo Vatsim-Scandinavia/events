@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A stored decision that an Account is a Controller in one FIR, or Hub-wide when there's no FIR,
- * given by the Controller Source in charge or by hand. See App\Services\Auth\Controllers.
+ * A User's stored Controller Access in one FIR, or Hub-wide when there's no FIR, either automatic
+ * or manual. See App\Services\Auth\Controllers.
  */
 class ControllerGrant extends Model
 {
@@ -41,7 +41,7 @@ class ControllerGrant extends Model
     }
 
     /**
-     * The FIR the grant applies in, or null when it applies Hub-wide.
+     * The FIR the Controller Access applies in, or null when it applies Hub-wide.
      *
      * @return BelongsTo<Fir, $this>
      */

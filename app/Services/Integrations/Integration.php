@@ -22,7 +22,7 @@ abstract class Integration
     abstract public function name(): string;
 
     /**
-     * What it connects the Hub to, as admins see it on the Integrations page.
+     * What it connects the Hub to, as Administrators see it on the Integrations page.
      */
     abstract public function description(): string;
 

@@ -11,8 +11,8 @@ use Laravel\Socialite\Socialite;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Sends the Member to the Sign-in Provider. Socialite does the OAuth round trip, with state and
- * PKCE. Inertia visits bounced here by the auth middleware get a full page visit, since the
+ * Sends the VATSIM member to the Sign-in Provider. Socialite does the OAuth round trip, with state
+ * and PKCE. Inertia visits bounced here by the auth middleware get a full page visit, since the
  * provider is another origin.
  */
 class RedirectToSignInProviderController extends Controller

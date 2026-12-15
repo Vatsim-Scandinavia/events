@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 class ControllerGrantFactory extends Factory
 {
     /**
-     * A grant given by hand, Hub-wide.
+     * Manual Controller Access, Hub-wide.
      *
      * @return array<string, mixed>
      */
@@ -36,7 +36,7 @@ class ControllerGrantFactory extends Factory
     }
 
     /**
-     * Given by the Controller Source in charge.
+     * Automatic Controller Access, given by an Integration feature.
      */
     public function fromSource(): static
     {

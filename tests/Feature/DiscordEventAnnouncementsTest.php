@@ -94,7 +94,7 @@ class DiscordEventAnnouncementsTest extends TestCase
         $this->assertStringStartsWith('🗓️ <t:'.Carbon::parse('2026-11-17 18:00', 'UTC')->timestamp.':F>', $this->announcement()->texts()[1]);
     }
 
-    public function test_the_announcement_is_withdrawn_once_no_date_is_left_to_come_and_never_posted_again(): void
+    public function test_the_announcement_is_removed_once_no_date_is_left_to_come_and_never_posted_again(): void
     {
         $event = $this->weeklyDraft();
         $this->publish($event);
@@ -107,7 +107,7 @@ class DiscordEventAnnouncementsTest extends TestCase
         $this->assertTrue($this->eventsChannel()->isEmpty());
     }
 
-    public function test_the_last_date_ending_or_deleting_the_event_withdraws_it(): void
+    public function test_the_last_date_ending_or_deleting_the_event_removes_it(): void
     {
         $ended = $this->weeklyDraft();
         $this->publish($ended);
@@ -123,7 +123,7 @@ class DiscordEventAnnouncementsTest extends TestCase
         $this->assertTrue($this->eventsChannel()->isEmpty());
     }
 
-    public function test_the_announcement_is_withdrawn_once_it_has_been_up_for_the_stale_limit(): void
+    public function test_the_announcement_is_removed_once_it_has_been_up_for_the_stale_limit(): void
     {
         $event = Event::factory()->draft()->for($this->copenhagen)->create([
             'starts_at' => Carbon::parse('2026-11-03 18:00', 'UTC'),
@@ -145,7 +145,7 @@ class DiscordEventAnnouncementsTest extends TestCase
         $this->assertTrue($this->eventsChannel()->isEmpty());
     }
 
-    public function test_admins_can_shorten_the_stale_limit(): void
+    public function test_administrators_can_shorten_the_stale_limit(): void
     {
         $this->switchOn(settings: ['announcement_stale_days' => '2']);
         $event = $this->weeklyDraft();
@@ -157,7 +157,7 @@ class DiscordEventAnnouncementsTest extends TestCase
         $this->assertTrue($this->eventsChannel()->isEmpty());
     }
 
-    public function test_an_announcement_deleted_in_discord_is_left_withdrawn(): void
+    public function test_an_announcement_deleted_in_discord_is_left_removed(): void
     {
         $event = $this->weeklyDraft();
         $this->publish($event);
@@ -212,7 +212,7 @@ class DiscordEventAnnouncementsTest extends TestCase
         $this->assertSame([], app(EventAnnouncements::class)->needsAttention());
     }
 
-    public function test_switching_announcements_off_withdraws_them(): void
+    public function test_switching_announcements_off_removes_them(): void
     {
         $event = $this->weeklyDraft();
         $this->publish($event);
@@ -261,7 +261,7 @@ class DiscordEventAnnouncementsTest extends TestCase
         $this->assertSame('*/5 * * * *', $sweep->expression);
     }
 
-    public function test_an_admin_can_switch_announcements_on_once_discord_knows_the_webhook(): void
+    public function test_an_administrator_can_switch_announcements_on_once_discord_knows_the_webhook(): void
     {
         IntegrationSetting::query()->delete();
 

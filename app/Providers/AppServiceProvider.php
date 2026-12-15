@@ -34,7 +34,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(DisplayTime::class, fn () => DisplayTime::for(auth()->user()));
 
         // Socialite keeps each driver for the life of the process, along with its request and the
-        // member it last signed in, so each new request (in tests, or under Octane) starts afresh.
+        // VATSIM member it last signed in, so each new request (in tests, or under Octane) starts
+        // afresh.
         $this->app->rebinding('request', function (Application $app) {
             if ($app->resolved(SocialiteFactory::class) && ($socialite = $app->make(SocialiteFactory::class)) instanceof SocialiteManager) {
                 $socialite->forgetDrivers();

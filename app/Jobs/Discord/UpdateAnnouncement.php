@@ -15,7 +15,7 @@ use Illuminate\Foundation\Queue\Queueable;
 
 /**
  * Brings one Event's Announcement in line with the Event as it is when the job runs: posts it,
- * edits it to show the next date that isn't cancelled, or Withdraws it once there's none, the
+ * edits it to show the next date that isn't cancelled, or removes it once there's none, the
  * Event is gone, or it has been up for the stale limit. Jobs for the same Event never run at
  * once, so an older edit can't land after a newer one.
  */

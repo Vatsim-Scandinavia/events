@@ -15,18 +15,20 @@ use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Who is a Controller: an Account that may staff events (book shifts, show interest, be
- * rostered), Hub-wide or in a FIR. Being a Controller is not a role. An Account is one there when:
+ * Who is a Controller: a User with Controller Access, so they may staff events (book shifts, show
+ * interest, be rostered), Hub-wide or in a FIR. Controller Access is not a role. A User has it
+ * there when:
  *
- * - the Controller Rule applies to it: rated S1 or above in the vACC's subdivision, Hub-wide,
- *   worked out live from its Member Details whenever an admin switched the rule on; or
- * - it holds a Controller Grant there, given by the Controller Source or by hand.
+ * - it follows from their Controller Rating: S1 or above in the vACC's subdivision, Hub-wide,
+ *   worked out live from their details while an Administrator has that rule switched on; or
+ * - it's stored for them there, either automatic, given by an Integration feature, or manual.
  *
- * One decides at a time: the Controller Rule, or a Controller Source (an Integration such as
- * Control Center's roster sync). While a source is in charge the rule steps aside, and the source
- * owns every grant a source gave, including an earlier one's. Hand grants are never a source's
- * to touch, and switching a source off turns its grants into hand grants, so nobody loses access
- * without an admin deciding so.
+ * One source decides automatic Controller Access at a time: the rule for Controller Ratings, or an
+ * Integration feature (such as Control Center's roster sync). While a feature is in charge the rule
+ * steps aside, and the feature owns all stored automatic Controller Access, including what an
+ * earlier one gave. Manual Controller Access is never a feature's to touch, and switching the
+ * feature off turns what it gave into manual Controller Access, so nobody loses it without an
+ * Administrator deciding so.
  *
  * Administrators may staff every event too, but aren't Controllers by any of these: Gate::before
  * lets them through the `staff` ability. Queries can't ask the gate, so controllersFor and
@@ -37,7 +39,8 @@ class Controllers
     public function __construct(private VaccIdentity $identity, private Integrations $integrations, private Authorization $authorization) {}
 
     /**
-     * The Integration feature deciding who is a Controller, or null when the Controller Rule does.
+     * The Integration feature deciding Controller Access, or null when the rule for Controller
+     * Ratings does.
      */
     public function source(): ?ControllerSource
     {
@@ -45,8 +48,9 @@ class Controllers
     }
 
     /**
-     * The Controller Rule decides: it's switched on, there's a subdivision to check against, and
-     * no Controller Source is in charge, or the one switched on hasn't decided anything yet.
+     * The rule for Controller Ratings decides: it's switched on, there's a subdivision to check
+     * against, and no Integration feature is in charge, or the one switched on hasn't decided
+     * anything yet.
      */
     public function ruleIsInCharge(): bool
     {
@@ -54,7 +58,7 @@ class Controllers
     }
 
     /**
-     * A Controller Source is switched on and has decided who is a Controller.
+     * An Integration feature that decides Controller Access is switched on and has decided.
      */
     public function sourceIsInCharge(): bool
     {
@@ -62,7 +66,7 @@ class Controllers
     }
 
     /**
-     * Whether the Controller Rule makes the user a Controller, Hub-wide.
+     * Whether the user's Controller Rating gives them Controller Access, Hub-wide.
      */
     public function ruleApplies(User $user): bool
     {
@@ -107,8 +111,9 @@ class Controllers
     }
 
     /**
-     * How many Accounts are Controllers only by the Controller Rule, and so would no longer be
-     * able to staff events if it were switched off. Administrators would, so they aren't counted.
+     * How many Users have Controller Access only by their Controller Rating, and so would no longer
+     * be able to staff events if that rule were switched off. Administrators would, so they aren't
+     * counted.
      */
     public function onlyByRuleCount(): int
     {
@@ -124,7 +129,8 @@ class Controllers
     }
 
     /**
-     * A user just signed in, so the source in charge may bring their grants up to date at once.
+     * A user just signed in, so the source in charge may bring their Controller Access up to date
+     * at once.
      */
     public function signedIn(User $user): void
     {
@@ -132,8 +138,8 @@ class Controllers
     }
 
     /**
-     * The source grants to give and take away so that the source's grants are exactly the wanted
-     * ones, for everyone or only one user. A hand grant in a wanted place already covers it.
+     * The automatic Controller Access to give and take away so that it's exactly what is wanted,
+     * for everyone or only one user. Manual Controller Access in a wanted place already covers it.
      *
      * @param  Collection<int, array{user: User, fir: Fir|null}>  $wanted
      * @return array{add: list<array{user: User, fir: Fir|null}>, remove: Collection<int, ControllerGrant>, existing: int}
@@ -160,7 +166,7 @@ class Controllers
      * Carry out a plan from planSourceGrants.
      *
      * @param  array{add: list<array{user: User, fir: Fir|null}>, remove: Collection<int, ControllerGrant>, existing: int}  $plan
-     * @return array{0: int, 1: int} How many grants were given and taken away.
+     * @return array{0: int, 1: int} How many were given and taken away.
      */
     public function applySourceGrants(array $plan): array
     {
@@ -168,7 +174,7 @@ class Controllers
 
         $added = 0;
         foreach ($plan['add'] as $grant) {
-            // A hand grant in the same place already covers it, and stays a hand grant.
+            // Manual Controller Access in the same place already covers it, and stays manual.
             if ($grant['user']->controllerGrants()->firstOrCreate(['fir_id' => $grant['fir']?->id], ['origin' => ControllerGrantOrigin::Source])->wasRecentlyCreated) {
                 $added++;
             }
@@ -180,8 +186,8 @@ class Controllers
     }
 
     /**
-     * The Controller Source was switched off: what it gave becomes hand grants for admins to
-     * keep or remove, and the Controller Rule takes over again.
+     * The feature in charge was switched off: what it gave becomes manual Controller Access for
+     * Administrators to keep or remove, and the rule for Controller Ratings takes over again.
      */
     public function sourceSwitchedOff(): void
     {
@@ -189,10 +195,10 @@ class Controllers
     }
 
     /**
-     * Make the user a Controller by hand, in the FIR or Hub-wide. Who may do so is decided by
+     * Give the user manual Controller Access, in the FIR or Hub-wide. Who may do so is decided by
      * ControllerGrantPolicy.
      *
-     * @throws ValidationException when the user is already a Controller there
+     * @throws ValidationException when the user already has Controller Access there
      */
     public function grantByHand(User $user, ?Fir $fir): ControllerGrant
     {
@@ -200,26 +206,26 @@ class Controllers
         $user->unsetRelation('controllerGrants');
 
         if (! $grant->wasRecentlyCreated) {
-            throw ValidationException::withMessages(['controller' => "{$user->name} is already a Controller ".self::place($fir).'.']);
+            throw ValidationException::withMessages(['controller' => "{$user->name} already has Controller Access ".self::place($fir).'.']);
         }
 
         return $grant;
     }
 
     /**
-     * Take away a hand grant. A source's grants are the source's to manage. Who may do so is
-     * decided by ControllerGrantPolicy.
+     * Take away manual Controller Access. Automatic Controller Access is for whatever gave it to
+     * manage. Who may do so is decided by ControllerGrantPolicy.
      *
-     * @throws ValidationException when a source gave it
+     * @throws ValidationException when it's automatic
      */
     public function revokeHandGrant(ControllerGrant $grant): void
     {
         $grant->loadMissing('user', 'fir');
 
         if ($grant->origin === ControllerGrantOrigin::Source) {
-            $source = $this->source()?->controllerSourceName() ?? 'the Controller Source';
+            $source = $this->source()?->controllerSourceName() ?? 'an Integration';
 
-            throw ValidationException::withMessages(['controller' => "{$grant->user->name} is a Controller ".self::place($grant->fir)." from {$source}, so it can’t be removed here."]);
+            throw ValidationException::withMessages(['controller' => "{$grant->user->name} has automatic Controller Access ".self::place($grant->fir)." from {$source}, so it can’t be removed here."]);
         }
 
         $grant->delete();

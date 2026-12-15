@@ -12,7 +12,7 @@ type SignInProps = {
     returnTo: string | null;
 };
 
-// The VATSIM Connect sandbox's test members, whom the seeder creates.
+// The test VATSIM members in the Connect sandbox, whom the seeder creates.
 const sandboxCids = Array.from({ length: 10 }, (_, index) => 10000001 + index);
 
 export default function SignIn({ providers, returnTo }: SignInProps) {
@@ -84,7 +84,7 @@ function DevSignIn({ returnTo }: { returnTo: string | null }) {
             <CardHeader>
                 <CardTitle>Development</CardTitle>
                 <CardDescription>
-                    Sign in as one of the VATSIM Connect sandbox’s test members. Only offered with APP_ENV=local.
+                    Sign in as one of the test VATSIM members in the Connect sandbox. Only offered with APP_ENV=local.
                 </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-wrap gap-2">

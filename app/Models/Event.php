@@ -249,7 +249,7 @@ class Event extends Model
 
     /**
      * Events the user may see: published ones, plus Drafts in FIRs where they can view or
-     * manage events. Guests only see published events.
+     * manage events. Visitors only see published events.
      *
      * @param  Builder<self>  $query
      */
@@ -264,7 +264,7 @@ class Event extends Model
 
         $firs = app(Authorization::class)->firsWhere($user, Permission::ManageEvents, Permission::ViewEvents);
 
-        // Held across the hub, so every Draft.
+        // Held Hub-wide, so every Draft.
         if ($firs === null) {
             return;
         }
@@ -273,7 +273,7 @@ class Event extends Model
     }
 
     /**
-     * Whether staff called off the whole event. Its dates count as cancelled too.
+     * Whether the whole event has been cancelled. Its dates count as cancelled too.
      */
     public function isCancelled(): bool
     {

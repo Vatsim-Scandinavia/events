@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 /**
- * Gives someone a role, across the hub or in one FIR, or takes one away, one at a time.
+ * Gives someone a role, Hub-wide or in one FIR, or takes one away, one at a time.
  *
  * Who may give or take away which role where is decided by RoleAssignmentPolicy, and refused
  * with a 403. The rules that hold for everyone (Administrator is Hub-wide only, a role is held

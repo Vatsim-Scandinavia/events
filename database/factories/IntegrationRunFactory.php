@@ -30,7 +30,7 @@ class IntegrationRunFactory extends Factory
     /**
      * A run whose changes were held back for an Administrator to approve.
      */
-    public function held(string $reason = 'It would take away 30 of 40 Controller Grants.'): static
+    public function held(string $reason = 'It would take away 30 of 40 automatic Controller Access entries.'): static
     {
         return $this->state(['status' => IntegrationRunStatus::Held, 'message' => $reason]);
     }

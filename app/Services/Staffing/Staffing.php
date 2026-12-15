@@ -181,7 +181,7 @@ class Staffing
     }
 
     /**
-     * Calls off a date, or the whole event. Nothing is deleted: bookings, interest and rosters
+     * Cancels a date, or the whole event. Nothing is deleted: bookings, interest and rosters
      * stay so a restored one picks up where it was.
      *
      * @throws ValidationException when the date has started, or every date of the event is over

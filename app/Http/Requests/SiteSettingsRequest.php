@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The vACC's details, logo and theme as admins enter them on the settings page.
+ * The vACC's details, logo and theme as Administrators enter them on the settings page.
  */
 class SiteSettingsRequest extends FormRequest
 {
@@ -36,7 +36,7 @@ class SiteSettingsRequest extends FormRequest
     }
 
     /**
-     * The Controller Rule needs a subdivision to check people against.
+     * Controller Access by Controller Rating needs a subdivision to check people against.
      *
      * @return array<int, Closure(Validator): void>
      */

@@ -31,7 +31,7 @@ class RoleAssignments
         $role = $role instanceof Role ? $role : Role::findByName($role);
 
         if ($fir !== null && Roles::isHubWideOnly($role)) {
-            throw ValidationException::withMessages(['roles' => "{$role->name} always applies across the hub."]);
+            throw ValidationException::withMessages(['roles' => "{$role->name} always applies Hub-wide."]);
         }
 
         $assignment = $user->roleAssignments()->firstOrCreate(['role_id' => $role->id, 'fir_id' => $fir?->id]);
@@ -56,7 +56,7 @@ class RoleAssignments
         $assignment->loadMissing('role', 'fir', 'user');
 
         DB::transaction(function () use ($assignment) {
-            // Two admins removing each other at once must not both pass the check below.
+            // Two Administrators removing each other at once must not both pass the check below.
             $this->administratorAssignments()->lockForUpdate()->get();
 
             $assignment->delete();

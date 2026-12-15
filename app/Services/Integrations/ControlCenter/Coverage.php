@@ -30,10 +30,10 @@ class Coverage
     public function __construct(private AreaMap $areas) {}
 
     /**
-     * Why the member isn't covered for the callsign in the FIR, or null when they are, or it
-     * can't tell. A controller Control Center doesn't list at all is someone staff gave the role
-     * by hand, so there's nothing to say. The note is always shown next to the position, so it
-     * leads with what the position needs and leaves out the callsign.
+     * Why the VATSIM member isn't covered for the callsign in the FIR, or null when they are, or it
+     * can't tell. A controller Control Center doesn't list at all is someone given manual
+     * Controller Access, so there's nothing to say. The note is always shown next to the position,
+     * so it leads with what the position needs and leaves out the callsign.
      */
     public function problem(?Member $member, string $callsign, string $firIcao): ?string
     {

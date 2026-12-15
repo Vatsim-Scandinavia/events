@@ -98,7 +98,7 @@ class UserManagementTest extends TestCase
                 return true;
             }
 
-            public function view(User $user, User $account): bool
+            public function view(User $user, User $viewedUser): bool
             {
                 return true;
             }
@@ -195,7 +195,7 @@ class UserManagementTest extends TestCase
                 return true;
             }
 
-            public function view(User $user, User $account): bool
+            public function view(User $user, User $viewedUser): bool
             {
                 return true;
             }
@@ -238,7 +238,7 @@ class UserManagementTest extends TestCase
         $user = User::factory()->create(['id' => 1400000]);
 
         $this->artisan('users:make-admin', ['cid' => 1400000])->assertSuccessful();
-        $this->assertTrue($this->holdsAcrossTheHub($user, Roles::Administrator));
+        $this->assertTrue($this->holdsHubWide($user, Roles::Administrator));
 
         $this->artisan('users:make-admin', ['cid' => 1400000])
             ->expectsOutput("{$user->name} is already an Administrator.")
@@ -246,7 +246,7 @@ class UserManagementTest extends TestCase
         $this->artisan('users:make-admin', ['cid' => 999])->assertFailed();
     }
 
-    private function holdsAcrossTheHub(User $user, string $role): bool
+    private function holdsHubWide(User $user, string $role): bool
     {
         return $user->roles()->where('name', $role)->wherePivotNull('fir_id')->exists();
     }

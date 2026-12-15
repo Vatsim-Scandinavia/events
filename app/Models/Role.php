@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A named set of permissions. People hold roles through role assignments, each either
- * across the hub or in one FIR.
+ * Hub-wide or in one FIR.
  */
 #[Fillable(['name', 'permissions'])]
 class Role extends Model

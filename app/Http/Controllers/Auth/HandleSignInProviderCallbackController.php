@@ -16,8 +16,8 @@ use Laravel\Socialite\Two\InvalidStateException;
 use RuntimeException;
 
 /**
- * Takes the Member back from the Sign-in Provider and signs them in as the CID it vouches for,
- * writing its Member Details onto their Account.
+ * Takes the VATSIM member back from the Sign-in Provider and signs them in as the CID it vouches
+ * for, writing the details it sent onto their User.
  *
  * A failed sign-in goes back to the sign-in page with the reason, and its buttons are the retry. The
  * intended URL stays in the session, so a later successful sign-in still lands where they started.

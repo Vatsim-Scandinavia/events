@@ -69,9 +69,8 @@ class ProfileController extends Controller
     }
 
     /**
-     * The user's roles, and where they're a Controller, grouped by where they hold them: across
-     * the Hub first, then each FIR by ICAO. Being a Controller counts as automatic when the
-     * Controller Rule or the Controller Source decided it. Empty for a Pilot.
+     * The user's roles and Controller Access, grouped by where they hold them: Hub-wide first, then
+     * each FIR by ICAO. Only Controller Access can be automatic. Empty for a Pilot.
      *
      * @return list<array{scope: string, roles: list<array{name: string, automatic: bool}>}>
      */
@@ -88,7 +87,7 @@ class ProfileController extends Controller
         return $held
             ->sortBy(fn (array $role) => [$role['fir']?->icao ?? '', $role['name']])
             ->groupBy(fn (array $role) => match (true) {
-                $role['fir'] === null => 'Across the Hub',
+                $role['fir'] === null => 'Hub-wide',
                 $role['fir']->name === $role['fir']->icao => $role['fir']->icao,
                 default => "{$role['fir']->icao} {$role['fir']->name}",
             })

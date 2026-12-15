@@ -18,7 +18,7 @@ use Illuminate\Support\Collection;
 /**
  * Brings one Event's Reminders in line with its dates as they are when the job runs: posts one
  * for each date that isn't cancelled from the lead time before it starts, edits them when what
- * they show changes, and Withdraws each once its date ends, is cancelled or moves away. One
+ * they show changes, and removes each once its date ends, is cancelled or moves away. One
  * Discord won't take is tried again until its date starts, then given up. Jobs for the same
  * Event never run at once.
  */
@@ -115,7 +115,8 @@ class UpdateReminders implements ShouldBeUniqueUntilProcessing, ShouldQueue
     }
 
     /**
-     * Whether a Reminder that never made it still tells admins so: until a day after its date.
+     * Whether a Reminder that never made it still tells Administrators so: until a day after its
+     * date.
      */
     private function showsGivingUp(Reminder $reminder, ?EventOccurrence $occurrence): bool
     {

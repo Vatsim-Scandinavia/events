@@ -40,9 +40,11 @@ class SiteSettingsController extends Controller
                 'autoController' => $identity->controllerRuleIsOn(),
             ],
             'themes' => collect(Theme::cases())->map(fn (Theme $theme) => ['value' => $theme->value, 'label' => $theme->label()]),
-            // The Integration feature deciding who is a Controller instead of the Controller Rule.
+            // The Integration feature deciding Controller Access instead of the rule for Controller
+            // Ratings.
             'controllerSource' => $controllers->source()?->controllerSourceName(),
-            // Who would no longer be able to staff events if the Controller Rule were switched off.
+            // Who would no longer be able to staff events if Controller Access by Controller Rating
+            // were switched off.
             'controllersOnlyByRule' => $controllers->onlyByRuleCount(),
             // Each locked detail and the environment variable it is set by.
             'locked' => collect($identity->locked())->mapWithKeys(fn (string $field) => [$field => VaccIdentity::Fields[$field]]),
@@ -75,7 +77,8 @@ class SiteSettingsController extends Controller
             $identity->saveTheme($request->enum('theme', Theme::class));
         }
 
-        // The Controller Rule is worked out live, so switching it takes effect at once.
+        // Controller Access by Controller Rating is worked out live, so switching it takes effect
+        // at once.
         $identity->switchControllerRule($request->boolean('auto_controller'));
 
         Inertia::flash('success', 'The settings are saved.');

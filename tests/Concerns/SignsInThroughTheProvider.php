@@ -11,8 +11,8 @@ use Illuminate\Testing\TestResponse;
  * Signs in through the real flow (start, then the provider's callback) against a faked Sign-in
  * Provider, so the state check, the code exchange and the /api/user mapping all run.
  *
- * The fake is registered once per test and answers for whichever member signs in next, since a
- * second Http::fake would add to the first rather than replace it.
+ * The fake is registered once per test and answers for whichever VATSIM member signs in next, since
+ * a second Http::fake would add to the first rather than replace it.
  */
 trait SignsInThroughTheProvider
 {
@@ -25,8 +25,8 @@ trait SignsInThroughTheProvider
     private bool $providerFaked = false;
 
     /**
-     * Sign in as the member through the provider, set up for the test, from the given page, and
-     * return the callback's response. The session is signed out again unless $stay.
+     * Sign in as the VATSIM member through the provider, set up for the test, from the given page,
+     * and return the callback's response. The session is signed out again unless $stay.
      *
      * @param  array<string, mixed>  $member  The `data` of /api/user, e.g. from connectMember().
      */
@@ -63,7 +63,7 @@ trait SignsInThroughTheProvider
     }
 
     /**
-     * A member as /api/user describes them, with every scope and continuous access shared.
+     * A VATSIM member as /api/user describes them, with every scope and continuous access shared.
      *
      * @return array<string, mixed>
      */

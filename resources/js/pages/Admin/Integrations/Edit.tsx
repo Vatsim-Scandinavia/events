@@ -43,7 +43,7 @@ type EditableIntegration = {
         on: boolean;
         syncs: boolean;
         controllerSource: boolean;
-        // Things it couldn't do, for admins to look at; only while it's on.
+        // Things it couldn't do, for Administrators to look at; only while it's on.
         needsAttention: string[];
     }[];
 };
@@ -253,8 +253,8 @@ export default function IntegrationEdit({
                                             <span className="text-sm text-muted-foreground">{feature.description}</span>
                                             {feature.controllerSource && (
                                                 <span className="text-sm text-muted-foreground">
-                                                    Decides who is a Controller instead of the Controller Rule.
-                                                    Switching it off turns what it gave into hand grants.
+                                                    Decides who has automatic Controller Access, instead of their
+                                                    Controller Rating. Switching it off makes what it gave manual.
                                                 </span>
                                             )}
                                         </label>

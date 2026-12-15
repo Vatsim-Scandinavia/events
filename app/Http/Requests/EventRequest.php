@@ -14,8 +14,9 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
- * An event as Event Staff enter it on the create and edit pages: its details, plus its
- * schedule (see EventScheduleRequest). Where the event may move to is checked by the fir_id rule.
+ * An event as Users who can manage events enter it on the create and edit pages: its details, plus
+ * its schedule (see EventScheduleRequest). Where the event may move to is checked by the fir_id
+ * rule.
  */
 class EventRequest extends EventScheduleRequest
 {

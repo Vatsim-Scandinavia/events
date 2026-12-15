@@ -50,7 +50,7 @@ class RepeatIntervalsTest extends TestCase
             ->assertJsonValidationErrors(['first', 'repeats']);
     }
 
-    public function test_redirects_guests_to_sign_in(): void
+    public function test_redirects_visitors_to_sign_in(): void
     {
         $this->get('/events/repeat-intervals?first=2026-12-15&repeats=none')->assertRedirect('/sign-in');
     }

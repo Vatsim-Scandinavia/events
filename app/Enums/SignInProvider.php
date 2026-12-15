@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * Where people sign in: VATSIM Connect, or VATSIM Scandinavia's Handover. Both vouch for a VATSIM
- * CID, so a Member lands on the same Account through either.
+ * CID, so a VATSIM member lands on the same User through either.
  *
  * A Hub offers every one it has set up, though one is recommended. The value is also its Socialite
  * driver, its config key in services and the /auth/{provider} path.
