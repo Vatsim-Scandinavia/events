@@ -152,6 +152,7 @@ class StaffingPresenter
                 ->map(fn (RosterItem $item) => $this->rosterEntry($item, $occurrence, $viewer, $notes, true))
                 ->values()
                 ->all(),
+            'positionRules' => StaffingPlan::positionRules(),
             'controllers' => $this->controllers->controllersFor($event)->get()->sortBy(fn (User $user) => mb_strtolower($user->displayName()))->values()
                 ->map(fn (User $user) => $this->controller($user))->all(),
         ];

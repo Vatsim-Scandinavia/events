@@ -24,6 +24,9 @@ export type StaffingPageProps = {
     controllers: Controller[];
     // Known positions to suggest when adding one; empty unless an Integration fills it.
     catalogue: CataloguePosition[];
+    // What a position's callsign and frequency must look like (StaffingPlan::positionRules), as
+    // patterns without delimiters, with the sentence to show when one doesn't.
+    positionRules: Record<'callsign' | 'frequency', { pattern: string; message: string }>;
 };
 
 /*
@@ -53,8 +56,6 @@ export type DraftSlot = {
     end: number;
 };
 export type Draft = { rows: DraftRow[]; shifts: DraftShift[]; roster: DraftSlot[] };
-
-export const CALLSIGN = /^[A-Z0-9]+(_[A-Z0-9]+)+$/;
 
 export const positionsOf = (draft: Draft): DraftPosition[] => draft.rows.filter((row) => row.kind === 'position');
 

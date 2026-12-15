@@ -24,9 +24,24 @@ use Illuminate\Validation\ValidationException;
  */
 class StaffingPlan
 {
-    private const string Callsign = '/^[A-Z0-9]+(_[A-Z0-9]+)+$/';
+    /** As a pattern both PHP and JavaScript read the same way, without delimiters. */
+    private const string Callsign = '^[A-Z0-9]+(_[A-Z0-9]+)+$';
 
-    private const string Frequency = '/^1[1-3]\d\.\d{2,3}$/';
+    private const string Frequency = '^1[1-3]\d\.\d{2,3}$';
+
+    /**
+     * The rules for a position that the planner checks as staff type, so it can say what's
+     * wrong before they save. Saving checks them again.
+     *
+     * @return array{callsign: array{pattern: string, message: string}, frequency: array{pattern: string, message: string}}
+     */
+    public static function positionRules(): array
+    {
+        return [
+            'callsign' => ['pattern' => self::Callsign, 'message' => 'Use a callsign like EKCH_TWR.'],
+            'frequency' => ['pattern' => self::Frequency, 'message' => 'Use a frequency like 118.105.'],
+        ];
+    }
 
     /**
      * Writes the plan without announcing it. Call it through Staffing::savePlan, which runs it
@@ -103,11 +118,11 @@ class StaffingPlan
                 $this->fail("{$callsign} was removed by someone else. Reload the page and try again.");
             }
 
-            if (! preg_match(self::Callsign, $callsign)) {
+            if (! preg_match('/'.self::Callsign.'/', $callsign)) {
                 $this->fail("“{$callsign}” isn't a callsign. Use one like EKCH_TWR.");
             }
 
-            if ($frequency !== null && ! preg_match(self::Frequency, $frequency)) {
+            if ($frequency !== null && ! preg_match('/'.self::Frequency.'/', $frequency)) {
                 $this->fail("Use a frequency like 118.105 for {$callsign}.");
             }
 
