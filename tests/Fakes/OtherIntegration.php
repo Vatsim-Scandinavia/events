@@ -36,7 +36,7 @@ class OtherIntegration extends Integration
         return [
             new class extends FakeRosterSync
             {
-                public function controllerSourceName(): string
+                public function controllerAccessSourceName(): string
                 {
                     return 'Other System roster sync';
                 }

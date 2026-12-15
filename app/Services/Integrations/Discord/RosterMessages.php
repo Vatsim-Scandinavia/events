@@ -178,7 +178,7 @@ class RosterMessages extends Feature implements EventFields
     public function switchedOff(): void
     {
         foreach (RosterMessage::query()->get() as $message) {
-            $message->withdrawLater();
+            $message->removeLater();
         }
     }
 

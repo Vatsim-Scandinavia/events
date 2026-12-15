@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\ControllerGrantOrigin;
+use App\Enums\ControllerAccessOrigin;
 use App\Enums\NameDisplay;
-use App\Models\ControllerGrant;
+use App\Models\ControllerAccess;
 use App\Models\RoleAssignment;
 use App\Models\User;
 use App\Services\Auth\Controllers;
@@ -79,8 +79,8 @@ class ProfileController extends Controller
         $held = collect([
             ...$user->roleAssignments()->with(['role', 'fir'])->get()
                 ->map(fn (RoleAssignment $assignment) => ['name' => $assignment->role->name, 'fir' => $assignment->fir, 'automatic' => false]),
-            ...$user->controllerGrants()->with('fir')->get()
-                ->map(fn (ControllerGrant $grant) => ['name' => Roles::ControllerLabel, 'fir' => $grant->fir, 'automatic' => $grant->origin === ControllerGrantOrigin::Source]),
+            ...$user->controllerAccesses()->with('fir')->get()
+                ->map(fn (ControllerAccess $access) => ['name' => Roles::ControllerLabel, 'fir' => $access->fir, 'automatic' => $access->origin === ControllerAccessOrigin::Automatic]),
             ...(app(Controllers::class)->ruleApplies($user) ? [['name' => Roles::ControllerLabel, 'fir' => null, 'automatic' => true]] : []),
         ]);
 

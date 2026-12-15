@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
-use App\Enums\ControllerGrantOrigin;
+use App\Enums\ControllerAccessOrigin;
 use App\Enums\Permission;
 use App\Models\Event;
 use App\Models\Fir;
@@ -72,7 +72,7 @@ class UserManagementTest extends TestCase
             User::factory()->vaccStaff()->create(),
         ];
         $assignment = $someone->roleAssignments()->firstOrFail();
-        $grant = $someone->controllerGrants()->create(['fir_id' => null, 'origin' => ControllerGrantOrigin::Hand]);
+        $access = $someone->controllerAccesses()->create(['fir_id' => null, 'origin' => ControllerAccessOrigin::Manual]);
 
         foreach ($everyoneElse as $user) {
             $this->actingAs($user);
@@ -81,12 +81,12 @@ class UserManagementTest extends TestCase
             // Refused before the input is looked at, so an empty form is a 403 too.
             $this->post("/admin/users/{$someone->id}/roles", [])->assertForbidden();
             $this->delete("/admin/users/{$someone->id}/roles/{$assignment->id}")->assertForbidden();
-            $this->post("/admin/users/{$someone->id}/controller-grants", ['fir_id' => 'nowhere'])->assertForbidden();
-            $this->delete("/admin/users/{$someone->id}/controller-grants/{$grant->id}")->assertForbidden();
+            $this->post("/admin/users/{$someone->id}/controller-access", ['fir_id' => 'nowhere'])->assertForbidden();
+            $this->delete("/admin/users/{$someone->id}/controller-access/{$access->id}")->assertForbidden();
         }
 
         $this->assertModelExists($assignment);
-        $this->assertModelExists($grant);
+        $this->assertModelExists($access);
     }
 
     public function test_the_user_pages_are_checked_by_the_user_policy(): void

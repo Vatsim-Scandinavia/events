@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\ControllerGrant;
+use App\Models\ControllerAccess;
 use App\Models\Fir;
 use App\Models\User;
 use App\Services\Auth\Controllers;
@@ -17,11 +17,11 @@ use Inertia\Inertia;
  * Gives someone manual Controller Access, Hub-wide or in one FIR, or takes it away: for visiting
  * controllers, say.
  *
- * Who may do so where is decided by ControllerGrantPolicy, and refused with a 403. The rules that
+ * Who may do so where is decided by ControllerAccessPolicy, and refused with a 403. The rules that
  * hold for everyone (Controller Access is held once in each place, and automatic Controller Access
  * isn't managed by hand) are form errors from App\Services\Auth\Controllers.
  */
-class ControllerGrantsController extends Controller
+class ControllerAccessController extends Controller
 {
     public function __construct(private Controllers $controllers) {}
 
@@ -35,22 +35,22 @@ class ControllerGrantsController extends Controller
 
         $fir = isset($validated['fir_id']) ? Fir::query()->findOrFail($validated['fir_id']) : null;
 
-        Gate::authorize('create', [ControllerGrant::class, $fir]);
+        Gate::authorize('create', [ControllerAccess::class, $fir]);
 
-        $this->controllers->grantByHand($user, $fir);
+        $this->controllers->giveManualAccess($user, $fir);
 
         Inertia::flash('success', "{$user->name} now has manual Controller Access ".Controllers::place($fir).'.');
 
         return redirect("/admin/users/{$user->id}");
     }
 
-    public function destroy(User $user, ControllerGrant $controllerGrant): RedirectResponse
+    public function destroy(User $user, ControllerAccess $controllerAccess): RedirectResponse
     {
-        Gate::authorize('delete', $controllerGrant);
+        Gate::authorize('delete', $controllerAccess);
 
-        $this->controllers->revokeHandGrant($controllerGrant);
+        $this->controllers->takeAwayManualAccess($controllerAccess);
 
-        Inertia::flash('success', "{$user->name} no longer has manual Controller Access ".Controllers::place($controllerGrant->fir).'.');
+        Inertia::flash('success', "{$user->name} no longer has manual Controller Access ".Controllers::place($controllerAccess->fir).'.');
 
         return redirect("/admin/users/{$user->id}");
     }

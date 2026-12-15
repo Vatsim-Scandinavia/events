@@ -3,18 +3,18 @@
 namespace Tests\Feature;
 
 use App\Enums\Permission;
-use App\Models\ControllerGrant;
+use App\Models\ControllerAccess;
 use App\Models\Fir;
 use App\Models\Role;
 use App\Models\User;
-use App\Policies\ControllerGrantPolicy;
+use App\Policies\ControllerAccessPolicy;
 use App\Services\Auth\RoleAssignments;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-class ControllerGrantPolicyTest extends TestCase
+class ControllerAccessPolicyTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -52,21 +52,21 @@ class ControllerGrantPolicyTest extends TestCase
             'ESAA' => $esaa,
             'hub' => null,
         };
-        $grant = ControllerGrant::factory()->create(['fir_id' => $fir?->id]);
+        $access = ControllerAccess::factory()->create(['fir_id' => $fir?->id]);
         $gate = Gate::forUser($user);
 
         $this->assertSame(
             ['create' => $allowed, 'delete' => $allowed],
             [
-                'create' => $gate->allows('create', [ControllerGrant::class, $fir]),
-                'delete' => $gate->allows('delete', $grant),
+                'create' => $gate->allows('create', [ControllerAccess::class, $fir]),
+                'delete' => $gate->allows('delete', $access),
             ],
         );
     }
 
-    public function test_controller_access_is_checked_by_the_controller_grant_policy(): void
+    public function test_controller_access_is_checked_by_the_controller_access_policy(): void
     {
-        $this->assertInstanceOf(ControllerGrantPolicy::class, Gate::getPolicyFor(ControllerGrant::class));
+        $this->assertInstanceOf(ControllerAccessPolicy::class, Gate::getPolicyFor(ControllerAccess::class));
     }
 
     /**

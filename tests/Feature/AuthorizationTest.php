@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Permission;
-use App\Models\ControllerGrant;
+use App\Models\ControllerAccess;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\Role;
@@ -43,10 +43,10 @@ class AuthorizationTest extends TestCase
         $manager = User::factory()->withRole($this->userManager->name, $this->copenhagen)->create();
         $gate = Gate::forUser($manager);
 
-        $this->assertTrue($gate->allows('create', [ControllerGrant::class, $this->copenhagen]));
-        $this->assertFalse($gate->allows('create', [ControllerGrant::class, $this->sweden]));
+        $this->assertTrue($gate->allows('create', [ControllerAccess::class, $this->copenhagen]));
+        $this->assertFalse($gate->allows('create', [ControllerAccess::class, $this->sweden]));
         $this->assertTrue($gate->allows('viewAny', User::class));
-        $this->assertFalse($gate->allows('create', [ControllerGrant::class, null]));
+        $this->assertFalse($gate->allows('create', [ControllerAccess::class, null]));
     }
 
     public function test_a_role_held_hub_wide_counts_everywhere(): void
@@ -54,8 +54,8 @@ class AuthorizationTest extends TestCase
         $manager = User::factory()->withRole($this->userManager->name)->create();
         $gate = Gate::forUser($manager);
 
-        $this->assertTrue($gate->allows('create', [ControllerGrant::class, null]));
-        $this->assertTrue($gate->allows('create', [ControllerGrant::class, $this->sweden]));
+        $this->assertTrue($gate->allows('create', [ControllerAccess::class, null]));
+        $this->assertTrue($gate->allows('create', [ControllerAccess::class, $this->sweden]));
         $this->assertTrue($gate->allows('viewAny', User::class));
     }
 
@@ -79,7 +79,7 @@ class AuthorizationTest extends TestCase
         $this->assertTrue(Role::findByName(Roles::Administrator)->permissions->isEmpty());
         $this->assertTrue($gate->allows('update', $draft));
         $this->assertTrue($gate->allows('staff', $draft));
-        $this->assertTrue($gate->allows('create', [ControllerGrant::class, null]));
+        $this->assertTrue($gate->allows('create', [ControllerAccess::class, null]));
         $this->assertTrue($gate->allows('viewEmail', User::class));
     }
 }

@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\StaffingMode;
-use App\Models\ControlCenter\Member;
 use App\Models\ControlCenter\PushedBooking;
+use App\Models\ControlCenter\VatsimMember;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\IntegrationSetting;
@@ -191,7 +191,7 @@ class StaffingNotesTest extends TestCase
      */
     private function controller(int $cid, string $rating, array $active = [], array $endorsements = []): User
     {
-        Member::query()->create(['cid' => $cid, 'rating' => $rating, 'active_areas' => $active, 'endorsements' => $endorsements, 'synced_at' => now()]);
+        VatsimMember::query()->create(['cid' => $cid, 'rating' => $rating, 'active_areas' => $active, 'endorsements' => $endorsements, 'synced_at' => now()]);
 
         return User::factory()->controller()->create(['id' => $cid]);
     }

@@ -117,7 +117,7 @@ class EventReminders extends Feature
     public function switchedOff(): void
     {
         foreach (Reminder::query()->get() as $reminder) {
-            $reminder->withdrawLater();
+            $reminder->removeLater();
         }
     }
 

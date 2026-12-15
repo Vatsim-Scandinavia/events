@@ -2,7 +2,7 @@
 
 namespace App\Models\Discord;
 
-use App\Models\Concerns\HubMessage;
+use App\Models\Concerns\DiscordMessage;
 use App\Models\Event;
 use App\Models\EventOccurrence;
 use App\Services\Integrations\Discord\Discord;
@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Reminder extends Model
 {
-    use HubMessage;
+    use DiscordMessage;
 
     protected $table = 'discord_reminders';
 

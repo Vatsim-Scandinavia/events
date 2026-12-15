@@ -9,8 +9,10 @@ use Illuminate\Database\Eloquent\Model;
  * when adding ATC Positions to an Event. An Integration fills it and owns its entries, so they're
  * read-only in the Hub. Event Positions copy what they need, so changes here never alter them.
  */
-class CataloguePosition extends Model
+class CatalogueAtcPosition extends Model
 {
+    protected $table = 'catalogue_positions';
+
     public $timestamps = false;
 
     /**

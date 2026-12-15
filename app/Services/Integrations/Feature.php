@@ -7,7 +7,7 @@ use Illuminate\Console\Scheduling\Schedule;
 /**
  * One job an Integration can do, switched on separately, such as syncing the controller
  * roster. A feature that pulls data on a schedule also implements Syncable; one that decides
- * who is a Controller also implements App\Services\Auth\ControllerSource.
+ * who is a Controller also implements App\Services\Auth\ControllerAccessSource.
  */
 abstract class Feature
 {

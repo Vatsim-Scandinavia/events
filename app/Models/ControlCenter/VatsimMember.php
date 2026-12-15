@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property list<string> $active_areas
  * @property array<string, mixed> $endorsements
  */
-class Member extends Model
+class VatsimMember extends Model
 {
     protected $table = 'control_center_members';
 

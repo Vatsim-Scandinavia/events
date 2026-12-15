@@ -15,7 +15,7 @@ use Illuminate\Foundation\Queue\Queueable;
  * Removes a Discord Message through the webhook it was posted with, once its feature is switched
  * off and nothing keeps it up to date. Encrypted on the queue, as it carries the webhook.
  */
-class WithdrawMessage implements ShouldBeEncrypted, ShouldQueue
+class RemoveMessage implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 

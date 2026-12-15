@@ -103,12 +103,12 @@ class VaccIdentity
      * Whether an Administrator switched Controller Access by Controller Rating on (see
      * App\Services\Auth\Controllers).
      */
-    public function controllerRuleIsOn(): bool
+    public function accessByRatingIsOn(): bool
     {
         return (bool) ($this->stored()['auto_controller'] ?? false);
     }
 
-    public function switchControllerRule(bool $on): void
+    public function switchAccessByRating(bool $on): void
     {
         $this->put('auto_controller', $on ?: null);
     }

@@ -64,11 +64,11 @@ class User extends Authenticatable
      * The user's stored Controller Access. A Controller Rating can give it too, and Administrators
      * may staff events without it, neither of which is stored (see App\Services\Auth\Controllers).
      *
-     * @return HasMany<ControllerGrant, $this>
+     * @return HasMany<ControllerAccess, $this>
      */
-    public function controllerGrants(): HasMany
+    public function controllerAccesses(): HasMany
     {
-        return $this->hasMany(ControllerGrant::class);
+        return $this->hasMany(ControllerAccess::class);
     }
 
     /**

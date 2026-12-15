@@ -3,8 +3,8 @@
 namespace Tests\Fakes;
 
 use App\Models\User;
+use App\Services\Auth\ControllerAccessSource;
 use App\Services\Auth\Controllers;
-use App\Services\Auth\ControllerSource;
 use App\Services\Integrations\Feature;
 use App\Services\Integrations\Syncable;
 use App\Services\Integrations\SyncContext;
@@ -16,7 +16,7 @@ use Illuminate\Console\Scheduling\Event;
  * A roster sync that also decides Controller Access: it gives it, automatic and Hub-wide, to the
  * CIDs in $roster. Tests can replace what a sync does with $sync.
  */
-class FakeRosterSync extends Feature implements ControllerSource, Syncable
+class FakeRosterSync extends Feature implements ControllerAccessSource, Syncable
 {
     /** @var list<int> */
     public static array $roster = [];
@@ -51,7 +51,7 @@ class FakeRosterSync extends Feature implements ControllerSource, Syncable
         return (self::$sync ?? fn () => SyncResult::succeeded())($context);
     }
 
-    public function controllerSourceName(): string
+    public function controllerAccessSourceName(): string
     {
         return 'Fake System roster sync';
     }
@@ -65,7 +65,7 @@ class FakeRosterSync extends Feature implements ControllerSource, Syncable
     {
         if (in_array($user->id, self::$roster, true)) {
             $controllers = app(Controllers::class);
-            $controllers->applySourceGrants($controllers->planSourceGrants(collect([['user' => $user, 'fir' => null]]), $user));
+            $controllers->applyAutomaticAccess($controllers->planAutomaticAccess(collect([['user' => $user, 'fir' => null]]), $user));
         }
     }
 }

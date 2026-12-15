@@ -3,7 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\ControllerRating;
-use App\Models\ControllerGrant;
+use App\Models\ControllerAccess;
 use App\Models\Fir;
 use App\Models\User;
 use App\Services\Auth\RoleAssignments;
@@ -36,7 +36,7 @@ class UserFactory extends Factory
      */
     public function controller(ControllerRating $rating = ControllerRating::S2, ?Fir $fir = null): static
     {
-        return $this->rated($rating)->afterCreating(fn (User $user) => ControllerGrant::factory()->for($user)->state(['fir_id' => $fir?->id])->create());
+        return $this->rated($rating)->afterCreating(fn (User $user) => ControllerAccess::factory()->for($user)->state(['fir_id' => $fir?->id])->create());
     }
 
     /**

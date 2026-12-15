@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
  */
 #[Signature('users:make-admin {cid : The VATSIM CID of someone who has signed in before}')]
 #[Description('Give a user the Administrator role')]
-class MakeAdminCommand extends Command
+class MakeAdministratorCommand extends Command
 {
     public function handle(RoleAssignments $roleAssignments, Authorization $authorization): int
     {

@@ -4,7 +4,7 @@ import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import type { CataloguePosition } from '@/types/staffing';
+import type { CatalogueAtcPosition } from '@/types/staffing';
 import { positionsOf, type DraftPosition, type DraftProps, type StaffingPageProps } from './draft';
 
 // The last row of the timeline: a button that opens inline fields for another position.
@@ -149,7 +149,7 @@ export function AddPositionRow({ draft, update, newKey }: DraftProps) {
 // matches. Nothing until two characters are typed, or once it's a position already planned.
 const MAX_SUGGESTIONS = 20;
 
-function suggest(catalogue: CataloguePosition[], typed: string, planned: DraftPosition[]): CataloguePosition[] {
+function suggest(catalogue: CatalogueAtcPosition[], typed: string, planned: DraftPosition[]): CatalogueAtcPosition[] {
     const query = typed.trim().toUpperCase();
 
     if (query.length < 2) {

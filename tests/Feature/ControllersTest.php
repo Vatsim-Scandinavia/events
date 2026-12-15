@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ControllerGrantOrigin;
+use App\Enums\ControllerAccessOrigin;
 use App\Enums\ControllerRating;
 use App\Enums\Permission;
-use App\Models\ControllerGrant;
+use App\Models\ControllerAccess;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\IntegrationSetting;
@@ -68,7 +68,7 @@ class ControllersTest extends TestCase
     #[DataProvider('usersWithRatings')]
     public function test_a_controller_rating_in_the_subdivision_gives_hub_wide_access(ControllerRating $rating, ?string $subdivision, bool $ruleOn, bool $isController): void
     {
-        $this->useControllerRule('SCA', $ruleOn);
+        $this->useAccessByRating('SCA', $ruleOn);
         $member = User::factory()->rated($rating)->create(['subdivision' => $subdivision]);
 
         $this->assertSame($isController, $member->can('staff', $this->eventIn($this->sweden)));
@@ -77,7 +77,7 @@ class ControllersTest extends TestCase
 
     public function test_access_by_rating_follows_the_users_details_the_moment_they_change(): void
     {
-        $this->useControllerRule('SCA');
+        $this->useAccessByRating('SCA');
         $member = User::factory()->rated(ControllerRating::S2)->create(['subdivision' => 'SCA']);
         $controllers = app(Controllers::class);
 
@@ -89,18 +89,18 @@ class ControllersTest extends TestCase
 
     public function test_access_by_rating_needs_a_subdivision_and_steps_aside_for_an_integration(): void
     {
-        $this->useControllerRule(null);
+        $this->useAccessByRating(null);
         $member = User::factory()->rated(ControllerRating::S2)->create(['subdivision' => 'SCA']);
         $this->assertFalse(app(Controllers::class)->ruleApplies($member));
 
-        $this->useControllerRule('SCA');
+        $this->useAccessByRating('SCA');
         $this->switchSourceOn();
         $this->assertFalse(app(Controllers::class)->ruleApplies($member));
     }
 
     public function test_access_by_rating_keeps_deciding_until_an_integration_switched_on_has_decided(): void
     {
-        $this->useControllerRule('SCA');
+        $this->useAccessByRating('SCA');
         $member = User::factory()->rated(ControllerRating::S2)->create(['subdivision' => 'SCA']);
         FakeRosterSync::$decided = false;
         $this->switchSourceOn();
@@ -157,37 +157,37 @@ class ControllersTest extends TestCase
 
     public function test_while_an_integration_is_in_charge_signing_in_brings_the_users_automatic_access_up_to_date(): void
     {
-        $this->useControllerRule('SCA');
+        $this->useAccessByRating('SCA');
         $this->switchSourceOn();
         FakeRosterSync::$roster = [1000002];
 
         $this->signIn(1000001, ControllerRating::S2, 'SCA');
         $this->signIn(1000002, ControllerRating::OBS, 'GER');
 
-        $this->assertFalse(User::query()->findOrFail(1000001)->controllerGrants()->exists());
-        $this->assertSame(ControllerGrantOrigin::Source, User::query()->findOrFail(1000002)->controllerGrants()->sole()->origin);
+        $this->assertFalse(User::query()->findOrFail(1000001)->controllerAccesses()->exists());
+        $this->assertSame(ControllerAccessOrigin::Automatic, User::query()->findOrFail(1000002)->controllerAccesses()->sole()->origin);
     }
 
     public function test_an_integration_owns_all_automatic_access_but_never_touches_manual_access(): void
     {
-        $byHand = ControllerGrant::factory()->in($this->copenhagen)->create();
-        $fromEarlierSource = ControllerGrant::factory()->fromSource()->create();
+        $byHand = ControllerAccess::factory()->in($this->copenhagen)->create();
+        $fromEarlierSource = ControllerAccess::factory()->automatic()->create();
         $controllers = app(Controllers::class);
 
-        $plan = $controllers->planSourceGrants(collect([['user' => $byHand->user, 'fir' => $this->copenhagen], ['user' => $byHand->user, 'fir' => $this->sweden]]));
-        $this->assertSame([1, 1], $controllers->applySourceGrants($plan));
+        $plan = $controllers->planAutomaticAccess(collect([['user' => $byHand->user, 'fir' => $this->copenhagen], ['user' => $byHand->user, 'fir' => $this->sweden]]));
+        $this->assertSame([1, 1], $controllers->applyAutomaticAccess($plan));
 
         $this->assertModelMissing($fromEarlierSource);
-        $this->assertSame(ControllerGrantOrigin::Hand, $byHand->fresh()->origin);
-        $this->assertSame(ControllerGrantOrigin::Source, $byHand->user->controllerGrants()->where('fir_id', $this->sweden->id)->sole()->origin);
+        $this->assertSame(ControllerAccessOrigin::Manual, $byHand->fresh()->origin);
+        $this->assertSame(ControllerAccessOrigin::Automatic, $byHand->user->controllerAccesses()->where('fir_id', $this->sweden->id)->sole()->origin);
     }
 
     public function test_switching_the_integration_off_makes_its_access_manual_and_access_by_rating_takes_over(): void
     {
         Queue::fake();
-        $this->useControllerRule('SCA');
+        $this->useAccessByRating('SCA');
         $this->switchSourceOn();
-        $fromSource = ControllerGrant::factory()->fromSource()->in($this->copenhagen)->create();
+        $fromSource = ControllerAccess::factory()->automatic()->in($this->copenhagen)->create();
         $byRule = User::factory()->rated(ControllerRating::S2)->create(['subdivision' => 'SCA']);
         $this->assertFalse(app(Controllers::class)->ruleApplies($byRule));
 
@@ -200,7 +200,7 @@ class ControllersTest extends TestCase
             ])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(ControllerGrantOrigin::Hand, $fromSource->fresh()->origin);
+        $this->assertSame(ControllerAccessOrigin::Manual, $fromSource->fresh()->origin);
         $this->assertTrue(app(Controllers::class)->ruleApplies($byRule));
     }
 
@@ -209,19 +209,19 @@ class ControllersTest extends TestCase
         $manager = $this->userManager($this->copenhagen);
         $visitor = User::factory()->create();
 
-        $this->actingAs($manager)->post("/admin/users/{$visitor->id}/controller-grants", ['fir_id' => $this->copenhagen->id])
+        $this->actingAs($manager)->post("/admin/users/{$visitor->id}/controller-access", ['fir_id' => $this->copenhagen->id])
             ->assertRedirect("/admin/users/{$visitor->id}")
             ->assertSessionHasNoErrors();
         $this->assertTrue($visitor->fresh()->can('staff', $this->eventIn($this->copenhagen)));
 
-        $this->actingAs($manager)->post("/admin/users/{$visitor->id}/controller-grants", ['fir_id' => $this->copenhagen->id])
+        $this->actingAs($manager)->post("/admin/users/{$visitor->id}/controller-access", ['fir_id' => $this->copenhagen->id])
             ->assertSessionHasErrors(['controller' => "{$visitor->name} already has Controller Access in EKDK."]);
 
-        $grant = $visitor->controllerGrants()->sole();
-        $this->actingAs($manager)->delete("/admin/users/{$visitor->id}/controller-grants/{$grant->id}")
+        $access = $visitor->controllerAccesses()->sole();
+        $this->actingAs($manager)->delete("/admin/users/{$visitor->id}/controller-access/{$access->id}")
             ->assertRedirect("/admin/users/{$visitor->id}")
             ->assertSessionHasNoErrors();
-        $this->assertModelMissing($grant);
+        $this->assertModelMissing($access);
     }
 
     /**
@@ -242,16 +242,16 @@ class ControllersTest extends TestCase
         $fir = $place === 'ESAA' ? $this->sweden : null;
         $visitor = User::factory()->create();
 
-        $this->actingAs($manager)->postJson("/admin/users/{$visitor->id}/controller-grants", ['fir_id' => $fir?->id])
+        $this->actingAs($manager)->postJson("/admin/users/{$visitor->id}/controller-access", ['fir_id' => $fir?->id])
             ->assertForbidden()
             ->assertJson(['message' => $message]);
-        $this->assertFalse($visitor->controllerGrants()->exists());
+        $this->assertFalse($visitor->controllerAccesses()->exists());
 
-        $grant = ControllerGrant::factory()->create(['fir_id' => $fir?->id]);
-        $this->actingAs($manager)->deleteJson("/admin/users/{$grant->user_id}/controller-grants/{$grant->id}")
+        $access = ControllerAccess::factory()->create(['fir_id' => $fir?->id]);
+        $this->actingAs($manager)->deleteJson("/admin/users/{$access->user_id}/controller-access/{$access->id}")
             ->assertForbidden()
             ->assertJson(['message' => $message]);
-        $this->assertModelExists($grant);
+        $this->assertModelExists($access);
     }
 
     public function test_administrators_can_give_anyone_controller_access_anywhere_and_take_it_away(): void
@@ -260,13 +260,13 @@ class ControllersTest extends TestCase
         $visitor = User::factory()->create();
 
         foreach ([$this->sweden->id, null] as $firId) {
-            $this->actingAs($admin)->post("/admin/users/{$visitor->id}/controller-grants", ['fir_id' => $firId])->assertSessionHasNoErrors();
+            $this->actingAs($admin)->post("/admin/users/{$visitor->id}/controller-access", ['fir_id' => $firId])->assertSessionHasNoErrors();
         }
-        $this->assertEqualsCanonicalizing([$this->sweden->id, null], $visitor->controllerGrants()->pluck('fir_id')->all());
+        $this->assertEqualsCanonicalizing([$this->sweden->id, null], $visitor->controllerAccesses()->pluck('fir_id')->all());
 
-        foreach ($visitor->controllerGrants as $grant) {
-            $this->actingAs($admin)->delete("/admin/users/{$visitor->id}/controller-grants/{$grant->id}")->assertSessionHasNoErrors();
-            $this->assertModelMissing($grant);
+        foreach ($visitor->controllerAccesses as $access) {
+            $this->actingAs($admin)->delete("/admin/users/{$visitor->id}/controller-access/{$access->id}")->assertSessionHasNoErrors();
+            $this->assertModelMissing($access);
         }
     }
 
@@ -274,28 +274,28 @@ class ControllersTest extends TestCase
     {
         $this->switchSourceOn();
         $admin = User::factory()->admin()->create();
-        $byHand = ControllerGrant::factory()->in($this->copenhagen)->create();
-        $fromSource = ControllerGrant::factory()->fromSource()->create();
+        $byHand = ControllerAccess::factory()->in($this->copenhagen)->create();
+        $fromSource = ControllerAccess::factory()->automatic()->create();
 
-        $this->actingAs($admin)->post("/admin/users/{$byHand->user_id}/controller-grants", ['fir_id' => $this->copenhagen->id])
+        $this->actingAs($admin)->post("/admin/users/{$byHand->user_id}/controller-access", ['fir_id' => $this->copenhagen->id])
             ->assertSessionHasErrors(['controller' => "{$byHand->user->name} already has Controller Access in EKDK."]);
-        $this->assertSame(1, $byHand->user->controllerGrants()->count());
+        $this->assertSame(1, $byHand->user->controllerAccesses()->count());
 
-        $this->actingAs($admin)->delete("/admin/users/{$fromSource->user_id}/controller-grants/{$fromSource->id}")
+        $this->actingAs($admin)->delete("/admin/users/{$fromSource->user_id}/controller-access/{$fromSource->id}")
             ->assertSessionHasErrors(['controller' => "{$fromSource->user->name} has automatic Controller Access Hub-wide from Fake System roster sync, so it can’t be removed here."]);
         $this->assertModelExists($fromSource);
     }
 
     public function test_the_user_page_shows_where_someone_has_controller_access(): void
     {
-        $this->useControllerRule('SCA');
+        $this->useAccessByRating('SCA');
         $member = User::factory()->rated(ControllerRating::S2)->create(['subdivision' => 'SCA']);
-        ControllerGrant::factory()->for($member)->in($this->copenhagen)->create();
+        ControllerAccess::factory()->for($member)->in($this->copenhagen)->create();
 
         $this->actingAs(User::factory()->admin()->create())->get("/admin/users/{$member->id}")->assertInertia(fn (Assert $page) => $page
             ->where('controller.byRule', true)
-            ->where('controller.grants.0.fir.icao', 'EKDK')
-            ->where('controller.grants.0.canRemove', true)
+            ->where('controller.access.0.fir.icao', 'EKDK')
+            ->where('controller.access.0.canRemove', true)
             ->where('controller.grantableIn', [null, $this->copenhagen->id, $this->sweden->id])
             ->where('user.roles', ['Controller', 'Controller · EKDK'])
         );
@@ -310,7 +310,7 @@ class ControllersTest extends TestCase
      *
      * @return array<string, array{string, list<string|null>, array<string, bool>}>
      */
-    public static function controllerGrantViewers(): array
+    public static function controllerAccessViewers(): array
     {
         return [
             'Administrator' => ['administrator', [null, 'EKDK', 'ESAA'], ['Hub-wide' => true, 'EKDK' => true, 'ESAA' => false]],
@@ -320,11 +320,11 @@ class ControllersTest extends TestCase
     }
 
     /**
-     * @param  string  $viewer  Who views Kim's page, as named in controllerGrantViewers().
+     * @param  string  $viewer  Who views Kim's page, as named in controllerAccessViewers().
      * @param  list<string|null>  $offered
      * @param  array<string, bool>  $removable
      */
-    #[DataProvider('controllerGrantViewers')]
+    #[DataProvider('controllerAccessViewers')]
     public function test_the_user_page_offers_controller_access_where_the_viewer_may_give_it_and_removes_what_they_may_take_away(string $viewer, array $offered, array $removable): void
     {
         $this->switchSourceOn();
@@ -334,22 +334,22 @@ class ControllersTest extends TestCase
             'ekdk-user-manager' => $this->userManager($this->copenhagen),
         };
         $kim = User::factory()->create();
-        ControllerGrant::factory()->for($kim)->create();
-        ControllerGrant::factory()->for($kim)->in($this->copenhagen)->create();
-        ControllerGrant::factory()->for($kim)->in($this->sweden)->fromSource()->create();
+        ControllerAccess::factory()->for($kim)->create();
+        ControllerAccess::factory()->for($kim)->in($this->copenhagen)->create();
+        ControllerAccess::factory()->for($kim)->in($this->sweden)->automatic()->create();
         $icaos = [$this->copenhagen->id => 'EKDK', $this->sweden->id => 'ESAA'];
 
         $this->actingAs($actor)->get("/admin/users/{$kim->id}")->assertInertia(fn (Assert $page) => $page
             ->where('controller.grantableIn', fn ($places) => collect($places)->map(fn (?int $fir) => $fir === null ? null : $icaos[$fir])->all() === $offered)
-            ->where('controller.grants', fn ($grants) => collect($grants)
-                ->mapWithKeys(fn (array $grant) => [$grant['fir']['icao'] ?? 'Hub-wide' => $grant['canRemove']])
+            ->where('controller.access', fn ($access) => collect($access)
+                ->mapWithKeys(fn (array $access) => [$access['fir']['icao'] ?? 'Hub-wide' => $access['canRemove']])
                 ->all() === $removable)
         );
     }
 
     public function test_the_settings_page_warns_how_many_would_lose_controller_access_without_the_rule_for_ratings(): void
     {
-        $this->useControllerRule('SCA');
+        $this->useAccessByRating('SCA');
         User::factory()->rated(ControllerRating::S2)->count(2)->create(['subdivision' => 'SCA']);
         // With stored Controller Access too, so switching the rule off leaves them able to staff.
         User::factory()->controller()->create(['subdivision' => 'SCA']);
@@ -364,18 +364,18 @@ class ControllersTest extends TestCase
     public function test_the_settings_page_says_which_integration_decides(): void
     {
         $admin = User::factory()->admin()->create();
-        $this->actingAs($admin)->get('/admin/settings')->assertInertia(fn (Assert $page) => $page->where('controllerSource', null));
+        $this->actingAs($admin)->get('/admin/settings')->assertInertia(fn (Assert $page) => $page->where('controllerAccessSource', null));
 
         $this->switchSourceOn();
 
-        $this->actingAs($admin)->get('/admin/settings')->assertInertia(fn (Assert $page) => $page->where('controllerSource', 'Fake System roster sync'));
+        $this->actingAs($admin)->get('/admin/settings')->assertInertia(fn (Assert $page) => $page->where('controllerAccessSource', 'Fake System roster sync'));
     }
 
-    private function useControllerRule(?string $subdivision, bool $on = true): void
+    private function useAccessByRating(?string $subdivision, bool $on = true): void
     {
         $identity = app(VaccIdentity::class);
         $identity->save(['subdivision' => $subdivision]);
-        $identity->switchControllerRule($on);
+        $identity->switchAccessByRating($on);
     }
 
     /**

@@ -2,9 +2,9 @@
 
 namespace App\Services\Auth;
 
-use App\Enums\ControllerGrantOrigin;
+use App\Enums\ControllerAccessOrigin;
 use App\Enums\ControllerRating;
-use App\Models\ControllerGrant;
+use App\Models\ControllerAccess;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\User;
@@ -42,9 +42,9 @@ class Controllers
      * The Integration feature deciding Controller Access, or null when the rule for Controller
      * Ratings does.
      */
-    public function source(): ?ControllerSource
+    public function source(): ?ControllerAccessSource
     {
-        return $this->integrations->controllerSource();
+        return $this->integrations->controllerAccessSource();
     }
 
     /**
@@ -54,7 +54,7 @@ class Controllers
      */
     public function ruleIsInCharge(): bool
     {
-        return ! $this->sourceIsInCharge() && $this->identity->controllerRuleIsOn() && $this->subdivision() !== null;
+        return ! $this->sourceIsInCharge() && $this->identity->accessByRatingIsOn() && $this->subdivision() !== null;
     }
 
     /**
@@ -83,7 +83,7 @@ class Controllers
     public function isController(User $user, Where $where): bool
     {
         return $this->ruleApplies($user)
-            || $user->controllerGrants->contains(fn (ControllerGrant $grant) => $where->covers($grant->fir_id));
+            || $user->controllerAccesses->contains(fn (ControllerAccess $access) => $where->covers($access->fir_id));
     }
 
     /**
@@ -104,7 +104,7 @@ class Controllers
     {
         return User::query()->where(fn (Builder $query) => $query
             ->where(fn (Builder $query) => $this->authorization->whereAdministrator($query))
-            ->orWhereHas('controllerGrants', fn (Builder $grants) => $grants->where(fn (Builder $grants) => $grants
+            ->orWhereHas('controllerAccesses', fn (Builder $access) => $access->where(fn (Builder $access) => $access
                 ->whereNull('fir_id')
                 ->orWhere('fir_id', $event->fir_id)))
             ->when($this->ruleIsInCharge(), fn (Builder $query) => $query->orWhere(fn (Builder $query) => $this->whereRuleApplies($query))));
@@ -123,7 +123,7 @@ class Controllers
 
         return User::query()
             ->where(fn (Builder $query) => $this->whereRuleApplies($query))
-            ->whereDoesntHave('controllerGrants')
+            ->whereDoesntHave('controllerAccesses')
             ->whereNot(fn (Builder $query) => $this->authorization->whereAdministrator($query))
             ->count();
     }
@@ -142,44 +142,44 @@ class Controllers
      * for everyone or only one user. Manual Controller Access in a wanted place already covers it.
      *
      * @param  Collection<int, array{user: User, fir: Fir|null}>  $wanted
-     * @return array{add: list<array{user: User, fir: Fir|null}>, remove: Collection<int, ControllerGrant>, existing: int}
+     * @return array{add: list<array{user: User, fir: Fir|null}>, remove: Collection<int, ControllerAccess>, existing: int}
      */
-    public function planSourceGrants(Collection $wanted, ?User $only = null): array
+    public function planAutomaticAccess(Collection $wanted, ?User $only = null): array
     {
-        $held = ControllerGrant::query()
-            ->where('origin', ControllerGrantOrigin::Source)
+        $held = ControllerAccess::query()
+            ->where('origin', ControllerAccessOrigin::Automatic)
             ->when($only, fn (Builder $query) => $query->where('user_id', $only->id))
             ->get();
 
         $key = fn (int $userId, ?int $firId) => $userId.':'.($firId ?? 0);
-        $wantedKeys = $wanted->map(fn (array $grant) => $key($grant['user']->id, $grant['fir']?->id));
-        $heldKeys = $held->map(fn (ControllerGrant $grant) => $key($grant->user_id, $grant->fir_id));
+        $wantedKeys = $wanted->map(fn (array $access) => $key($access['user']->id, $access['fir']?->id));
+        $heldKeys = $held->map(fn (ControllerAccess $access) => $key($access->user_id, $access->fir_id));
 
         return [
-            'add' => $wanted->reject(fn (array $grant) => $heldKeys->contains($key($grant['user']->id, $grant['fir']?->id)))->values()->all(),
-            'remove' => $held->reject(fn (ControllerGrant $grant) => $wantedKeys->contains($key($grant->user_id, $grant->fir_id)))->values(),
+            'add' => $wanted->reject(fn (array $access) => $heldKeys->contains($key($access['user']->id, $access['fir']?->id)))->values()->all(),
+            'remove' => $held->reject(fn (ControllerAccess $access) => $wantedKeys->contains($key($access->user_id, $access->fir_id)))->values(),
             'existing' => $held->count(),
         ];
     }
 
     /**
-     * Carry out a plan from planSourceGrants.
+     * Carry out a plan from planAutomaticAccess.
      *
-     * @param  array{add: list<array{user: User, fir: Fir|null}>, remove: Collection<int, ControllerGrant>, existing: int}  $plan
+     * @param  array{add: list<array{user: User, fir: Fir|null}>, remove: Collection<int, ControllerAccess>, existing: int}  $plan
      * @return array{0: int, 1: int} How many were given and taken away.
      */
-    public function applySourceGrants(array $plan): array
+    public function applyAutomaticAccess(array $plan): array
     {
-        ControllerGrant::query()->whereKey($plan['remove']->modelKeys())->delete();
+        ControllerAccess::query()->whereKey($plan['remove']->modelKeys())->delete();
 
         $added = 0;
-        foreach ($plan['add'] as $grant) {
+        foreach ($plan['add'] as $access) {
             // Manual Controller Access in the same place already covers it, and stays manual.
-            if ($grant['user']->controllerGrants()->firstOrCreate(['fir_id' => $grant['fir']?->id], ['origin' => ControllerGrantOrigin::Source])->wasRecentlyCreated) {
+            if ($access['user']->controllerAccesses()->firstOrCreate(['fir_id' => $access['fir']?->id], ['origin' => ControllerAccessOrigin::Automatic])->wasRecentlyCreated) {
                 $added++;
             }
 
-            $grant['user']->unsetRelation('controllerGrants');
+            $access['user']->unsetRelation('controllerAccesses');
         }
 
         return [$added, $plan['remove']->count()];
@@ -191,45 +191,45 @@ class Controllers
      */
     public function sourceSwitchedOff(): void
     {
-        ControllerGrant::query()->where('origin', ControllerGrantOrigin::Source)->update(['origin' => ControllerGrantOrigin::Hand]);
+        ControllerAccess::query()->where('origin', ControllerAccessOrigin::Automatic)->update(['origin' => ControllerAccessOrigin::Manual]);
     }
 
     /**
      * Give the user manual Controller Access, in the FIR or Hub-wide. Who may do so is decided by
-     * ControllerGrantPolicy.
+     * ControllerAccessPolicy.
      *
      * @throws ValidationException when the user already has Controller Access there
      */
-    public function grantByHand(User $user, ?Fir $fir): ControllerGrant
+    public function giveManualAccess(User $user, ?Fir $fir): ControllerAccess
     {
-        $grant = $user->controllerGrants()->firstOrCreate(['fir_id' => $fir?->id], ['origin' => ControllerGrantOrigin::Hand]);
-        $user->unsetRelation('controllerGrants');
+        $access = $user->controllerAccesses()->firstOrCreate(['fir_id' => $fir?->id], ['origin' => ControllerAccessOrigin::Manual]);
+        $user->unsetRelation('controllerAccesses');
 
-        if (! $grant->wasRecentlyCreated) {
+        if (! $access->wasRecentlyCreated) {
             throw ValidationException::withMessages(['controller' => "{$user->name} already has Controller Access ".self::place($fir).'.']);
         }
 
-        return $grant;
+        return $access;
     }
 
     /**
      * Take away manual Controller Access. Automatic Controller Access is for whatever gave it to
-     * manage. Who may do so is decided by ControllerGrantPolicy.
+     * manage. Who may do so is decided by ControllerAccessPolicy.
      *
      * @throws ValidationException when it's automatic
      */
-    public function revokeHandGrant(ControllerGrant $grant): void
+    public function takeAwayManualAccess(ControllerAccess $access): void
     {
-        $grant->loadMissing('user', 'fir');
+        $access->loadMissing('user', 'fir');
 
-        if ($grant->origin === ControllerGrantOrigin::Source) {
-            $source = $this->source()?->controllerSourceName() ?? 'an Integration';
+        if ($access->origin === ControllerAccessOrigin::Automatic) {
+            $source = $this->source()?->controllerAccessSourceName() ?? 'an Integration';
 
-            throw ValidationException::withMessages(['controller' => "{$grant->user->name} has automatic Controller Access ".self::place($grant->fir)." from {$source}, so it can’t be removed here."]);
+            throw ValidationException::withMessages(['controller' => "{$access->user->name} has automatic Controller Access ".self::place($access->fir)." from {$source}, so it can’t be removed here."]);
         }
 
-        $grant->delete();
-        $grant->user->unsetRelation('controllerGrants');
+        $access->delete();
+        $access->user->unsetRelation('controllerAccesses');
     }
 
     /**

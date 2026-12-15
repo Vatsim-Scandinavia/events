@@ -2,12 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ControllerGrantOrigin;
+use App\Enums\ControllerAccessOrigin;
 use App\Enums\ControllerRating;
 use App\Enums\IntegrationRunStatus;
 use App\Jobs\RunSync;
-use App\Models\ControlCenter\Member;
-use App\Models\ControllerGrant;
+use App\Models\ControlCenter\VatsimMember;
+use App\Models\ControllerAccess;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\IntegrationRun;
@@ -109,7 +109,7 @@ class ControlCenterRosterSyncTest extends TestCase
         $this->sync();
 
         $this->assertSame([], $this->sourceFirs($student));
-        $this->assertEquals($endorsements, array_filter(Member::query()->find(1000001)->endorsements));
+        $this->assertEquals($endorsements, array_filter(VatsimMember::query()->find(1000001)->endorsements));
     }
 
     public function test_someone_who_never_signed_in_gets_controller_when_they_first_do(): void
@@ -128,16 +128,16 @@ class ControlCenterRosterSyncTest extends TestCase
     {
         $this->switchOn();
         $leaver = User::factory()->create(['id' => 1000001]);
-        ControllerGrant::factory()->for($leaver)->fromSource()->in($this->denmark)->create();
-        ControllerGrant::factory()->for($leaver)->in($this->norway)->create();
+        ControllerAccess::factory()->for($leaver)->automatic()->in($this->denmark)->create();
+        ControllerAccess::factory()->for($leaver)->in($this->norway)->create();
         $staying = User::factory()->create(['id' => 1000002]);
-        ControllerGrant::factory()->for($staying)->fromSource()->in($this->denmark)->create();
+        ControllerAccess::factory()->for($staying)->automatic()->in($this->denmark)->create();
         $this->fakeControlCenter([$this->member(1000001), $this->member(1000002, active: ['denmark'])], removalLimit: 100);
 
         $this->sync();
 
         $this->assertSame([], $this->sourceFirs($leaver));
-        $this->assertTrue($leaver->controllerGrants()->where('fir_id', $this->norway->id)->where('origin', ControllerGrantOrigin::Hand)->exists());
+        $this->assertTrue($leaver->controllerAccesses()->where('fir_id', $this->norway->id)->where('origin', ControllerAccessOrigin::Manual)->exists());
         $this->assertSame([$this->denmark->id], $this->sourceFirs($staying));
         $this->assertSame([0, 1], [$this->lastRun()->added, $this->lastRun()->removed]);
     }
@@ -147,7 +147,7 @@ class ControlCenterRosterSyncTest extends TestCase
         Queue::fake();
         $identity = app(VaccIdentity::class);
         $identity->save(['subdivision' => 'SCA']);
-        $identity->switchControllerRule(true);
+        $identity->switchAccessByRating(true);
         $members = collect(range(1000001, 1000004))->map(fn (int $cid) => User::factory()->rated(ControllerRating::S2)->create(['id' => $cid, 'subdivision' => 'SCA']));
         $this->fakeControlCenter([$this->member(1000001, active: ['denmark']), $this->member(1000005, active: ['norway'])]);
         $admin = User::factory()->admin()->create();
@@ -164,7 +164,7 @@ class ControlCenterRosterSyncTest extends TestCase
         // nothing.
         $this->signIn(1000002, ControllerRating::S2);
         $this->assertTrue($members->every(fn (User $user) => app(Controllers::class)->ruleApplies($user->fresh())));
-        $this->assertSame(0, ControllerGrant::query()->count());
+        $this->assertSame(0, ControllerAccess::query()->count());
 
         $this->sync();
 
@@ -196,8 +196,8 @@ class ControlCenterRosterSyncTest extends TestCase
     {
         $this->switchOn();
         $controller = User::factory()->create(['id' => 1000001]);
-        ControllerGrant::factory()->for($controller)->fromSource()->in($this->denmark)->create();
-        Member::query()->create(['cid' => 1000001, 'active_areas' => ['denmark'], 'endorsements' => [], 'synced_at' => now()]);
+        ControllerAccess::factory()->for($controller)->automatic()->in($this->denmark)->create();
+        VatsimMember::query()->create(['cid' => 1000001, 'active_areas' => ['denmark'], 'endorsements' => [], 'synced_at' => now()]);
         $fake();
 
         $this->sync();
@@ -205,14 +205,14 @@ class ControlCenterRosterSyncTest extends TestCase
         $this->assertSame(IntegrationRunStatus::Failed, $this->lastRun()->status);
         $this->assertSame($message, $this->lastRun()->message);
         $this->assertSame([$this->denmark->id], $this->sourceFirs($controller));
-        $this->assertSame(1, Member::query()->count());
+        $this->assertSame(1, VatsimMember::query()->count());
     }
 
     public function test_a_mapped_area_missing_from_control_center_holds_the_run(): void
     {
         $this->switchOn();
         $controller = User::factory()->create(['id' => 1000001]);
-        ControllerGrant::factory()->for($controller)->fromSource()->in($this->norway)->create();
+        ControllerAccess::factory()->for($controller)->automatic()->in($this->norway)->create();
         // "norway" was renamed "Norge" upstream.
         $this->fakeControlCenter([$this->member(1000001, active: ['norge'], inactive: ['denmark'])]);
 
@@ -242,7 +242,7 @@ class ControlCenterRosterSyncTest extends TestCase
     {
         $identity = app(VaccIdentity::class);
         $identity->save(['subdivision' => 'SCA']);
-        $identity->switchControllerRule(true);
+        $identity->switchAccessByRating(true);
         $this->switchOn();
         $controller = User::factory()->create(['id' => 1000001]);
         $this->fakeControlCenter([$this->member(1000001, active: ['denmark'])]);
@@ -256,9 +256,9 @@ class ControlCenterRosterSyncTest extends TestCase
             'settings' => ['url' => 'https://cc.example', 'token' => '', 'areas' => "denmark = EKDK\nnorway = ENOR"],
         ])->assertSessionHasNoErrors();
 
-        $this->assertTrue($controller->controllerGrants()->where('fir_id', $this->denmark->id)->where('origin', ControllerGrantOrigin::Hand)->exists());
+        $this->assertTrue($controller->controllerAccesses()->where('fir_id', $this->denmark->id)->where('origin', ControllerAccessOrigin::Manual)->exists());
         $this->assertTrue(app(Controllers::class)->ruleApplies($rated));
-        $this->assertSame(0, Member::query()->count());
+        $this->assertSame(0, VatsimMember::query()->count());
     }
 
     public function test_it_cannot_be_switched_on_with_a_key_control_center_turns_down(): void
@@ -393,7 +393,7 @@ class ControlCenterRosterSyncTest extends TestCase
      */
     private function sourceFirs(User $user): array
     {
-        return $user->controllerGrants()->where('origin', ControllerGrantOrigin::Source)->pluck('fir_id')->all();
+        return $user->controllerAccesses()->where('origin', ControllerAccessOrigin::Automatic)->pluck('fir_id')->all();
     }
 
     private function signIn(int $cid, ControllerRating $rating): void

@@ -2,16 +2,16 @@
 
 namespace Database\Factories;
 
-use App\Enums\ControllerGrantOrigin;
-use App\Models\ControllerGrant;
+use App\Enums\ControllerAccessOrigin;
+use App\Models\ControllerAccess;
 use App\Models\Fir;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<ControllerGrant>
+ * @extends Factory<ControllerAccess>
  */
-class ControllerGrantFactory extends Factory
+class ControllerAccessFactory extends Factory
 {
     /**
      * Manual Controller Access, Hub-wide.
@@ -23,7 +23,7 @@ class ControllerGrantFactory extends Factory
         return [
             'user_id' => User::factory(),
             'fir_id' => null,
-            'origin' => ControllerGrantOrigin::Hand,
+            'origin' => ControllerAccessOrigin::Manual,
         ];
     }
 
@@ -38,8 +38,8 @@ class ControllerGrantFactory extends Factory
     /**
      * Automatic Controller Access, given by an Integration feature.
      */
-    public function fromSource(): static
+    public function automatic(): static
     {
-        return $this->state(['origin' => ControllerGrantOrigin::Source]);
+        return $this->state(['origin' => ControllerAccessOrigin::Automatic]);
     }
 }

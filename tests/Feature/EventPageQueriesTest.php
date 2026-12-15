@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\StaffingMode;
-use App\Models\ControlCenter\Member;
+use App\Models\ControlCenter\VatsimMember;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\User;
@@ -52,7 +52,7 @@ class EventPageQueriesTest extends TestCase
     {
         $fir = Fir::factory()->create(['icao' => 'EKDK']);
         $viewer = User::factory()->controller()->create();
-        Member::query()->create(['cid' => $viewer->id, 'rating' => 'S1', 'active_areas' => ['denmark'], 'endorsements' => [], 'synced_at' => now()]);
+        VatsimMember::query()->create(['cid' => $viewer->id, 'rating' => 'S1', 'active_areas' => ['denmark'], 'endorsements' => [], 'synced_at' => now()]);
         app(Integrations::class)->save(
             app(ControlCenter::class),
             ['url' => 'https://cc.example', 'token' => 'cc-key', 'areas' => 'denmark = EKDK'],

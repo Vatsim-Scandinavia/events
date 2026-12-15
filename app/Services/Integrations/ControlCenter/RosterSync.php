@@ -2,16 +2,16 @@
 
 namespace App\Services\Integrations\ControlCenter;
 
-use App\Models\ControlCenter\Member;
-use App\Models\ControllerGrant;
+use App\Models\ControlCenter\VatsimMember;
+use App\Models\ControllerAccess;
 use App\Models\EventOccurrence;
 use App\Models\EventPosition;
 use App\Models\Fir;
 use App\Models\RosterEntry;
 use App\Models\ShiftBooking;
 use App\Models\User;
+use App\Services\Auth\ControllerAccessSource;
 use App\Services\Auth\Controllers;
-use App\Services\Auth\ControllerSource;
 use App\Services\Integrations\Feature;
 use App\Services\Integrations\Integrations;
 use App\Services\Integrations\Syncable;
@@ -31,7 +31,7 @@ use Illuminate\Support\Str;
  * first successful sync it changes nothing, so switching it on never takes Controller Access away
  * before the roster is known.
  */
-class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syncable
+class RosterSync extends Feature implements ControllerAccessSource, StaffingNotes, Syncable
 {
     public function key(): string
     {
@@ -53,7 +53,7 @@ class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syn
         $event->hourly();
     }
 
-    public function controllerSourceName(): string
+    public function controllerAccessSourceName(): string
     {
         return 'Control Center’s roster sync';
     }
@@ -64,7 +64,7 @@ class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syn
         $members = (new ControlCenterApi($context->configuration))->members();
 
         $listed = collect($members)
-            ->flatMap(fn (array $member) => [...array_keys($member['areas']), ...(new Member(['endorsements' => $member['endorsements']]))->controllingAreas()])
+            ->flatMap(fn (array $member) => [...array_keys($member['areas']), ...(new VatsimMember(['endorsements' => $member['endorsements']]))->controllingAreas()])
             ->unique();
         $missing = array_values(array_diff($areas->areas(), $listed->all()));
         $warnings = $this->warnings($areas, $listed);
@@ -79,9 +79,9 @@ class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syn
         }
 
         $now = now();
-        Member::query()->delete();
+        VatsimMember::query()->delete();
         foreach (array_chunk($members, 500) as $chunk) {
-            Member::query()->insert(array_map(fn (array $member) => [
+            VatsimMember::query()->insert(array_map(fn (array $member) => [
                 'cid' => $member['cid'],
                 'rating' => $member['rating'],
                 'active_areas' => json_encode(array_keys(array_filter($member['areas']))),
@@ -99,24 +99,24 @@ class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syn
             );
         }
 
-        [$added, $removed] = app(Controllers::class)->applySourceGrants($plan);
+        [$added, $removed] = app(Controllers::class)->applyAutomaticAccess($plan);
 
         return SyncResult::succeeded(added: $added, removed: $removed, warnings: $warnings);
     }
 
     public function hasDecided(): bool
     {
-        return Member::query()->exists();
+        return VatsimMember::query()->exists();
     }
 
     public function syncController(User $user): void
     {
         // Not synced yet: the roster isn't known, so leave everyone as they are.
-        if (! Member::query()->exists()) {
+        if (! VatsimMember::query()->exists()) {
             return;
         }
 
-        app(Controllers::class)->applySourceGrants($this->plan($this->areas(), $user));
+        app(Controllers::class)->applyAutomaticAccess($this->plan($this->areas(), $user));
     }
 
     /**
@@ -125,7 +125,7 @@ class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syn
      */
     public function staffingNotes(EventOccurrence $occurrence): array
     {
-        if (! Member::query()->exists()) {
+        if (! VatsimMember::query()->exists()) {
             return [];
         }
 
@@ -136,7 +136,7 @@ class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syn
             ...$occurrence->rosterEntries()->with('position', 'user')->get()
                 ->map(fn (RosterEntry $entry) => ["roster_entry:{$entry->id}", $entry->user, $entry->position->callsign]),
         ]);
-        $members = Member::query()->whereIn('cid', $assignments->map(fn (array $assignment) => $assignment[1]->id))->get()->keyBy('cid');
+        $members = VatsimMember::query()->whereIn('cid', $assignments->map(fn (array $assignment) => $assignment[1]->id))->get()->keyBy('cid');
         $coverage = new Coverage($this->areas());
         $notes = [];
 
@@ -151,7 +151,7 @@ class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syn
 
     public function positionNotes(User $controller, Collection $positions): array
     {
-        $member = Member::query()->find($controller->id);
+        $member = VatsimMember::query()->find($controller->id);
 
         if ($member === null) {
             return [];
@@ -167,7 +167,7 @@ class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syn
 
     public function switchedOff(): void
     {
-        Member::query()->delete();
+        VatsimMember::query()->delete();
     }
 
     private function areas(): AreaMap
@@ -179,24 +179,24 @@ class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syn
      * The automatic Controller Access to give and take away to match the stored roster, for
      * everyone or one user.
      *
-     * @return array{add: list<array{user: User, fir: Fir|null}>, remove: Collection<int, ControllerGrant>, existing: int}
+     * @return array{add: list<array{user: User, fir: Fir|null}>, remove: Collection<int, ControllerAccess>, existing: int}
      */
     private function plan(AreaMap $areas, ?User $only = null): array
     {
         $firs = Fir::query()->get()->keyBy('icao');
         $users = User::query()
             ->when($only, fn ($query) => $query->whereKey($only->id))
-            ->whereIn('id', Member::query()->select('cid'))
+            ->whereIn('id', VatsimMember::query()->select('cid'))
             ->get()
             ->keyBy('id');
 
-        $wanted = Member::query()->whereIn('cid', $users->keys())->get()->flatMap(fn (Member $member) => collect($member->controllingAreas())
+        $wanted = VatsimMember::query()->whereIn('cid', $users->keys())->get()->flatMap(fn (VatsimMember $member) => collect($member->controllingAreas())
             ->map(fn (string $area) => $firs->get((string) $areas->fir($area)))
             ->filter()
             ->unique('id')
             ->map(fn (Fir $fir) => ['user' => $users[$member->cid], 'fir' => $fir]));
 
-        return app(Controllers::class)->planSourceGrants($wanted->values(), $only);
+        return app(Controllers::class)->planAutomaticAccess($wanted->values(), $only);
     }
 
     /**
