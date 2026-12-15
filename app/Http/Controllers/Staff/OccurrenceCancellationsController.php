@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
 /**
- * Event Staff cancelling one date of an event, and putting it back on.
+ * Cancels one date of an event for Users who can manage it, and restores it.
  */
 class OccurrenceCancellationsController extends Controller
 {

@@ -20,8 +20,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Lists everyone who has signed in to the hub, and shows the roles each person holds across
- * the hub or in a single FIR. Roles are given and taken away by RoleAssignmentsController.
+ * Lists everyone who has signed in to the hub, and shows the roles each person holds Hub-wide or in
+ * a single FIR. Roles are given and taken away by RoleAssignmentsController.
  */
 class UsersController extends Controller
 {
@@ -84,7 +84,7 @@ class UsersController extends Controller
 
         return Inertia::render('Admin/Users/Edit', [
             'user' => $this->summary($user, $request->user()->can('viewEmail', User::class)),
-            // Roles held across the hub first, then those held in one FIR.
+            // Roles held Hub-wide first, then those held in one FIR.
             'assignments' => $user->roleAssignments()->with('role', 'fir')->get()
                 ->sortBy(fn (RoleAssignment $assignment) => [$assignment->fir_id === null ? 0 : 1, $assignment->role->name, $assignment->fir?->icao])
                 ->map(fn (RoleAssignment $assignment) => [
@@ -136,10 +136,10 @@ class UsersController extends Controller
     }
 
     /**
-     * Where the user is a Controller, where the signed-in user may make them one by hand, and
-     * which hand grants they may take away. A Controller Source's grants are never removed here.
-     * Whether they're an Administrator only shows a badge, so it uses Authorization's one
-     * definition rather than the gate.
+     * Where the user has Controller Access, where the signed-in user may give it manually, and
+     * which manual Controller Access they may take away. Automatic Controller Access is never
+     * removed here. Whether they're an Administrator only shows a badge, so it uses Authorization's
+     * one definition rather than the gate.
      *
      * @param  User  $actor  The signed-in user.
      * @param  User  $user  The user whose page it is.
@@ -170,8 +170,8 @@ class UsersController extends Controller
     }
 
     /**
-     * Where the ControllerGrant policy lets the signed-in user make someone a Controller by hand:
-     * Hub-wide (null), then the FIRs (by id), in that order.
+     * Where the ControllerGrant policy lets the signed-in user give someone manual Controller
+     * Access: Hub-wide (null), then the FIRs (by id), in that order.
      *
      * @param  User  $actor  The signed-in user.
      * @param  Collection<int, Fir>  $firs

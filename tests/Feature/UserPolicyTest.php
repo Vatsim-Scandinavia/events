@@ -24,11 +24,11 @@ class UserPolicyTest extends TestCase
     {
         return [
             'Administrator' => ['administrator', true, true],
-            'hub-wide user manager' => ['hub-manager', true, false],
+            'Hub-wide user manager' => ['hub-manager', true, false],
             'EKDK user manager' => ['ekdk-manager', true, false],
-            'hub-wide Event Staff' => ['hub-staff', false, false],
+            'Hub-wide Event Staff' => ['hub-staff', false, false],
             'EKDK Event Staff' => ['ekdk-staff', false, false],
-            'hub-wide vACC Staff' => ['hub-vacc', false, false],
+            'Hub-wide vACC Staff' => ['hub-vacc', false, false],
             'Controller' => ['controller', false, false],
             'pilot' => ['pilot', false, false],
         ];

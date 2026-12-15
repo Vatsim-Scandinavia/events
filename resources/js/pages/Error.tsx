@@ -10,7 +10,7 @@ type ErrorDetails = { title: string; message: string; icon: LucideIcon };
 const errors: Record<number, ErrorDetails> = {
     403: {
         title: 'Not allowed',
-        message: 'You don’t have permission to see this page. If you think you should, ask an admin.',
+        message: 'You don’t have permission to see this page. If you think you should, ask an Administrator.',
         icon: Lock,
     },
     404: { title: 'Page not found', message: 'This page doesn’t exist, or the event has been removed.', icon: Compass },

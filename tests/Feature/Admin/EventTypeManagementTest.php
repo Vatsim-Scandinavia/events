@@ -89,7 +89,7 @@ class EventTypeManagementTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.viewAnyEventType', true));
     }
 
-    public function test_an_admin_can_add_and_rename_a_type_with_a_unique_name(): void
+    public function test_an_administrator_can_add_and_rename_a_type_with_a_unique_name(): void
     {
         $admin = User::factory()->admin()->create();
 

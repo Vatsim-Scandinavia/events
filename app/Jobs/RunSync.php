@@ -19,7 +19,7 @@ use Throwable;
 /**
  * Runs one feature's sync and records how it went. A sync that throws or holds changes
  * nothing, so an outage or a bug upstream never takes anything away. Failures aren't retried:
- * the next scheduled run, or an admin's "Sync now", tries again.
+ * the next scheduled run, or an Administrator's "Sync now", tries again.
  */
 class RunSync implements ShouldQueue
 {

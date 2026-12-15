@@ -51,7 +51,7 @@ class RoleAssignmentPolicy
         if (! $this->authorization->managesUsers($user, $where)) {
             $message = $fir !== null
                 ? 'You can only give or take away roles in FIRs where you manage users.'
-                : 'You can only give or take away roles across the hub if you manage users across the hub.';
+                : 'You can only give or take away roles Hub-wide if you manage users Hub-wide.';
 
             return Response::deny($message);
         }

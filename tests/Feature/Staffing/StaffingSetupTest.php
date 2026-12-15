@@ -473,7 +473,7 @@ class StaffingSetupTest extends TestCase
         $this->get("/events/{$this->event->getRouteKey()}")->assertInertia(fn (Assert $page) => $page->has('staffing.positions', 1));
     }
 
-    public function test_only_event_staff_can_set_up_staffing(): void
+    public function test_only_those_who_manage_staffing_can_set_up_staffing(): void
     {
         $controller = User::factory()->controller()->create();
         $this->event->update(['staffing_mode' => StaffingMode::Shifts]);

@@ -25,8 +25,8 @@ use Tests\Fakes\FakeRosterSync;
 use Tests\TestCase;
 
 /**
- * Who is a Controller: Administrators, the Controller Rule (S1 or above in the subdivision,
- * worked out live) and Controller Grants, from the Controller Source or by hand.
+ * Who may staff events: Administrators, and Users with Controller Access, by their Controller
+ * Rating (S1 or above in the subdivision, worked out live) or stored, automatic or manual.
  */
 class ControllersTest extends TestCase
 {
@@ -53,7 +53,7 @@ class ControllersTest extends TestCase
     /**
      * @return array<string, array{ControllerRating, ?string, bool, bool}>
      */
-    public static function members(): array
+    public static function usersWithRatings(): array
     {
         return [
             'S1 in the subdivision' => [ControllerRating::S1, 'SCA', true, true],
@@ -65,8 +65,8 @@ class ControllersTest extends TestCase
         ];
     }
 
-    #[DataProvider('members')]
-    public function test_the_controller_rule_makes_rated_members_of_the_subdivision_controllers_hub_wide(ControllerRating $rating, ?string $subdivision, bool $ruleOn, bool $isController): void
+    #[DataProvider('usersWithRatings')]
+    public function test_a_controller_rating_in_the_subdivision_gives_hub_wide_access(ControllerRating $rating, ?string $subdivision, bool $ruleOn, bool $isController): void
     {
         $this->useControllerRule('SCA', $ruleOn);
         $member = User::factory()->rated($rating)->create(['subdivision' => $subdivision]);
@@ -75,7 +75,7 @@ class ControllersTest extends TestCase
         $this->assertSame($isController, app(Controllers::class)->controllersFor($this->eventIn($this->sweden))->whereKey($member->id)->exists());
     }
 
-    public function test_the_controller_rule_follows_member_details_the_moment_they_change(): void
+    public function test_access_by_rating_follows_the_users_details_the_moment_they_change(): void
     {
         $this->useControllerRule('SCA');
         $member = User::factory()->rated(ControllerRating::S2)->create(['subdivision' => 'SCA']);
@@ -87,7 +87,7 @@ class ControllersTest extends TestCase
         $this->assertFalse($controllers->ruleApplies($member));
     }
 
-    public function test_the_controller_rule_needs_a_subdivision_and_steps_aside_for_a_controller_source(): void
+    public function test_access_by_rating_needs_a_subdivision_and_steps_aside_for_an_integration(): void
     {
         $this->useControllerRule(null);
         $member = User::factory()->rated(ControllerRating::S2)->create(['subdivision' => 'SCA']);
@@ -98,7 +98,7 @@ class ControllersTest extends TestCase
         $this->assertFalse(app(Controllers::class)->ruleApplies($member));
     }
 
-    public function test_the_controller_rule_keeps_deciding_until_a_source_switched_on_has_decided(): void
+    public function test_access_by_rating_keeps_deciding_until_an_integration_switched_on_has_decided(): void
     {
         $this->useControllerRule('SCA');
         $member = User::factory()->rated(ControllerRating::S2)->create(['subdivision' => 'SCA']);
@@ -119,7 +119,7 @@ class ControllersTest extends TestCase
         $this->assertTrue(app(Controllers::class)->controllersFor($this->eventIn($this->sweden))->whereKey($admin->id)->exists());
     }
 
-    public function test_a_grant_in_one_fir_only_covers_that_firs_events_and_a_hub_wide_grant_covers_every_fir(): void
+    public function test_access_in_one_fir_only_covers_that_firs_events_and_hub_wide_access_covers_every_fir(): void
     {
         $here = User::factory()->controller(fir: $this->copenhagen)->create();
         $hubWide = User::factory()->controller()->create();
@@ -155,7 +155,7 @@ class ControllersTest extends TestCase
         $this->assertSame(1, $occurrence->bookings()->count());
     }
 
-    public function test_while_a_source_is_in_charge_signing_in_brings_the_members_source_grants_up_to_date(): void
+    public function test_while_an_integration_is_in_charge_signing_in_brings_the_users_automatic_access_up_to_date(): void
     {
         $this->useControllerRule('SCA');
         $this->switchSourceOn();
@@ -168,7 +168,7 @@ class ControllersTest extends TestCase
         $this->assertSame(ControllerGrantOrigin::Source, User::query()->findOrFail(1000002)->controllerGrants()->sole()->origin);
     }
 
-    public function test_a_source_owns_every_source_grant_but_never_touches_hand_grants(): void
+    public function test_an_integration_owns_all_automatic_access_but_never_touches_manual_access(): void
     {
         $byHand = ControllerGrant::factory()->in($this->copenhagen)->create();
         $fromEarlierSource = ControllerGrant::factory()->fromSource()->create();
@@ -182,7 +182,7 @@ class ControllersTest extends TestCase
         $this->assertSame(ControllerGrantOrigin::Source, $byHand->user->controllerGrants()->where('fir_id', $this->sweden->id)->sole()->origin);
     }
 
-    public function test_switching_the_source_off_turns_its_grants_into_hand_grants_and_the_rule_takes_over(): void
+    public function test_switching_the_integration_off_makes_its_access_manual_and_access_by_rating_takes_over(): void
     {
         Queue::fake();
         $this->useControllerRule('SCA');
@@ -204,7 +204,7 @@ class ControllersTest extends TestCase
         $this->assertTrue(app(Controllers::class)->ruleApplies($byRule));
     }
 
-    public function test_someone_managing_users_in_a_fir_can_make_people_controllers_there_by_hand(): void
+    public function test_someone_managing_users_in_a_fir_can_give_manual_access_there(): void
     {
         $manager = $this->userManager($this->copenhagen);
         $visitor = User::factory()->create();
@@ -215,7 +215,7 @@ class ControllersTest extends TestCase
         $this->assertTrue($visitor->fresh()->can('staff', $this->eventIn($this->copenhagen)));
 
         $this->actingAs($manager)->post("/admin/users/{$visitor->id}/controller-grants", ['fir_id' => $this->copenhagen->id])
-            ->assertSessionHasErrors(['controller' => "{$visitor->name} is already a Controller in EKDK."]);
+            ->assertSessionHasErrors(['controller' => "{$visitor->name} already has Controller Access in EKDK."]);
 
         $grant = $visitor->controllerGrants()->sole();
         $this->actingAs($manager)->delete("/admin/users/{$visitor->id}/controller-grants/{$grant->id}")
@@ -230,13 +230,13 @@ class ControllersTest extends TestCase
     public static function placesOutsideTheirFir(): array
     {
         return [
-            'another FIR' => ['ESAA', 'You can only make someone a Controller, or take that away, in FIRs where you manage users.'],
-            'Hub-wide' => ['hub', 'You can only make someone a Controller Hub-wide, or take that away, if you manage users across the hub.'],
+            'another FIR' => ['ESAA', 'You can only give or take away Controller Access in FIRs where you manage users.'],
+            'Hub-wide' => ['hub', 'You can only give or take away Hub-wide Controller Access if you manage users Hub-wide.'],
         ];
     }
 
     #[DataProvider('placesOutsideTheirFir')]
-    public function test_making_someone_a_controller_where_they_dont_manage_users_is_forbidden_with_a_message(string $place, string $message): void
+    public function test_giving_controller_access_where_they_dont_manage_users_is_forbidden_with_a_message(string $place, string $message): void
     {
         $manager = $this->userManager($this->copenhagen);
         $fir = $place === 'ESAA' ? $this->sweden : null;
@@ -254,7 +254,7 @@ class ControllersTest extends TestCase
         $this->assertModelExists($grant);
     }
 
-    public function test_administrators_can_make_anyone_a_controller_anywhere_and_take_it_away(): void
+    public function test_administrators_can_give_anyone_controller_access_anywhere_and_take_it_away(): void
     {
         $admin = User::factory()->admin()->create();
         $visitor = User::factory()->create();
@@ -270,7 +270,7 @@ class ControllersTest extends TestCase
         }
     }
 
-    public function test_being_a_controller_already_and_source_grants_are_form_errors_even_for_administrators(): void
+    public function test_access_held_already_and_automatic_access_are_form_errors_even_for_administrators(): void
     {
         $this->switchSourceOn();
         $admin = User::factory()->admin()->create();
@@ -278,15 +278,15 @@ class ControllersTest extends TestCase
         $fromSource = ControllerGrant::factory()->fromSource()->create();
 
         $this->actingAs($admin)->post("/admin/users/{$byHand->user_id}/controller-grants", ['fir_id' => $this->copenhagen->id])
-            ->assertSessionHasErrors(['controller' => "{$byHand->user->name} is already a Controller in EKDK."]);
+            ->assertSessionHasErrors(['controller' => "{$byHand->user->name} already has Controller Access in EKDK."]);
         $this->assertSame(1, $byHand->user->controllerGrants()->count());
 
         $this->actingAs($admin)->delete("/admin/users/{$fromSource->user_id}/controller-grants/{$fromSource->id}")
-            ->assertSessionHasErrors(['controller' => "{$fromSource->user->name} is a Controller Hub-wide from Fake System roster sync, so it can’t be removed here."]);
+            ->assertSessionHasErrors(['controller' => "{$fromSource->user->name} has automatic Controller Access Hub-wide from Fake System roster sync, so it can’t be removed here."]);
         $this->assertModelExists($fromSource);
     }
 
-    public function test_the_account_page_shows_where_someone_is_a_controller(): void
+    public function test_the_user_page_shows_where_someone_has_controller_access(): void
     {
         $this->useControllerRule('SCA');
         $member = User::factory()->rated(ControllerRating::S2)->create(['subdivision' => 'SCA']);
@@ -302,10 +302,11 @@ class ControllersTest extends TestCase
     }
 
     /**
-     * Who views Kim's page, where they're offered to make Kim a Controller by hand (Hub-wide as
-     * null, then FIRs by ICAO) and which of Kim's Controller Grants they may take away.
+     * Who views Kim's page, where they're offered to give Kim manual Controller Access (Hub-wide as
+     * null, then FIRs by ICAO) and which of Kim's Controller Access they may take away.
      *
-     * Kim is a Controller by hand Hub-wide and in EKDK, and in ESAA from the Controller Source.
+     * Kim has manual Controller Access Hub-wide and in EKDK, and automatic Controller Access in
+     * ESAA.
      *
      * @return array<string, array{string, list<string|null>, array<string, bool>}>
      */
@@ -313,7 +314,7 @@ class ControllersTest extends TestCase
     {
         return [
             'Administrator' => ['administrator', [null, 'EKDK', 'ESAA'], ['Hub-wide' => true, 'EKDK' => true, 'ESAA' => false]],
-            'hub-wide user manager' => ['hub-user-manager', [null, 'EKDK', 'ESAA'], ['Hub-wide' => true, 'EKDK' => true, 'ESAA' => false]],
+            'Hub-wide user manager' => ['hub-user-manager', [null, 'EKDK', 'ESAA'], ['Hub-wide' => true, 'EKDK' => true, 'ESAA' => false]],
             'EKDK user manager' => ['ekdk-user-manager', ['EKDK'], ['Hub-wide' => false, 'EKDK' => true, 'ESAA' => false]],
         ];
     }
@@ -324,7 +325,7 @@ class ControllersTest extends TestCase
      * @param  array<string, bool>  $removable
      */
     #[DataProvider('controllerGrantViewers')]
-    public function test_the_user_page_offers_controller_grants_where_the_viewer_may_give_them_and_removes_what_they_may_take_away(string $viewer, array $offered, array $removable): void
+    public function test_the_user_page_offers_controller_access_where_the_viewer_may_give_it_and_removes_what_they_may_take_away(string $viewer, array $offered, array $removable): void
     {
         $this->switchSourceOn();
         $actor = match ($viewer) {
@@ -346,11 +347,11 @@ class ControllersTest extends TestCase
         );
     }
 
-    public function test_the_settings_page_warns_how_many_would_stop_being_controllers_without_the_rule(): void
+    public function test_the_settings_page_warns_how_many_would_lose_controller_access_without_the_rule_for_ratings(): void
     {
         $this->useControllerRule('SCA');
         User::factory()->rated(ControllerRating::S2)->count(2)->create(['subdivision' => 'SCA']);
-        // A Controller by a grant too, so switching the rule off leaves them able to staff.
+        // With stored Controller Access too, so switching the rule off leaves them able to staff.
         User::factory()->controller()->create(['subdivision' => 'SCA']);
         $admin = User::factory()->admin()->create(['subdivision' => 'SCA', 'rating' => ControllerRating::C1]);
 
@@ -360,7 +361,7 @@ class ControllersTest extends TestCase
         $this->assertFalse(app(Controllers::class)->ruleIsInCharge());
     }
 
-    public function test_the_settings_page_says_which_source_decides(): void
+    public function test_the_settings_page_says_which_integration_decides(): void
     {
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin)->get('/admin/settings')->assertInertia(fn (Assert $page) => $page->where('controllerSource', null));

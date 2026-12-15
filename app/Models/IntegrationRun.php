@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One run of an Integration feature's sync: when it ran, how it went and what it changed.
- * Kept for 90 days, so admins can tell whether an Integration is healthy.
+ * Kept for 90 days, so Administrators can tell whether an Integration is healthy.
  */
 class IntegrationRun extends Model
 {

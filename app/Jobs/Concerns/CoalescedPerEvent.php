@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * A job that brings one Event's Hub messages in line with the Event as it is when it runs.
+ * A job that brings one Event's Discord Messages in line with the Event as it is when it runs.
  * Changes made while one is waiting are picked up by it, so a burst of them is one edit; jobs
  * for the same Event never run at once, so an older edit can't land after a newer one.
  */

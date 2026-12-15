@@ -19,7 +19,7 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory;
 
-    /** The id is the Member's CID (see ADR 0001). */
+    /** The id is the User's CID (see ADR 0001). */
     public $incrementing = false;
 
     /**
@@ -61,8 +61,8 @@ class User extends Authenticatable
     }
 
     /**
-     * Where the user is a Controller by a stored grant. The Controller Rule and Administrator
-     * make someone a Controller too, without one (see App\Services\Auth\Controllers).
+     * The user's stored Controller Access. A Controller Rating can give it too, and Administrators
+     * may staff events without it, neither of which is stored (see App\Services\Auth\Controllers).
      *
      * @return HasMany<ControllerGrant, $this>
      */
@@ -72,10 +72,11 @@ class User extends Authenticatable
     }
 
     /**
-     * The Account for the CID a Sign-in Provider vouches for, created on their first sign-in, with the
-     * Member Details it sent written onto it. When another session's first sign-in creates the Account
-     * between the lookup and the save, the details go onto that one instead. The save runs in its own
-     * transaction, a savepoint inside another, so PostgreSQL doesn't abort the enclosing one when it fails.
+     * The User for the CID a Sign-in Provider vouches for, created on their first sign-in, with the
+     * details it sent written onto it. When another session's first sign-in creates the User
+     * between the lookup and the save, the details go onto that one instead. The save runs in its
+     * own transaction, a savepoint inside another, so PostgreSQL doesn't abort the enclosing one
+     * when it fails.
      */
     public static function signIn(SocialiteUser $member): self
     {
@@ -89,8 +90,9 @@ class User extends Authenticatable
     }
 
     /**
-     * Write the Member Details a Sign-in Provider sent onto the Account and save it. A rating the
-     * Hub doesn't know leaves the one it has; the Controller Rule is worked out live from these.
+     * Write the details a Sign-in Provider sent onto the User and save it. A rating the Hub doesn't
+     * know leaves the one it has; Controller Access by Controller Rating is worked out live from
+     * these.
      */
     private function applySignInDetails(SocialiteUser $member): self
     {
@@ -112,7 +114,7 @@ class User extends Authenticatable
 
     /**
      * The roles the user holds, once per assignment. The pivot's fir_id is the FIR a role
-     * applies in, or null when it applies across the hub.
+     * applies in, or null when it applies Hub-wide.
      *
      * @return BelongsToMany<Role, $this>
      */

@@ -1,35 +1,40 @@
 # VATSIM Event Hub
 
-An event hub for a single VATSIM vACC. Pilots find upcoming events, their airports, routes and briefings; controllers book shifts or show interest in staffing; Event Staff plan positions, shifts and rosters.
+An event hub for a single VATSIM vACC. Pilots find upcoming events, their airports, routes and briefings; Controllers book shifts or show interest in staffing; Users who can manage staffing plan positions, shifts and rosters.
 
 The words used here and in the app (Occurrence, Shift Booking, Staffing Interest and so on) are defined in [GLOSSARY.md](GLOSSARY.md).
 
 ## Features
 
 - **Events** with banners, airports, suggested routes, a slot link and a briefing link. Events can repeat weekly, every other week or monthly, and single dates (Occurrences) or whole events can be cancelled and restored.
-- **Drafts and publishing**: a new event starts as a Draft, seen only by staff who can view or manage events in its FIR. Publishing it shows it to everyone and, with the Discord Integration's Event announcements switched on, announces it in the events channel. The Announcement is kept up to date with the event's next date and deleted once no date is left to come, or after a stale limit (14 days unless set otherwise). With Event reminders switched on too, a Reminder pinging the event notification role goes up there shortly before each date (two hours unless set otherwise) and comes down once the date ends. If Discord can't be reached, publishing still works and the Hub tries again.
-- **Roster messages on Discord**: with the Discord Integration's Roster messages switched on, each event can have its own Discord channel. A single message there always shows the next date's roster, kept up to date as controllers book and staff plan. Bookings are only made on the Hub.
+- **Drafts and publishing**: a new event starts as a Draft, seen only by Users who can view or manage events in its FIR. Publishing it shows it to everyone and, with the Discord Integration's Event announcements switched on, announces it in the events channel. The Announcement is kept up to date with the event's next date and removed once no date is left to come, or after a stale limit (14 days unless set otherwise). With Event reminders switched on too, a Reminder pinging the event notification role goes up there shortly before each date (two hours unless set otherwise) and is removed once the date ends. If Discord can't be reached, publishing still works and the Hub tries again.
+- **Roster Messages on Discord**: with the Discord Integration's Roster messages switched on, each event can have its own Discord channel. A single message there always shows the next date's roster, kept up to date as Controllers book and the staffing is planned. Bookings are only made on the Hub.
 - **Two ways to staff an event**, chosen per event:
-  - *Pre-defined shifts*: staff lay out shifts per position on a timeline, and controllers make Shift Bookings first come, first served.
-  - *Open interest*: controllers show Staffing Interest in the positions they want, with their availability, and staff build and publish a roster of Roster Entries from that.
-- **Roles per FIR**: see [Roles](#roles).
+  - *Open Booking*: shifts are laid out per position on a timeline, and Controllers make Shift Bookings first come, first served.
+  - *Open Interest*: Controllers show Staffing Interest in the positions they want, with their Availability, and a roster of Roster Entries is built and published from that.
+- **Roles and Controller Access per FIR**: see [Roles](#roles) and [Controller Access](#controller-access).
 - **Live network stats** from the VATSIM data feed on the home page.
 
-Times are shown in UTC unless someone picks another time zone in their settings. Staff enter an event's times in a time zone of their choice, which also keeps a repeating event at the same local time across daylight saving changes.
+Times are shown in UTC unless someone picks another time zone in their settings. Whoever creates an event picks the time zone its times are entered in, which also keeps a repeating event at the same local time across daylight saving changes.
 
 ## Roles
 
 | Role | Can |
 | --- | --- |
-| Administrator | Everything. Always held across the whole hub, and the only role that can change the vACC's settings, FIRs, event types and role definitions, or give someone Administrator. |
+| Administrator | Everything. Always held Hub-wide, and the only role that can change the vACC's settings, FIRs, event types and role definitions, or give someone Administrator. |
 | Event Staff | Create, edit, publish and cancel events, and plan their staffing. |
 | vACC Staff | See every event and its staffing, including Drafts, without changing anything. |
-| Controller | Book shifts, show Staffing Interest and be put on rosters. |
-| Pilot | Not a role: anyone who has signed in without one. |
 
-Every role except Administrator can be held across the hub or in a single FIR, where it only covers that FIR's events. Administrators can change what the built-in roles allow and create more roles. People who manage users in a FIR can only give roles there, and only ones that allow nothing beyond what they can do there themselves.
+Every role except Administrator can be held Hub-wide or in a single FIR, where it only covers that FIR's events. Administrators can change what the built-in roles allow and create more roles. People who manage users in a FIR can only give roles there, and only ones that allow nothing beyond what they can do there themselves.
 
-**Who can book shifts**: anyone holding the Controller role, or another role that allows staffing events. When *Give the Controller role automatically* is switched on under **Admin → Settings**, members rated S1 or above in the vACC's subdivision get it when they sign in and lose it when they leave or lose their rating. Visiting controllers can be given it by hand, across the hub or in one FIR, and the automatic rules never take a role given by hand away.
+Someone with neither a role nor Controller Access shows as a Pilot.
+
+## Controller Access
+
+Booking shifts, showing Staffing Interest and being put on rosters takes Controller Access, not a role. Anyone who has it, Hub-wide or in a single FIR, is a Controller. Administrators can staff every event without it.
+
+- **Automatic**: when *Give Controller Access by Controller Rating* is switched on under **Admin → Settings**, Users rated S1 or above in the vACC's subdivision have it Hub-wide, for as long as they are. With Control Center's roster sync switched on, that decides it instead, FIR by FIR, from its first successful sync.
+- **Manual**: anyone with permission to manage users can give it, Hub-wide or in one FIR, for example to visiting controllers. Automatic changes never take manual Controller Access away.
 
 ## Stack
 
@@ -43,7 +48,7 @@ composer run setup
 
 This installs dependencies, creates a local `.env` from `.env.example` (switched to `APP_ENV=local` and `APP_DEBUG=true`; the example file itself defaults to production, so a copy of it on a server fails safe), generates the app key, runs the migrations and builds the frontend. Then:
 
-1. The vACC's name, division, subdivision, website and logo are set by an Administrator under **Admin → Settings** once the hub is running. To lock any of these but the logo instead, so they can't be changed in the app, set them in `.env`:
+1. The vACC's name, division, subdivision, website and logo are set by an Administrator under **Admin → Settings** once the Hub is running. To lock any of these but the logo instead, so they can't be changed in the app, set them in `.env`:
 
    ```env
    VACC_NAME="Example vACC"
@@ -80,11 +85,11 @@ This installs dependencies, creates a local `.env` from `.env.example` (switched
    HANDOVER_BASE_URL=
    ```
 
-   Every provider with a client id and secret gets a button on the sign-in page, though setting up one is recommended. Handover vouches for the same CIDs, so a Member lands on the same account through either.
+   Every provider with a client id and secret gets a button on the sign-in page, though setting up one is recommended. Handover vouches for the same CIDs, so a VATSIM member lands on the same User through either.
 
-   To skip VATSIM Connect, use the development links on the sign-in page (`/sign-in`). With `APP_ENV=local` it offers one-click sign-in, through [spatie/laravel-login-link](https://github.com/spatie/laravel-login-link), as each of the sandbox's test members, CIDs 10000001 to 10000010, which are the seeded people. It only works with `APP_ENV=local` on `localhost`, `127.0.0.1` or a `.test` host, and the package is a dev dependency, so it isn't installed in the Docker image.
+   To skip VATSIM Connect, use the development links on the sign-in page (`/sign-in`). With `APP_ENV=local` it offers one-click sign-in, through [spatie/laravel-login-link](https://github.com/spatie/laravel-login-link), as each of the sandbox's test VATSIM members, CIDs 10000001 to 10000010, which are the seeded people. It only works with `APP_ENV=local` on `localhost`, `127.0.0.1` or a `.test` host, and the package is a dev dependency, so it isn't installed in the Docker image.
 
-3. Add example events and users (an Administrator, Event Staff, controllers of several ratings and an observer):
+3. Add example events and users (an Administrator, holders of the Event Staff role, controllers of several ratings and an observer):
 
    ```bash
    php artisan db:seed

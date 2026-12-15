@@ -76,7 +76,7 @@ class FirManagementTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.viewAnyFir', false));
     }
 
-    public function test_an_admin_can_add_a_fir_typed_in_any_case(): void
+    public function test_an_administrator_can_add_a_fir_typed_in_any_case(): void
     {
         $this->actingAs(User::factory()->admin()->create())
             ->post('/admin/firs', ['icao' => ' enor ', 'name' => 'Polaris'])
@@ -85,7 +85,7 @@ class FirManagementTest extends TestCase
         $this->assertDatabaseHas('firs', ['icao' => 'ENOR', 'name' => 'Polaris']);
     }
 
-    public function test_an_admin_can_rename_a_fir(): void
+    public function test_an_administrator_can_rename_a_fir(): void
     {
         $fir = Fir::factory()->create(['icao' => 'EKDK', 'name' => 'EKDK']);
 

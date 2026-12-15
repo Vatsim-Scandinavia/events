@@ -184,7 +184,7 @@ class ShiftBookingTest extends TestCase
         $this->book(User::factory()->controller()->create(), $this->towerLate)->assertSessionHasErrors('booking');
     }
 
-    public function test_observers_and_guests_cannot_book(): void
+    public function test_observers_and_visitors_cannot_book(): void
     {
         $this->book(User::factory()->create(), $this->towerEarly)->assertForbidden();
 

@@ -74,7 +74,7 @@ class RoleManagementTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.viewAnyRole', false));
     }
 
-    public function test_an_admin_can_create_edit_and_delete_a_role(): void
+    public function test_an_administrator_can_create_edit_and_delete_a_role(): void
     {
         $admin = User::factory()->admin()->create();
 

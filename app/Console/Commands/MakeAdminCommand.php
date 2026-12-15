@@ -12,10 +12,10 @@ use Illuminate\Console\Command;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Hands out the first Admin role, before anyone can do it from the admin pages.
+ * Hands out the first Administrator role, before anyone can do it from the admin pages.
  */
 #[Signature('users:make-admin {cid : The VATSIM CID of someone who has signed in before}')]
-#[Description('Give a user the Admin role')]
+#[Description('Give a user the Administrator role')]
 class MakeAdminCommand extends Command
 {
     public function handle(RoleAssignments $roleAssignments, Authorization $authorization): int

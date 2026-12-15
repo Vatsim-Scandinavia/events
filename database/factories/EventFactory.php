@@ -57,7 +57,7 @@ class EventFactory extends Factory
     }
 
     /**
-     * An event controllers staff by booking pre-defined shifts.
+     * An event staffed through Open Booking.
      */
     public function withShifts(): static
     {
@@ -65,7 +65,7 @@ class EventFactory extends Factory
     }
 
     /**
-     * An event controllers staff by showing interest, with staff laying a roster.
+     * An event staffed through Open Interest.
      */
     public function withOpenInterest(): static
     {

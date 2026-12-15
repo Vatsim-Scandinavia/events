@@ -18,7 +18,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Event Staff's page for setting up and running staffing on an event.
+ * The page where Users who can manage staffing set up and plan an event's staffing.
  */
 class StaffingController extends Controller
 {

@@ -184,7 +184,7 @@ class StaffingNotesTest extends TestCase
     }
 
     /**
-     * A controller with the role across the hub, as Control Center lists them.
+     * A controller with Hub-wide Controller Access, as Control Center lists them.
      *
      * @param  list<string>  $active
      * @param  array<string, mixed>  $endorsements

@@ -28,9 +28,9 @@ type SiteSettingsProps = {
     locked: Partial<Record<Detail, string>>;
     // Each App\Enums\Theme, with its name.
     themes: { value: string; label: string }[];
-    // The Integration feature deciding who is a Controller instead, if one is.
+    // The Integration feature deciding Controller Access instead, if one is.
     controllerSource: string | null;
-    // Who would no longer be able to staff events if the Controller Rule were switched off.
+    // Who would no longer be able to staff events if Controller Access by Controller Rating were switched off.
     controllersOnlyByRule: number;
 };
 
@@ -149,8 +149,8 @@ export default function SiteSettings({
                     <CardContent className="flex flex-col gap-2">
                         {controllerSource && (
                             <p className="rounded-lg bg-muted px-3 py-2 text-sm">
-                                {controllerSource} decides who is a Controller, so this rule is set aside. Change it on
-                                the{' '}
+                                {controllerSource} decides who has automatic Controller Access, so this is set aside.
+                                Change it on the{' '}
                                 <Link href="/admin/integrations" className="font-medium underline underline-offset-4">
                                     Integrations
                                 </Link>{' '}
@@ -166,10 +166,10 @@ export default function SiteSettings({
                                 onCheckedChange={(checked) => form.setData('auto_controller', checked === true)}
                             />
                             <label htmlFor="auto-controller" className="flex flex-col gap-1">
-                                <span className="font-medium">Use the Controller Rule</span>
+                                <span className="font-medium">Give Controller Access by Controller Rating</span>
                                 <span className="text-sm text-muted-foreground">
-                                    Everyone rated S1 or above in your subdivision is a Controller across the hub, for
-                                    as long as they are. People you make Controllers by hand are left alone.
+                                    Everyone rated S1 or above in your subdivision has automatic Controller Access
+                                    Hub-wide, for as long as they are. Manual Controller Access is left alone.
                                 </span>
                             </label>
                         </div>

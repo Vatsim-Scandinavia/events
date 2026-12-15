@@ -25,9 +25,9 @@ class Fir extends Model
     protected $fillable = ['icao', 'name'];
 
     /**
-     * The site lists the FIRs everywhere, so changing one refreshes that list. Roles held and
-     * Controller Grants given in a FIR end with it. A deletion runs in a transaction, so the list is refreshed once that commits,
-     * or a request in between could cache the FIR again.
+     * The site lists the FIRs everywhere, so changing one refreshes that list. Roles and Controller
+     * Access held in a FIR end with it. A deletion runs in a transaction, so the list is refreshed
+     * once that commits, or a request in between could cache the FIR again.
      */
     protected static function booted(): void
     {

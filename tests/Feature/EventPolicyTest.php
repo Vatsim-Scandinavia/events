@@ -31,10 +31,10 @@ class EventPolicyTest extends TestCase
         return [
             'EKDK Event Staff on an EKDK event' => ['ekdk-staff', 'EKDK', self::Everything],
             'EKDK Event Staff on an ESAA event' => ['ekdk-staff', 'ESAA', []],
-            'hub-wide Event Staff on an ESAA event' => ['hub-staff', 'ESAA', self::Everything],
+            'Hub-wide Event Staff on an ESAA event' => ['hub-staff', 'ESAA', self::Everything],
             'EKDK vACC Staff on an EKDK event' => ['ekdk-vacc', 'EKDK', self::ViewOnly],
             'EKDK vACC Staff on an ESAA event' => ['ekdk-vacc', 'ESAA', []],
-            'hub-wide vACC Staff on an ESAA event' => ['hub-vacc', 'ESAA', self::ViewOnly],
+            'Hub-wide vACC Staff on an ESAA event' => ['hub-vacc', 'ESAA', self::ViewOnly],
             'Administrator on an ESAA event' => ['administrator', 'ESAA', self::Everything],
             'pilot on an EKDK event' => ['pilot', 'EKDK', []],
         ];
@@ -73,10 +73,10 @@ class EventPolicyTest extends TestCase
     {
         return [
             'EKDK Event Staff' => ['ekdk-staff', true],
-            'hub-wide Event Staff' => ['hub-staff', true],
+            'Hub-wide Event Staff' => ['hub-staff', true],
             'Administrator' => ['administrator', true],
             'EKDK vACC Staff' => ['ekdk-vacc', false],
-            'hub-wide vACC Staff' => ['hub-vacc', false],
+            'Hub-wide vACC Staff' => ['hub-vacc', false],
             'pilot' => ['pilot', false],
         ];
     }

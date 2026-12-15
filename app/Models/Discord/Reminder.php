@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * The Reminder for one Occurrence in the Events channel, from when it's first tried until the
  * Occurrence ends. One never posted, with a failure, gave up once its Occurrence started.
- * One deleted in Discord is kept Withdrawn, so it isn't posted again.
+ * One deleted in Discord is kept as removed, so it isn't posted again.
  *
  * @property int $event_id
  * @property int $event_occurrence_id

@@ -95,7 +95,7 @@ class DraftStaffingTest extends TestCase
         );
     }
 
-    public function test_event_staff_can_still_set_up_staffing_on_a_draft(): void
+    public function test_those_who_manage_staffing_can_still_set_up_staffing_on_a_draft(): void
     {
         $draft = Event::factory()->draft()->create();
         $staff = User::factory()->staff()->create();

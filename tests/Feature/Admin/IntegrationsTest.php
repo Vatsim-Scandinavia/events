@@ -42,7 +42,7 @@ class IntegrationsTest extends TestCase
         FakeRosterSync::$sync = null;
     }
 
-    public function test_guests_are_sent_to_sign_in_and_administrators_see_the_integrations(): void
+    public function test_visitors_are_sent_to_sign_in_and_administrators_see_the_integrations(): void
     {
         $this->get('/admin/integrations')->assertRedirect('/sign-in');
 
@@ -152,7 +152,7 @@ class IntegrationsTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())->get('/admin/integrations/nope')->assertNotFound();
     }
 
-    public function test_an_admin_can_switch_an_integration_and_its_features_on(): void
+    public function test_an_administrator_can_switch_an_integration_and_its_features_on(): void
     {
         Queue::fake();
         $admin = User::factory()->admin()->create();
@@ -246,7 +246,7 @@ class IntegrationsTest extends TestCase
 
         $this->actingAs($admin)->put('/admin/integrations/fake', $this->payload(['features' => ['bookings']]))
             ->assertSessionHasErrors(['features' => 'Booking push can’t be on at the same time as Other System’s Network bookings.']);
-        // Two Controller sources clash without saying so.
+        // Two features that decide Controller Access clash without saying so.
         $this->actingAs($admin)->put('/admin/integrations/fake', $this->payload(['features' => ['roster']]))
             ->assertSessionHasErrors(['features' => 'Roster sync can’t be on at the same time as Other System’s Roster sync.']);
 

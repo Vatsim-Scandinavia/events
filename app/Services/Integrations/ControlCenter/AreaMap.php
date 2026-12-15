@@ -5,8 +5,8 @@ namespace App\Services\Integrations\ControlCenter;
 use App\Models\Fir;
 
 /**
- * Which of the Hub's FIRs each Control Center area is, as admins write it: one "area = ICAO"
- * per line, or separated by commas when set in the environment. Control Center names areas
+ * Which of the Hub's FIRs each Control Center area is, as Administrators write it: one "area =
+ * ICAO" per line, or separated by commas when set in the environment. Control Center names areas
  * rather than coding them, so they're matched without regard to case.
  */
 class AreaMap
@@ -30,7 +30,7 @@ class AreaMap
     }
 
     /**
-     * What's wrong with the text, for admins to fix. Empty when nothing is.
+     * What's wrong with the text, for Administrators to fix. Empty when nothing is.
      *
      * @return list<string>
      */

@@ -192,7 +192,7 @@ class OpenInterestTest extends TestCase
             );
     }
 
-    public function test_interest_is_only_visible_to_the_controller_and_event_staff(): void
+    public function test_interest_is_only_visible_to_the_controller_and_those_who_view_or_manage_staffing(): void
     {
         $controller = User::factory()->controller()->create(['name' => 'Interested Controller']);
         $this->showInterest($controller);
@@ -216,7 +216,7 @@ class OpenInterestTest extends TestCase
         // Other controllers can't open the staff page that lists it.
         $this->actingAs(User::factory()->controller()->create())->get("/events/{$this->event->getRouteKey()}/staffing")->assertForbidden();
 
-        // Event Staff see everyone's interest.
+        // Users who can manage staffing see everyone's interest.
         $this->actingAs(User::factory()->staff()->create())->get("/events/{$this->event->getRouteKey()}/staffing")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
@@ -226,7 +226,8 @@ class OpenInterestTest extends TestCase
                 ->where('interests.0.notes', 'Happy to do either.')
             );
 
-        // vACC Staff see everyone's interest on the event page, without the staff page.
+        // Users who can only view events see everyone's interest on the event page, without the
+        // staffing page.
         $vaccStaff = User::factory()->vaccStaff()->create();
         $this->actingAs($vaccStaff)->get("/events/{$this->event->getRouteKey()}")
             ->assertInertia(fn (Assert $page) => $page

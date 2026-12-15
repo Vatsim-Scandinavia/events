@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * Every rule for what an Account may do. It only checks, and never changes anything: giving and
+ * Every rule for what a User may do. It only checks, and never changes anything: giving and
  * taking away roles happens elsewhere.
  *
  * Callers normally ask through Laravel's gates and policies (`can`, `authorize`, `@can`), which

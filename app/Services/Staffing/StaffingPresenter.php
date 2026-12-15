@@ -23,10 +23,10 @@ use Illuminate\Support\Collection;
  *
  * - Both pages' shifts and roster are the date's Roster, as the viewer may see it (see
  *   Roster).
- * - Interest is visible only to the controller who showed it, to the event's staff and to
- *   vACC Staff.
- * - Notes from Integrations (see StaffingNotes) are for the event's staff, vACC Staff and the
- *   controller they're about.
+ * - Interest is visible only to the controller who showed it, and to Users who can view or manage
+ *   the event's staffing.
+ * - Notes from Integrations (see StaffingNotes) are for Users who can view or manage the event's
+ *   staffing, and the controller they're about.
  *
  * Positions and roster entries come in the order staff set, each with the Section it falls
  * under, so the pages can show a heading wherever the Section changes.
@@ -102,7 +102,7 @@ class StaffingPresenter
     }
 
     /**
-     * Everything Event Staff need to set up and run staffing for an occurrence.
+     * Everything Users who can manage staffing need to set it up and plan it for an occurrence.
      *
      * @return array<string, mixed>
      */

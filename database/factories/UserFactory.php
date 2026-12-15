@@ -31,8 +31,8 @@ class UserFactory extends Factory
     }
 
     /**
-     * A rated controller made a Controller by hand, Hub-wide or only in the given FIR, so able to
-     * staff events.
+     * A rated controller with manual Controller Access, Hub-wide or only in the given FIR, so able
+     * to staff events.
      */
     public function controller(ControllerRating $rating = ControllerRating::S2, ?Fir $fir = null): static
     {
@@ -40,7 +40,7 @@ class UserFactory extends Factory
     }
 
     /**
-     * Someone with a controller rating who isn't a Controller (yet), so can't staff events.
+     * Someone with a Controller Rating but no Controller Access (yet), so can't staff events.
      */
     public function rated(ControllerRating $rating = ControllerRating::S2): static
     {
@@ -48,7 +48,7 @@ class UserFactory extends Factory
     }
 
     /**
-     * A member of Event Staff across the hub, or only in the given FIR, who is also a rated
+     * Someone holding the Event Staff role, Hub-wide or only in the given FIR, who is also a rated
      * controller.
      */
     public function staff(?Fir $fir = null): static
@@ -57,7 +57,7 @@ class UserFactory extends Factory
     }
 
     /**
-     * Someone in vACC Staff (a director or board member), across the hub or in one FIR.
+     * Someone holding the vACC Staff role, Hub-wide or in one FIR.
      */
     public function vaccStaff(?Fir $fir = null): static
     {
@@ -81,7 +81,7 @@ class UserFactory extends Factory
     }
 
     /**
-     * Someone holding the role across the hub, or only in the given FIR.
+     * Someone holding the role Hub-wide, or only in the given FIR.
      */
     public function withRole(string $role, ?Fir $fir = null): static
     {

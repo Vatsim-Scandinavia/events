@@ -11,10 +11,10 @@ use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Collection;
 
 /**
- * The Integrations the Hub offers, and how admins have set each one up.
+ * The Integrations the Hub offers, and how Administrators have set each one up.
  *
  * A setting comes from the server's environment when it is set there, which locks it.
- * Otherwise it is whatever an admin saved on the Integrations page.
+ * Otherwise it is whatever an Administrator saved on the Integrations page.
  *
  * What's stored is read once per request or queued job, so a running job finishes with the
  * settings it started with.
@@ -56,7 +56,8 @@ class Integrations
     }
 
     /**
-     * The feature switched on to decide who is a Controller, or null when the Controller Rule does.
+     * The feature switched on to decide Controller Access, or null when the rule for Controller
+     * Ratings does.
      */
     public function controllerSource(): ?ControllerSource
     {
@@ -111,8 +112,8 @@ class Integrations
     }
 
     /**
-     * The settings set in the environment, which admins can't change, with the variable each
-     * comes from.
+     * The settings set in the environment, which Administrators can't change, with the variable
+     * each comes from.
      *
      * @return array<string, string>
      */
@@ -125,7 +126,7 @@ class Integrations
     }
 
     /**
-     * The settings admins saved, before the environment's values apply. Secrets included.
+     * The settings Administrators saved, before the environment's values apply. Secrets included.
      *
      * @return array<string, mixed>
      */

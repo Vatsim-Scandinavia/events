@@ -9,7 +9,7 @@ import { positionsOf, type DraftPosition, type DraftProps, type StaffingPageProp
 
 // The last row of the timeline: a button that opens inline fields for another position.
 // It stays open after adding, so several positions can be typed in one after another.
-// Positions in the catalogue are suggested as you type, and picking one fills in its frequency.
+// Positions in the ATC Position Catalogue are suggested as you type, and picking one fills in its frequency.
 // A Section is added at the bottom too, to be named in place and moved where it belongs.
 export function AddPositionRow({ draft, update, newKey }: DraftProps) {
     const { catalogue, positionRules } = usePage<StaffingPageProps>().props;

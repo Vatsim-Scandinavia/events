@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
- * When an event takes place, as Event Staff set it on the create and edit pages. The form
- * also sends this on its own, to preview the dates before saving.
+ * When an event takes place, as Users who can manage events set it on the create and edit pages.
+ * The form also sends this on its own, to preview the dates before saving.
  */
 class EventScheduleRequest extends FormRequest
 {

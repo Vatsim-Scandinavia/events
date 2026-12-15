@@ -163,7 +163,7 @@ class RosterTest extends TestCase
         $this->actingAs($this->staff)->get("/events/{$this->event->getRouteKey()}")
             ->assertInertia(fn (Assert $page) => $page->has('staffing.roster', 1));
 
-        // vACC Staff see it too, but can't change it.
+        // Users who can only view events see it too, but can't change it.
         $this->actingAs(User::factory()->vaccStaff()->create())->get("/events/{$this->event->getRouteKey()}")
             ->assertInertia(fn (Assert $page) => $page
                 ->has('staffing.roster', 1)

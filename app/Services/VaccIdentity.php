@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
  * FIRs are records of their own, set up on the FIRs admin page.
  *
  * Each detail comes from the server's environment when it is set there, which locks it.
- * Otherwise it is whatever an admin saved on the settings page, and failing that a default.
+ * Otherwise it is whatever an Administrator saved on the settings page, and failing that a default.
  *
  * The cache is memoized, so a page asks it for each key only once. Whatever changes a key must
  * forget it through Cache::memo() too, or the rest of the request keeps the old value.
@@ -23,7 +23,7 @@ class VaccIdentity
     public const string DefaultName = 'Example vACC';
 
     /**
-     * The details admins can change, and the environment variable that locks each one.
+     * The details Administrators can change, and the environment variable that locks each one.
      *
      * @var array<string, string>
      */
@@ -75,7 +75,7 @@ class VaccIdentity
     }
 
     /**
-     * The details set in the environment, which admins can't change.
+     * The details set in the environment, which Administrators can't change.
      *
      * @return list<string>
      */
@@ -100,7 +100,8 @@ class VaccIdentity
     }
 
     /**
-     * Whether an admin switched the Controller Rule on (see App\Services\Auth\Controllers).
+     * Whether an Administrator switched Controller Access by Controller Rating on (see
+     * App\Services\Auth\Controllers).
      */
     public function controllerRuleIsOn(): bool
     {

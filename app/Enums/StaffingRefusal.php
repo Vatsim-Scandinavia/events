@@ -32,7 +32,7 @@ enum StaffingRefusal: string
     /** Nobody's signed in. */
     case SignInNeeded = 'sign_in_needed';
 
-    /** The person may not control on this Event: no role lets them, across the Hub or in its FIR. */
+    /** The person may not control on this Event: they have no Controller Access, Hub-wide or in its FIR. */
     case NotController = 'not_controller';
 
     /**

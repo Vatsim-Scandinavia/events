@@ -10,8 +10,9 @@ return [
     | Integrations
     |--------------------------------------------------------------------------
     |
-    | The Integrations the Hub offers (classes extending App\Services\Integrations\Integration).
-    | Admins switch them on and set them up on the Integrations admin page.
+    | The Integrations the Hub offers (classes extending
+    | App\Services\Integrations\Integration). Administrators switch them on
+    | and set them up on the Integrations admin page.
     |
     */
 
@@ -25,9 +26,10 @@ return [
     | Settings Set On The Server
     |--------------------------------------------------------------------------
     |
-    | Setting an Integration's setting here locks it: the app shows it as set by
-    | the server and admins can't change it. Keyed by the Integration's key, then
-    | the setting's key, each read from the Setting's environment variable.
+    | Setting an Integration's setting here locks it: the app shows it as set
+    | by the server and Administrators can't change it. Keyed by the
+    | Integration's key, then the setting's key, each read from the Setting's
+    | environment variable.
     |
     */
 

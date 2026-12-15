@@ -146,7 +146,8 @@ export function DateTimePicker({
                 {dateLocked ? (
                     <p className="flex max-w-64 items-start gap-2 text-sm text-muted-foreground">
                         <Lock className="mt-0.5 size-4 shrink-0" />
-                        The series has started, so its first date stays {formatDay(date)}. The time can still change.
+                        This repeating event has started, so its first date stays {formatDay(date)}. The time can still
+                        change.
                     </p>
                 ) : (
                     <Calendar

@@ -18,7 +18,7 @@ class RoleAssignmentManagementTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_an_admin_can_give_a_role_across_the_hub_or_in_one_fir_and_take_it_away(): void
+    public function test_an_administrator_can_give_a_role_hub_wide_or_in_one_fir_and_take_it_away(): void
     {
         $admin = User::factory()->admin()->create();
         $user = User::factory()->rated()->create(['name' => 'Kim']);
@@ -64,21 +64,21 @@ class RoleAssignmentManagementTest extends TestCase
             ->post("/admin/users/{$user->id}/roles", ['role_id' => Role::findByName(Roles::EventStaff)->id, 'fir_id' => $copenhagen->id])
             ->assertSessionHasErrors(['roles' => 'Kim already has Event Staff · EKDK.']);
 
-        // Across the hub is a different place.
+        // Hub-wide is a different place.
         $this->actingAs($admin)
             ->post("/admin/users/{$user->id}/roles", ['role_id' => Role::findByName(Roles::EventStaff)->id])
             ->assertSessionHasNoErrors();
         $this->assertSame(2, $user->roleAssignments()->count());
     }
 
-    public function test_administrator_can_only_be_given_across_the_hub(): void
+    public function test_administrator_can_only_be_given_hub_wide(): void
     {
         $admin = User::factory()->admin()->create();
         $user = User::factory()->create();
 
         $this->actingAs($admin)
             ->post("/admin/users/{$user->id}/roles", ['role_id' => Role::findByName(Roles::Administrator)->id, 'fir_id' => Fir::factory()->create()->id])
-            ->assertSessionHasErrors(['roles' => 'Administrator always applies across the hub.']);
+            ->assertSessionHasErrors(['roles' => 'Administrator always applies Hub-wide.']);
 
         $this->assertSame(0, $user->roleAssignments()->count());
     }
@@ -107,7 +107,7 @@ class RoleAssignmentManagementTest extends TestCase
     {
         return [
             'in another FIR' => [Roles::EventStaff, 'ESAA', 'You can only give or take away roles in FIRs where you manage users.'],
-            'Hub-wide' => [Roles::EventStaff, 'hub', 'You can only give or take away roles across the hub if you manage users across the hub.'],
+            'Hub-wide' => [Roles::EventStaff, 'hub', 'You can only give or take away roles Hub-wide if you manage users Hub-wide.'],
             'a Role that allows more' => [Roles::VaccStaff, 'EKDK', 'You can’t give or take away vACC Staff, because it allows more than you can do yourself.'],
             'Administrator' => [Roles::Administrator, 'hub', 'Only Administrators can give or take away Administrator.'],
         ];
@@ -187,7 +187,7 @@ class RoleAssignmentManagementTest extends TestCase
                 'Event Staff · ESAA' => true,
                 'User Manager · EKDK' => true,
             ]],
-            'hub-wide manager' => ['hub-manager', [
+            'Hub-wide manager' => ['hub-manager', [
                 Roles::Administrator => [],
                 Roles::EventStaff => [null, 'EKDK', 'ESAA'],
                 'User Manager' => [null, 'EKDK', 'ESAA'],

@@ -125,7 +125,8 @@ class StaffingEligibility
     }
 
     /**
-     * Whether the viewer sees staffing as staff do, as vACC Staff may without changing anything.
+     * Whether the viewer may see staffing as those who manage it do, even without being able to
+     * change anything.
      */
     public function seesStaffingAsStaff(): bool
     {

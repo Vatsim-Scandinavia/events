@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A controller assigned to a position for part of an occurrence by Event Staff.
+ * A controller assigned to a position for part of an occurrence by a User who can manage staffing.
  */
 class RosterEntry extends Model
 {

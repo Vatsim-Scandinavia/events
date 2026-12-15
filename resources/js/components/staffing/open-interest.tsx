@@ -23,7 +23,7 @@ import type {
 
 /**
  * Staffing by open interest on the event page: controllers show their interest and
- * availability, and see the roster once Event Staff publish it.
+ * availability, and see the roster once it's published.
  */
 export default function OpenInterest({ staffing }: { staffing: Extract<EventStaffing, { mode: 'open_interest' }> }) {
     const { interest, occurrence } = staffing;
@@ -51,7 +51,7 @@ export default function OpenInterest({ staffing }: { staffing: Extract<EventStaf
     );
 }
 
-// Everyone's interest, read-only, for staff and vACC Staff.
+// Everyone's interest, read-only, for Users who can view or manage the event's staffing.
 function InterestList({ interests }: { interests: StaffInterest[] }) {
     return (
         <div className="flex flex-col gap-3">
@@ -115,7 +115,7 @@ export function openInterestHint(staffing: Extract<EventStaffing, { mode: 'open_
     const aboutTheViewer = ['other_mode', 'sign_in_needed', 'not_controller'];
 
     if (refusal === null || aboutTheViewer.includes(refusal.reason)) {
-        return `Show your interest and availability by ${closesAt}. Event Staff will publish a roster before the event.`;
+        return `Show your interest and availability by ${closesAt}. A roster will be published before the event.`;
     }
 
     return refusal.message;
@@ -267,7 +267,7 @@ function InterestForm({
                 )}
             </fieldset>
 
-            <Field label="Notes for Event Staff (optional)" error={form.errors.notes}>
+            <Field label="Notes for whoever plans the staffing (optional)" error={form.errors.notes}>
                 <Textarea
                     value={form.data.notes}
                     maxLength={500}
@@ -275,7 +275,9 @@ function InterestForm({
                 />
             </Field>
 
-            <p className="text-xs text-muted-foreground">Only you, Event Staff and vACC Staff can see your interest.</p>
+            <p className="text-xs text-muted-foreground">
+                Only you and people who can view or manage this event’s staffing can see your interest.
+            </p>
 
             <div className="flex flex-wrap gap-2">
                 <Button type="submit" disabled={form.processing}>

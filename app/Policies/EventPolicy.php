@@ -12,7 +12,7 @@ use App\Services\Auth\Where;
 
 /**
  * What someone may do with an event, which depends on the FIR that runs it: a role held in
- * EKDK covers EKDK's events only, a role held across the hub covers every event.
+ * EKDK covers EKDK's events only, a role held Hub-wide covers every event.
  *
  * Administrators pass every check before these run (see AppServiceProvider).
  */

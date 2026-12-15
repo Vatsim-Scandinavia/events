@@ -22,7 +22,8 @@ abstract class Feature
 
     /**
      * Features, in any Integration, that can't be on at the same time as this one, as
-     * "integration-key.feature-key". Controller sources always conflict with each other.
+     * "integration-key.feature-key". Those that decide Controller Access always conflict with each
+     * other.
      *
      * @return list<string>
      */
@@ -32,8 +33,8 @@ abstract class Feature
     }
 
     /**
-     * Called when an admin switches it off, or its Integration, so it can forget what it kept
-     * for doing its job. Whatever it gave stays: a Controller Source's grants become hand grants.
+     * Called when an Administrator switches it off, or its Integration, so it can forget what it
+     * kept for doing its job. Whatever it gave stays: automatic Controller Access becomes manual.
      */
     public function switchedOff(): void {}
 
@@ -51,7 +52,7 @@ abstract class Feature
     public function scheduled(Schedule $schedule): void {}
 
     /**
-     * Things it couldn't do that admins should look at, one line each, shown on the
+     * Things it couldn't do that Administrators should look at, one line each, shown on the
      * Integrations page.
      *
      * @return list<string>

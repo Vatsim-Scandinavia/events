@@ -30,7 +30,7 @@ export function ScheduleCard({
     form: EventForm;
     event: EditableEvent | null;
     timezones: string[];
-    // The most dates a series that ends can have (EventSchedule::MaxDates).
+    // The most dates a Repeating Event that ends can have (EventSchedule::MaxDates).
     maxDates: number;
     // The earliest date the event can start on.
     today: string;
@@ -42,7 +42,7 @@ export function ScheduleCard({
     // The preview's errors are the freshest; once it accepts the schedule, errors from the last save are stale.
     const scheduleError = (key: string) => schedule.errors[key] ?? (schedule.preview ? undefined : errorFor(form, key));
 
-    // A series that's under way keeps its first date; only its time and repeats can change.
+    // A Repeating Event that's under way keeps its first date; only its time and repeats can change.
     const firstDate = event?.startsAt.split(' ')[0];
     const underWay = event !== null && event.dates.some((date) => date.hasStarted && date.date === firstDate);
 

@@ -10,8 +10,8 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Control Center's API (v1), read with the hub's API key. Anything that goes wrong becomes a
- * ConnectionFailed with a message safe to show admins: it never contains the key.
+ * Control Center's API (v1), read with the Hub's API key. Anything that goes wrong becomes a
+ * ConnectionFailed with a message safe to show Administrators: it never contains the key.
  */
 class ControlCenterApi
 {
@@ -198,8 +198,8 @@ class ControlCenterApi
     }
 
     /**
-     * Control Center's own address. Admins often paste its API's, so a trailing /api or /api/v1
-     * is dropped rather than doubled.
+     * Control Center's own address. Administrators often paste its API's, so a trailing /api or
+     * /api/v1 is dropped rather than doubled.
      */
     private function baseUrl(): string
     {

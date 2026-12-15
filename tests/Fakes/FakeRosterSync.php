@@ -13,8 +13,8 @@ use Closure;
 use Illuminate\Console\Scheduling\Event;
 
 /**
- * A roster sync that is also the Controller source: it gives Controller, hub-wide, to the CIDs
- * in $roster. Tests can replace what a sync does with $sync.
+ * A roster sync that also decides Controller Access: it gives it, automatic and Hub-wide, to the
+ * CIDs in $roster. Tests can replace what a sync does with $sync.
  */
 class FakeRosterSync extends Feature implements ControllerSource, Syncable
 {

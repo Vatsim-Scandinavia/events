@@ -10,8 +10,8 @@ use App\Services\Integrations\SyncResult;
 use Illuminate\Console\Scheduling\Event;
 
 /**
- * Fills the Position catalogue from Control Center's positions, once a day. Switched off, it
- * takes its positions out of the catalogue again; Events keep theirs.
+ * Fills the ATC Position Catalogue from Control Center's positions, once a day. Switched off, it
+ * takes its positions out of it again; Events keep theirs.
  */
 class PositionSync extends Feature implements Syncable
 {

@@ -10,7 +10,7 @@ use App\Enums\IntegrationRunStatus;
 class SyncResult
 {
     /**
-     * @param  list<string>  $warnings  Things admins should look at, that didn't stop the sync.
+     * @param  list<string>  $warnings  Things Administrators should look at, that didn't stop the sync.
      */
     private function __construct(
         public IntegrationRunStatus $status,
@@ -30,7 +30,7 @@ class SyncResult
     }
 
     /**
-     * Nothing was changed. $reason tells admins what they'd be approving.
+     * Nothing was changed. $reason tells Administrators what they'd be approving.
      *
      * @param  list<string>  $warnings
      */

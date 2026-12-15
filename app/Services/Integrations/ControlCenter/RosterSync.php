@@ -23,12 +23,13 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Decides who is a Controller from Control Center's roster: in the FIR of every area someone is
- * active in, or holds a visiting endorsement for. Never Hub-wide.
+ * Decides who has automatic Controller Access from Control Center's roster: in the FIR of every
+ * area someone is active in, or holds a visiting endorsement for. Never Hub-wide.
  *
- * While it's the Controller Source, every source grant is its to give and take away, including
- * ones an earlier source gave. Hand grants are never touched. Until its first successful sync it
- * changes nothing, so switching it on never takes grants away before the roster is known.
+ * While it's in charge, all stored automatic Controller Access is its to give and take away,
+ * including what an earlier feature gave. Manual Controller Access is never touched. Until its
+ * first successful sync it changes nothing, so switching it on never takes Controller Access away
+ * before the roster is known.
  */
 class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syncable
 {
@@ -44,7 +45,7 @@ class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syn
 
     public function description(): string
     {
-        return 'Makes people Controllers in the FIRs where Control Center says they’re active, or have a visiting endorsement. Syncs every hour.';
+        return 'Gives automatic Controller Access in the FIRs where Control Center says people are active, or have a visiting endorsement. Syncs every hour.';
     }
 
     public function schedule(Event $event): void
@@ -93,7 +94,7 @@ class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syn
 
         if (! $context->mayRemove($plan['remove']->count(), $plan['existing'])) {
             return SyncResult::held(
-                "It would take away {$plan['remove']->count()} of {$plan['existing']} Controller Grants. Check Control Center, or approve to sync anyway.",
+                "It would take away {$plan['remove']->count()} of {$plan['existing']} automatic Controller Access entries. Check Control Center, or approve to sync anyway.",
                 $warnings,
             );
         }
@@ -175,7 +176,8 @@ class RosterSync extends Feature implements ControllerSource, StaffingNotes, Syn
     }
 
     /**
-     * The source grants to give and take away to match the stored roster, for everyone or one user.
+     * The automatic Controller Access to give and take away to match the stored roster, for
+     * everyone or one user.
      *
      * @return array{add: list<array{user: User, fir: Fir|null}>, remove: Collection<int, ControllerGrant>, existing: int}
      */

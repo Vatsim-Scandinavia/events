@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A kind of event, such as a Fly-in, from the list admins manage. Events without one show as General.
+ * A kind of event, such as a Fly-in, from the list Administrators manage. Events without one show
+ * as General.
  */
 class EventType extends Model
 {

@@ -19,8 +19,8 @@ class ControllerGrantPolicyTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Who holds what, where (EKDK, ESAA or Hub-wide) someone is made a Controller by hand, and
-     * whether they may give that grant (`create`) and take it away (`delete`) there.
+     * Who holds what, where (EKDK, ESAA or Hub-wide) someone gets manual Controller Access, and
+     * whether they may give it (`create`) and take it away (`delete`) there.
      *
      * @return array<string, array{string, string, bool}>
      */
@@ -30,8 +30,8 @@ class ControllerGrantPolicyTest extends TestCase
             'EKDK user manager in EKDK' => ['ekdk-user-manager', 'EKDK', true],
             'EKDK user manager in ESAA' => ['ekdk-user-manager', 'ESAA', false],
             'EKDK user manager Hub-wide' => ['ekdk-user-manager', 'hub', false],
-            'hub-wide user manager in ESAA' => ['hub-user-manager', 'ESAA', true],
-            'hub-wide user manager Hub-wide' => ['hub-user-manager', 'hub', true],
+            'Hub-wide user manager in ESAA' => ['hub-user-manager', 'ESAA', true],
+            'Hub-wide user manager Hub-wide' => ['hub-user-manager', 'hub', true],
             'EKDK Event Staff in EKDK' => ['ekdk-staff', 'EKDK', false],
             'Controller in EKDK' => ['controller', 'EKDK', false],
             'pilot Hub-wide' => ['pilot', 'hub', false],
@@ -41,7 +41,7 @@ class ControllerGrantPolicyTest extends TestCase
     }
 
     #[DataProvider('matrix')]
-    public function test_who_may_give_and_take_away_a_hand_controller_grant_depends_on_where_they_manage_users(string $holder, string $place, bool $allowed): void
+    public function test_who_may_give_and_take_away_manual_controller_access_depends_on_where_they_manage_users(string $holder, string $place, bool $allowed): void
     {
         $ekdk = Fir::factory()->create(['icao' => 'EKDK']);
         $esaa = Fir::factory()->create(['icao' => 'ESAA']);
@@ -64,7 +64,7 @@ class ControllerGrantPolicyTest extends TestCase
         );
     }
 
-    public function test_controller_grants_are_checked_by_the_controller_grant_policy(): void
+    public function test_controller_access_is_checked_by_the_controller_grant_policy(): void
     {
         $this->assertInstanceOf(ControllerGrantPolicy::class, Gate::getPolicyFor(ControllerGrant::class));
     }

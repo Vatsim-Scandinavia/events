@@ -10,19 +10,19 @@ use App\Services\Auth\Where;
 use Illuminate\Auth\Access\Response;
 
 /**
- * Who may make someone a Controller by hand, Hub-wide or in one FIR, and take that Controller
- * Grant away: someone who manages users there.
+ * Who may give someone manual Controller Access, Hub-wide or in one FIR, and take it away: someone
+ * who manages users there.
  *
- * Administrators pass every check before these run (see AppServiceProvider). Rules that hold
- * even for them (a grant is held once in each place, a Controller Source's grants are the
- * source's to manage) live in App\Services\Auth\Controllers.
+ * Administrators pass every check before these run (see AppServiceProvider). Rules that hold even
+ * for them (Controller Access is held once in each place, and automatic Controller Access isn't
+ * managed by hand) live in App\Services\Auth\Controllers.
  */
 class ControllerGrantPolicy
 {
     public function __construct(private Authorization $authorization) {}
 
     /**
-     * Make someone a Controller by hand in the FIR, or Hub-wide without one.
+     * Give someone manual Controller Access in the FIR, or Hub-wide without one.
      */
     public function create(User $user, ?Fir $fir = null): Response
     {
@@ -30,7 +30,7 @@ class ControllerGrantPolicy
     }
 
     /**
-     * Take the grant away where it applies.
+     * Take the Controller Access away where it applies.
      */
     public function delete(User $user, ControllerGrant $controllerGrant): Response
     {
@@ -44,7 +44,7 @@ class ControllerGrantPolicy
         }
 
         return Response::deny($fir !== null
-            ? 'You can only make someone a Controller, or take that away, in FIRs where you manage users.'
-            : 'You can only make someone a Controller Hub-wide, or take that away, if you manage users across the hub.');
+            ? 'You can only give or take away Controller Access in FIRs where you manage users.'
+            : 'You can only give or take away Hub-wide Controller Access if you manage users Hub-wide.');
     }
 }

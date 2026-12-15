@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /**
- * Admins checking that the Hub can connect to an Integration with its saved setup.
+ * Administrators checking that the Hub can connect to an Integration with its saved setup.
  */
 class TestIntegrationConnectionController extends Controller
 {

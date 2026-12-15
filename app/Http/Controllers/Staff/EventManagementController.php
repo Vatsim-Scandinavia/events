@@ -21,7 +21,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Event Staff's pages for creating, editing and deleting events.
+ * The pages where Users who can manage events create, edit and delete them.
  */
 class EventManagementController extends Controller
 {

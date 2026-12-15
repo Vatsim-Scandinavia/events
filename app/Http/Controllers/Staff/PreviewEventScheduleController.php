@@ -9,7 +9,8 @@ use App\Services\Staffing\EventSchedule;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Event Staff previewing the dates a schedule would give an event, before saving it.
+ * Previews the dates a schedule would give an event, for Users who can manage events, before it's
+ * saved.
  */
 class PreviewEventScheduleController extends Controller
 {

@@ -17,7 +17,7 @@ import type { Fir } from '@/types/inertia';
 type Assignment = {
     id: number;
     role: string;
-    // Null when the role applies across the hub.
+    // Null when the role applies Hub-wide.
     fir: Fir | null;
     canRemove: boolean;
 };
@@ -26,21 +26,21 @@ type ControllerGrant = {
     id: number;
     // Null when it applies Hub-wide.
     fir: Fir | null;
-    // Given by the Controller Source, which also takes it away.
+    // Automatic: given by an Integration, which also takes it away.
     fromSource: boolean;
     canRemove: boolean;
 };
 
-// Where the user is a Controller: may staff events.
+// The user's Controller Access, with which they may staff events.
 type ControllerStatus = {
     administrator: boolean;
-    // The Controller Rule makes them one Hub-wide.
+    // Their Controller Rating gives it to them Hub-wide.
     byRule: boolean;
     ruleInCharge: boolean;
-    // The Integration deciding who is a Controller, if one is.
+    // The Integration deciding Controller Access, if one is.
     source: string | null;
     grants: ControllerGrant[];
-    // Where the signed-in user may make them one by hand: null for Hub-wide, otherwise a FIR's id.
+    // Where the signed-in user may give it manually: null for Hub-wide, otherwise a FIR's id.
     grantableIn: (number | null)[];
 };
 
@@ -48,7 +48,7 @@ type AssignableRole = {
     id: number;
     name: string;
     permissions: string[];
-    // Where the signed-in user may give it: null for across the hub, otherwise a FIR's id.
+    // Where the signed-in user may give it: null for Hub-wide, otherwise a FIR's id.
     grantableIn: (number | null)[];
     // Only ever given Hub-wide (see Roles::isHubWideOnly).
     hubWideOnly: boolean;
@@ -142,8 +142,8 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
                     <CardHeader>
                         <CardTitle>Roles</CardTitle>
                         <CardDescription>
-                            A role applies across the hub, or only to one FIR’s events. A person can do everything any
-                            of their roles allows.
+                            A role applies Hub-wide, or only to one FIR’s events. A person can do everything any of
+                            their roles allows.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-6">
@@ -167,7 +167,7 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
                                                     {assignment.fir.name !== assignment.fir.icao && assignment.fir.name}
                                                 </span>
                                             ) : (
-                                                <span className="text-sm text-muted-foreground">across the hub</span>
+                                                <span className="text-sm text-muted-foreground">Hub-wide</span>
                                             )}
                                         </span>
                                         {assignment.canRemove && (
@@ -231,7 +231,7 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
                                         }
                                         disabled={!picked || picked.hubWideOnly}
                                     >
-                                        {(!picked || places.includes(null)) && <option value="">Across the hub</option>}
+                                        {(!picked || places.includes(null)) && <option value="">Hub-wide</option>}
                                         {firs
                                             .filter((fir) => !picked || places.includes(fir.id))
                                             .map((fir) => (
@@ -263,7 +263,7 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
 }
 
 const describeGrant = (grant: ControllerGrant) =>
-    grant.fir ? `Controller in ${grant.fir.icao}` : 'Controller Hub-wide';
+    grant.fir ? `Controller Access in ${grant.fir.icao}` : 'Hub-wide Controller Access';
 
 function ControllerCard({
     user,
@@ -292,7 +292,7 @@ function ControllerCard({
     async function remove(grant: ControllerGrant) {
         const confirmed = await confirm({
             title: `Remove ${describeGrant(grant)}?`,
-            description: `${user.name} will no longer be able to staff those events, unless they’re a Controller there some other way.`,
+            description: `${user.name} will no longer be able to staff those events, unless they have Controller Access there some other way.`,
             confirmLabel: 'Remove',
             destructive: true,
         });
@@ -305,9 +305,9 @@ function ControllerCard({
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Controller</CardTitle>
+                <CardTitle>Controller Access</CardTitle>
                 <CardDescription>
-                    Controllers may staff events: book shifts, show interest and be rostered, Hub-wide or in one FIR.
+                    Lets someone staff events, Hub-wide or in one FIR: book shifts, show interest and be rostered.
                 </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-6">
@@ -322,7 +322,7 @@ function ControllerCard({
                         <li className="py-3 text-sm first:pt-0 last:pb-0">
                             <span className="font-medium">Hub-wide</span>{' '}
                             <span className="text-muted-foreground">
-                                by the Controller Rule: rated S1 or above in the vACC’s subdivision
+                                automatic: rated S1 or above in the vACC’s subdivision
                             </span>
                         </li>
                     )}
@@ -345,12 +345,12 @@ function ControllerCard({
                                 {grant.fromSource ? (
                                     <Badge
                                         variant="secondary"
-                                        title="Given and taken away by the Integration deciding who is a Controller."
+                                        title="Given and taken away by the Integration deciding Controller Access."
                                     >
-                                        From {controller.source ?? 'the Controller Source'}
+                                        Automatic, from {controller.source ?? 'an Integration'}
                                     </Badge>
                                 ) : (
-                                    <Badge variant="outline">By hand</Badge>
+                                    <Badge variant="outline">Manual</Badge>
                                 )}
                             </span>
                             {grant.canRemove && (
@@ -367,18 +367,18 @@ function ControllerCard({
                     ))}
                     {!controller.administrator && !controller.byRule && controller.grants.length === 0 && (
                         <li className="text-sm text-muted-foreground">
-                            Not a Controller anywhere, so they can’t staff events.
+                            No Controller Access, so they can’t staff events.
                         </li>
                     )}
                 </ul>
 
                 {places.length > 0 && (
                     <form onSubmit={add} className="flex flex-col gap-2 border-t pt-6">
-                        <span className="text-sm font-medium">Make them a Controller by hand</span>
+                        <span className="text-sm font-medium">Give Controller Access</span>
                         <div className="flex flex-col gap-2 sm:flex-row">
                             <div className="sm:flex-1">
                                 <NativeSelect
-                                    aria-label="Where they’re a Controller"
+                                    aria-label="Where the Controller Access applies"
                                     value={form.data.fir_id}
                                     onChange={(e) =>
                                         form.setData('fir_id', e.target.value === '' ? '' : Number(e.target.value))

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Someone holding a role, either across the hub (no FIR) or in one FIR.
+ * Someone holding a role, either Hub-wide (no FIR) or in one FIR.
  */
 class RoleAssignment extends Model
 {
@@ -32,7 +32,7 @@ class RoleAssignment extends Model
     }
 
     /**
-     * The FIR the role applies in, or null when it applies across the hub.
+     * The FIR the role applies in, or null when it applies Hub-wide.
      *
      * @return BelongsTo<Fir, $this>
      */

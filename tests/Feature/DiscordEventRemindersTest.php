@@ -104,7 +104,7 @@ class DiscordEventRemindersTest extends TestCase
         $this->eventsChannel()->sole();
     }
 
-    public function test_the_reminder_is_withdrawn_once_its_date_ends_and_cancelled_dates_get_none(): void
+    public function test_the_reminder_is_removed_once_its_date_ends_and_cancelled_dates_get_none(): void
     {
         $event = $this->tuesdays();
         $event->occurrences()->reorder('starts_at', 'desc')->first()->update(['cancelled_at' => now()]);
@@ -122,7 +122,7 @@ class DiscordEventRemindersTest extends TestCase
         $this->assertTrue($this->eventsChannel()->isEmpty());
     }
 
-    public function test_cancelling_the_date_or_deleting_the_event_withdraws_its_reminder(): void
+    public function test_cancelling_the_date_or_deleting_the_event_removes_its_reminder(): void
     {
         $cancelled = $this->tuesdays();
         $deleted = $this->tuesdays();
@@ -151,7 +151,7 @@ class DiscordEventRemindersTest extends TestCase
         $this->assertStringStartsWith('## ⏰ Copenhagen Tuesday II', $this->eventsChannel()->sole()->texts()[1]);
     }
 
-    public function test_admins_can_change_the_lead_time(): void
+    public function test_administrators_can_change_the_lead_time(): void
     {
         $this->switchOn(settings: ['reminder_lead_minutes' => '30']);
         $this->tuesdays();
@@ -185,7 +185,7 @@ class DiscordEventRemindersTest extends TestCase
         $this->assertSame(['Copenhagen Tuesday: reminder for Tue 10 Nov, 18:00z not posted. Discord couldn’t take it (HTTP 503). Try again later.'], app(EventReminders::class)->needsAttention());
     }
 
-    public function test_switching_reminders_off_withdraws_them(): void
+    public function test_switching_reminders_off_removes_them(): void
     {
         $this->tuesdays();
         $this->travelTo(Carbon::parse('2026-11-10 16:00', 'UTC'));

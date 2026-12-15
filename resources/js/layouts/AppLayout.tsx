@@ -149,11 +149,7 @@ function UserMenu({ user }: { user: AuthUser }) {
     return (
         <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-                <Button
-                    variant="ghost"
-                    className="h-auto gap-2 px-2 py-1.5"
-                    aria-label={`Account menu for ${user.name}`}
-                >
+                <Button variant="ghost" className="h-auto gap-2 px-2 py-1.5" aria-label={`User menu for ${user.name}`}>
                     <CircleUser className="size-5 sm:hidden" />
                     <span className="hidden flex-col text-right text-sm leading-tight font-normal sm:flex">
                         {user.name}

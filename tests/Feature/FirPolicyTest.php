@@ -23,10 +23,10 @@ class FirPolicyTest extends TestCase
     {
         return [
             'Administrator' => ['administrator', true],
-            'hub-wide Event Staff' => ['hub-staff', false],
+            'Hub-wide Event Staff' => ['hub-staff', false],
             'EKDK Event Staff' => ['ekdk-staff', false],
-            'hub-wide vACC Staff' => ['hub-vacc', false],
-            'hub-wide user manager' => ['hub-manager', false],
+            'Hub-wide vACC Staff' => ['hub-vacc', false],
+            'Hub-wide user manager' => ['hub-manager', false],
             'EKDK user manager' => ['ekdk-manager', false],
             'pilot' => ['pilot', false],
         ];

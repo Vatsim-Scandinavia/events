@@ -141,8 +141,9 @@ class IntegrationsController extends Controller
             }
         }
 
-        // A Controller Source switched off hands its grants to admins; the Controller Rule then
-        // takes over again. A source taking over from another owns what that one gave.
+        // Once no feature decides Controller Access, what was automatic becomes manual, for
+        // Administrators to look after, and the rule for Controller Ratings takes over again. A
+        // feature taking over from another owns what that one gave.
         if ($previousSource !== null && $controllers->source() === null) {
             $controllers->sourceSwitchedOff();
         }

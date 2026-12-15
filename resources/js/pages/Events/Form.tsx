@@ -25,7 +25,7 @@ type EventFormProps = {
     firs: (Fir & { id: number })[];
     // Every IANA time zone, e.g. "Europe/Copenhagen".
     timezones: string[];
-    // The most dates a series that ends can have.
+    // The most dates a Repeating Event that ends can have.
     maxDates: number;
     integrationFields: IntegrationField[];
 };

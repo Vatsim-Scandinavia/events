@@ -8,8 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A controller's interest in staffing an occurrence: the positions they want and
- * the windows they're available. Only the controller and Event Staff may see it.
+ * A controller's interest in staffing an occurrence: the positions they want and their
+ * Availability. Only the controller and Users who can view or manage the event's staffing may
+ * see it.
  */
 class StaffingInterest extends Model
 {

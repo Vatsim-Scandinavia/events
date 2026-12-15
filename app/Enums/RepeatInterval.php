@@ -34,7 +34,8 @@ enum RepeatInterval: string
     }
 
     /**
-     * In words, for a series starting on $first (in the event's time zone), e.g. "Every 2 weeks on Saturday".
+     * In words, for a Repeating Event starting on $first (in the event's time zone), e.g. "Every 2
+     * weeks on Saturday".
      */
     public function describe(CarbonImmutable $first): ?string
     {

@@ -17,11 +17,11 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(EventSeeder::class);
 
-        // A few people to sign in as, from the sign-in page's dev links: the VATSIM Connect
-        // sandbox's test members, so a real sandbox sign-in lands on the same Accounts.
+        // A few people to sign in as, from the sign-in page's dev links: the test VATSIM members in
+        // the Connect sandbox, so a real sandbox sign-in lands on the same Users.
         $copenhagen = Fir::query()->where('icao', 'EKDK')->firstOrFail();
 
-        User::factory()->admin()->create(['name' => 'Hub Admin', 'email' => 'admin@example.com', 'id' => 10000001]);
+        User::factory()->admin()->create(['name' => 'Hub Administrator', 'email' => 'admin@example.com', 'id' => 10000001]);
         User::factory()->staff()->withRole(Roles::Administrator)->create(['name' => 'Event Staff', 'email' => 'staff@example.com', 'id' => 10000002]);
         User::factory()->staff($copenhagen)->create(['name' => 'Copenhagen Event Staff', 'email' => 'ekdk-staff@example.com', 'id' => 10000003]);
         User::factory()->vaccStaff()->create(['name' => 'vACC Director', 'email' => 'director@example.com', 'id' => 10000004]);

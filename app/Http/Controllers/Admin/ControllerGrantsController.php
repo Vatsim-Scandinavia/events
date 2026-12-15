@@ -14,12 +14,12 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 /**
- * Makes someone a Controller by hand, Hub-wide or in one FIR, or takes a hand grant away: for
- * visiting controllers, say.
+ * Gives someone manual Controller Access, Hub-wide or in one FIR, or takes it away: for visiting
+ * controllers, say.
  *
  * Who may do so where is decided by ControllerGrantPolicy, and refused with a 403. The rules that
- * hold for everyone (a grant is held once in each place, a Controller Source's grants are the
- * source's to manage) are form errors from App\Services\Auth\Controllers.
+ * hold for everyone (Controller Access is held once in each place, and automatic Controller Access
+ * isn't managed by hand) are form errors from App\Services\Auth\Controllers.
  */
 class ControllerGrantsController extends Controller
 {
@@ -30,7 +30,7 @@ class ControllerGrantsController extends Controller
         $validated = $request->validate([
             'fir_id' => ['nullable', 'integer', Rule::exists('firs', 'id')],
         ], [
-            'fir_id.*' => 'Pick where they’re a Controller.',
+            'fir_id.*' => 'Pick where they have Controller Access.',
         ]);
 
         $fir = isset($validated['fir_id']) ? Fir::query()->findOrFail($validated['fir_id']) : null;
@@ -39,7 +39,7 @@ class ControllerGrantsController extends Controller
 
         $this->controllers->grantByHand($user, $fir);
 
-        Inertia::flash('success', "{$user->name} is now a Controller ".Controllers::place($fir).'.');
+        Inertia::flash('success', "{$user->name} now has manual Controller Access ".Controllers::place($fir).'.');
 
         return redirect("/admin/users/{$user->id}");
     }
@@ -50,7 +50,7 @@ class ControllerGrantsController extends Controller
 
         $this->controllers->revokeHandGrant($controllerGrant);
 
-        Inertia::flash('success', "{$user->name} is no longer a Controller ".Controllers::place($controllerGrant->fir).' by hand.');
+        Inertia::flash('success', "{$user->name} no longer has manual Controller Access ".Controllers::place($controllerGrant->fir).'.');
 
         return redirect("/admin/users/{$user->id}");
     }

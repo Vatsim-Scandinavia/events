@@ -12,7 +12,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Controllers booking pre-defined shifts, first come, first served.
+ * Controllers booking shifts under Open Booking, first come, first served.
  */
 class ShiftBookings
 {

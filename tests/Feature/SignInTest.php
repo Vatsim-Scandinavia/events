@@ -58,14 +58,15 @@ class SignInTest extends TestCase
         $this->assertSame(url("/auth/{$provider}/callback"), $query['redirect_uri']);
         $this->assertSame(session('state'), $query['state']);
         $this->assertSame('S256', $query['code_challenge_method']);
-        // Connect lets Members untick scopes unless they're required; Handover requires them itself.
+        // Connect lets VATSIM members untick scopes unless they're required; Handover requires them
+        // itself.
         $this->assertSame($requiredScopes, $query['required_scopes'] ?? null);
         $this->assertArrayNotHasKey('prompt', $query);
     }
 
     #[TestWith(['vatsim'])]
     #[TestWith(['handover'])]
-    public function test_first_sign_in_creates_the_account_from_their_member_details(string $provider): void
+    public function test_first_sign_in_creates_the_user_from_their_vatsim_details(string $provider): void
     {
         $this->signInThroughProvider(self::connectMember(1234567, ControllerRating::S2, 'SCA', name: 'Mary Ann Controller', firstName: 'Mary Ann', email: 'jane@example.com'), provider: $provider)
             ->assertRedirect('/');
@@ -85,7 +86,7 @@ class SignInTest extends TestCase
         $this->assertSame(1234567, User::query()->sole()->id);
     }
 
-    public function test_the_same_cid_through_either_provider_lands_on_the_same_account(): void
+    public function test_the_same_cid_through_either_provider_lands_on_the_same_user(): void
     {
         $this->signInThroughProvider(self::connectMember(1234567, name: 'Through Connect'), stay: false);
         $this->signInThroughProvider(self::connectMember(1234567, name: 'Through Handover'), provider: 'handover');
@@ -95,9 +96,10 @@ class SignInTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_a_first_sign_in_that_loses_the_race_to_create_the_account_signs_in_to_the_one_that_won(): void
+    public function test_a_first_sign_in_that_loses_the_race_to_create_the_user_signs_in_to_the_one_that_won(): void
     {
-        // Another session's first sign-in for the same CID creates the Account just after this one looked it up.
+        // Another session's first sign-in for the same CID creates the User just after this one
+        // looked it up.
         $otherSessionSignedIn = false;
         DB::listen(function (QueryExecuted $query) use (&$otherSessionSignedIn): void {
             if ($otherSessionSignedIn || ! str_starts_with($query->sql, 'select') || ! in_array(1234567, $query->bindings, true)) {
@@ -116,7 +118,7 @@ class SignInTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_every_sign_in_brings_the_account_up_to_date_and_sends_them_where_they_were_going(): void
+    public function test_every_sign_in_brings_the_user_up_to_date_and_sends_them_where_they_were_going(): void
     {
         $user = User::factory()->create(['id' => 1234567, 'name' => 'Old Name', 'rating' => ControllerRating::S1, 'subdivision' => 'SCA']);
 
@@ -257,7 +259,7 @@ class SignInTest extends TestCase
     }
 
     #[DataProvider('somethingWithheld')]
-    public function test_a_member_who_withheld_something_the_hub_needs_is_turned_away(string $provider, string $withheld): void
+    public function test_a_vatsim_member_who_withheld_something_the_hub_needs_is_turned_away(string $provider, string $withheld): void
     {
         Exceptions::fake();
         $member = self::connectMember(1234567);
@@ -276,7 +278,7 @@ class SignInTest extends TestCase
     #[TestWith(['vatsim', 'false'])]
     #[TestWith(['handover', false])]
     #[TestWith(['handover', 'false'])]
-    public function test_a_member_who_refused_continued_access_is_turned_away(string $provider, bool|string $tokenValid): void
+    public function test_a_vatsim_member_who_refused_continued_access_is_turned_away(string $provider, bool|string $tokenValid): void
     {
         $member = self::connectMember(1234567);
         data_set($member, 'oauth.token_valid', $tokenValid);
@@ -291,7 +293,7 @@ class SignInTest extends TestCase
 
     #[TestWith([ControllerRating::Suspended])]
     #[TestWith([ControllerRating::Inactive])]
-    public function test_suspended_and_inactive_members_are_turned_away(ControllerRating $rating): void
+    public function test_suspended_and_inactive_vatsim_members_are_turned_away(ControllerRating $rating): void
     {
         $this->signInThroughProvider(self::connectMember(1234567, $rating))
             ->assertRedirect('/sign-in')

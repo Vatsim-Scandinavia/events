@@ -42,26 +42,26 @@ class ListFiltersMatchPoliciesTest extends TestCase
     {
         return [
             'pilot' => ['pilot', [], false],
-            'hub-wide Controller' => ['hub-controller', [], false],
+            'Hub-wide Controller' => ['hub-controller', [], false],
             'EKDK Controller' => ['ekdk-controller', [], false],
-            'hub-wide Event Staff' => ['hub-staff', ['EKDK', 'ESAA'], false],
+            'Hub-wide Event Staff' => ['hub-staff', ['EKDK', 'ESAA'], false],
             'EKDK Event Staff' => ['ekdk-staff', ['EKDK'], false],
-            'hub-wide vACC Staff' => ['hub-vacc', ['EKDK', 'ESAA'], false],
+            'Hub-wide vACC Staff' => ['hub-vacc', ['EKDK', 'ESAA'], false],
             'EKDK vACC Staff' => ['ekdk-vacc', ['EKDK'], false],
-            'hub-wide user manager' => ['hub-manager', [], true],
+            'Hub-wide user manager' => ['hub-manager', [], true],
             'EKDK user manager' => ['ekdk-manager', [], true],
             'Administrator' => ['administrator', ['EKDK', 'ESAA'], true],
         ];
     }
 
     /**
-     * The events list is also open to guests, who see no Drafts.
+     * The events list is also open to Visitors, who see no Drafts.
      *
      * @return array<string, array{string|null, list<string>, bool}>
      */
     public static function eventViewers(): array
     {
-        return ['guest' => [null, [], false], ...self::viewers()];
+        return ['Visitor' => [null, [], false], ...self::viewers()];
     }
 
     /**
@@ -107,8 +107,8 @@ class ListFiltersMatchPoliciesTest extends TestCase
         foreach ([null, $this->ekdk, $this->esaa] as $fir) {
             $listed = $this->listedUserIds($user, $fir);
             $viewable = User::query()->orderBy('id')->get()
-                ->filter(fn (User $account) => $fir === null || $account->roleAssignments->contains('fir_id', $fir->id))
-                ->filter(fn (User $account) => Gate::forUser($user)->allows('view', $account))
+                ->filter(fn (User $viewedUser) => $fir === null || $viewedUser->roleAssignments->contains('fir_id', $fir->id))
+                ->filter(fn (User $viewedUser) => Gate::forUser($user)->allows('view', $viewedUser))
                 ->pluck('id')
                 ->values()
                 ->all();
@@ -139,7 +139,8 @@ class ListFiltersMatchPoliciesTest extends TestCase
     }
 
     /**
-     * Creates the viewer named in viewers(), holding their role or Controller Grant Hub-wide or in EKDK.
+     * Creates the viewer named in viewers(), holding their role or Controller Access Hub-wide or in
+     * EKDK.
      */
     private function viewer(string $viewer): User
     {

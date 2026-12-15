@@ -140,7 +140,7 @@ class EventCancellationTest extends TestCase
         $this->event->update(['repeats' => 'weekly', 'repeat_count' => 2]);
         $this->second->update(['cancelled_at' => now()]);
 
-        // Moving the series a day later: the cancelled date is dropped, not moved.
+        // Moving the Repeating Event a day later: the cancelled date is dropped, not moved.
         $this->actingAs($this->staff)->put("/events/{$this->event->getRouteKey()}", [
             'fir_id' => $this->event->fir_id,
             'name' => $this->event->name,

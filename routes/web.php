@@ -98,9 +98,10 @@ Route::middleware(['auth', 'throttle:signedIn'])->group(function () {
     Route::delete('occurrences/{occurrence}/roster/publish', [RosterPublicationsController::class, 'destroy'])->name('roster.unpublish');
 
     Route::prefix('admin')->name('admin.')->group(function () {
-        // Checked by UserPolicy in the controller. Giving and taking away roles and Controller Grants
-        // also needs seeing the user, checked here so it's refused before the input is validated;
-        // where they may do it is decided by RoleAssignmentPolicy and ControllerGrantPolicy.
+        // Checked by UserPolicy in the controller. Giving and taking away roles and Controller
+        // Access also needs seeing the user, checked here so it's refused before the input is
+        // validated; where they may do it is decided by RoleAssignmentPolicy and
+        // ControllerGrantPolicy.
         Route::get('users', [UsersController::class, 'index'])->name('users.index');
         Route::get('users/{user}', [UsersController::class, 'edit'])->name('users.edit');
         Route::middleware('can:view,user')->group(function () {

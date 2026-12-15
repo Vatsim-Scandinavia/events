@@ -16,8 +16,8 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /**
- * Admins letting a held run's changes through, by running its sync again with the removal limit
- * lifted once. The new run records who approved it.
+ * Administrators letting a held run's changes through, by running its sync again with the removal
+ * limit lifted once. The new run records who approved it.
  */
 class ApproveIntegrationRunController extends Controller
 {

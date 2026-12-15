@@ -45,7 +45,7 @@ export type HubEventDetail = HubEvent & {
     zuluTime: string;
     duration: string;
     hasEnded: boolean;
-    // The whole event is called off.
+    // The whole event is cancelled.
     cancelled: boolean;
     routes: EventRoute[];
     bookingUrl: string | null;

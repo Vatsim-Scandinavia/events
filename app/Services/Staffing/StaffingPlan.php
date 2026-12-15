@@ -12,9 +12,9 @@ use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Saves what Event Staff planned on the staffing page in one go: the positions, and
- * either their shifts or the occurrence's roster. Nothing changes until staff press
- * save, so controllers never see (or book) a half-finished plan.
+ * Saves what Users who can manage staffing planned on the staffing page in one go: the positions,
+ * and either their shifts or the occurrence's roster. Nothing changes until they press save, so
+ * controllers never see (or book) a half-finished plan.
  *
  * The plan describes the full desired state. Its positions list holds positions and Sections
  * in the order shown, and that order is saved. Positions are identified by a key: the id of

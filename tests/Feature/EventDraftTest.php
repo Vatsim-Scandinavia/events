@@ -71,7 +71,7 @@ class EventDraftTest extends TestCase
         $canSee = [
             'vACC Staff in its FIR' => User::factory()->vaccStaff($this->copenhagen)->create(),
             'Event Staff in its FIR' => User::factory()->staff($this->copenhagen)->create(),
-            'Event Staff across the hub' => User::factory()->staff()->create(),
+            'Event Staff Hub-wide' => User::factory()->staff()->create(),
             'an Administrator' => User::factory()->admin()->create(),
         ];
 
@@ -86,7 +86,7 @@ class EventDraftTest extends TestCase
         }
     }
 
-    public function test_event_staff_publish_a_draft_to_show_it_to_everyone(): void
+    public function test_those_who_manage_events_publish_a_draft_to_show_it_to_everyone(): void
     {
         $draft = Event::factory()->draft()->for($this->copenhagen)->create();
         $staff = User::factory()->staff($this->copenhagen)->create();

@@ -29,7 +29,7 @@ class SiteSettingsTest extends TestCase
         Storage::fake('public');
     }
 
-    public function test_guests_are_sent_to_sign_in_and_administrators_see_the_settings(): void
+    public function test_visitors_are_sent_to_sign_in_and_administrators_see_the_settings(): void
     {
         $this->get('/admin/settings')->assertRedirect('/sign-in');
         $this->post('/admin/settings', $this->payload())->assertRedirect('/sign-in');
@@ -110,7 +110,7 @@ class SiteSettingsTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('auth.user.can.updateSiteSettings', true));
     }
 
-    public function test_an_admin_can_set_the_vacc_details_shown_across_the_site(): void
+    public function test_an_administrator_can_set_the_vacc_details_shown_across_the_site(): void
     {
         $this->actingAs(User::factory()->admin()->create())
             ->post('/admin/settings', $this->payload())
@@ -137,12 +137,12 @@ class SiteSettingsTest extends TestCase
         );
     }
 
-    public function test_the_default_theme_is_used_until_an_admin_picks_another(): void
+    public function test_the_default_theme_is_used_until_an_administrator_picks_another(): void
     {
         $this->get('/')->assertOk()->assertSee('data-theme="default"', false);
     }
 
-    public function test_an_admin_can_pick_the_theme_the_whole_site_is_shown_in(): void
+    public function test_an_administrator_can_pick_the_theme_the_whole_site_is_shown_in(): void
     {
         $admin = User::factory()->admin()->create();
 

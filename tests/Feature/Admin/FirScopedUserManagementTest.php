@@ -76,7 +76,7 @@ class FirScopedUserManagementTest extends TestCase
             ->assertJson(['message' => 'You can only give or take away roles in FIRs where you manage users.']);
         $this->actingAs($anna)->postJson("/admin/users/{$newcomer->id}/roles", ['role_id' => $staff->id, 'fir_id' => null])
             ->assertForbidden()
-            ->assertJson(['message' => 'You can only give or take away roles across the hub if you manage users across the hub.']);
+            ->assertJson(['message' => 'You can only give or take away roles Hub-wide if you manage users Hub-wide.']);
 
         $this->assertSame(1, $newcomer->roleAssignments()->count());
     }
@@ -142,7 +142,7 @@ class FirScopedUserManagementTest extends TestCase
         );
     }
 
-    public function test_someone_who_manages_users_across_the_hub_can_give_roles_anywhere_their_permissions_reach(): void
+    public function test_someone_who_manages_users_hub_wide_can_give_roles_anywhere_their_permissions_reach(): void
     {
         $manager = User::factory()->create();
         app(RoleAssignments::class)->give($manager, Role::create(['name' => 'User Manager', 'permissions' => [Permission::ManageUsers->value]]));
