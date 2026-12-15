@@ -14,6 +14,7 @@ use App\Services\Integrations\EventField;
 use App\Services\Integrations\EventFields;
 use App\Services\Integrations\Integrations;
 use App\Services\Staffing\EventSchedule;
+use App\Services\Staffing\Staffing;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
@@ -117,7 +118,7 @@ class EventManagementController extends Controller
         ]);
     }
 
-    public function update(EventRequest $request, Event $event, EventSchedule $schedule, EventBanners $banners, Integrations $integrations): RedirectResponse
+    public function update(EventRequest $request, Event $event, EventSchedule $schedule, Staffing $staffing, EventBanners $banners, Integrations $integrations): RedirectResponse
     {
         $dates = $request->plan($schedule, $event);
         $previous = $event->banner_path;
@@ -129,9 +130,9 @@ class EventManagementController extends Controller
 
         $uploaded = $request->hasFile('banner') ? $banner : null;
 
-        $this->discardingBannerOnFailure($banners, $uploaded, fn () => DB::transaction(function () use ($request, $event, $schedule, $dates, $banner, $integrations) {
+        $this->discardingBannerOnFailure($banners, $uploaded, fn () => DB::transaction(function () use ($request, $event, $staffing, $dates, $banner, $integrations) {
             $event->update([...$request->details(), ...$request->repeatRule(), ...$request->firstSpan(), 'banner_path' => $banner]);
-            $schedule->save($event, $dates);
+            $staffing->reschedule($event, $dates);
             $this->saveIntegrationFields($request, $event, $integrations);
         }));
 
@@ -144,11 +145,11 @@ class EventManagementController extends Controller
         return redirect()->route('events.show', $event);
     }
 
-    public function destroy(Event $event): RedirectResponse
+    public function destroy(Event $event, Staffing $staffing): RedirectResponse
     {
         Gate::authorize('delete', $event);
 
-        $event->remove();
+        $staffing->remove($event);
 
         Inertia::flash('success', "{$event->name} was deleted.");
 

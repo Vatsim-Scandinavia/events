@@ -8,9 +8,7 @@ use App\Models\Event;
 use App\Models\EventOccurrence;
 use App\Models\PositionShift;
 use App\Models\User;
-use App\Services\Staffing\EventSchedule;
-use App\Services\Staffing\ShiftBookings;
-use App\Services\Staffing\StaffingPlan;
+use App\Services\Staffing\Staffing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event as Events;
@@ -18,8 +16,8 @@ use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 /**
- * StaffingChanged is how Integrations follow staffing, so every write that changes
- * who works which position when must announce the dates it touched, and a refused one nothing.
+ * StaffingChanged is how Integrations follow staffing, so every Staffing change must announce
+ * the dates it touched exactly once, and a refused one nothing.
  */
 class StaffingChangedTest extends TestCase
 {
@@ -54,10 +52,10 @@ class StaffingChangedTest extends TestCase
         $controller = User::factory()->controller()->create();
         $shift = $this->shift();
 
-        $booking = app(ShiftBookings::class)->book($controller, $shift, $this->next);
+        $booking = app(Staffing::class)->book($controller, $shift, $this->next);
         $this->assertAnnounced([$this->next->id]);
 
-        app(ShiftBookings::class)->cancel($booking);
+        app(Staffing::class)->unbook($booking);
         $this->assertAnnounced([$this->next->id], times: 2);
     }
 
@@ -67,7 +65,7 @@ class StaffingChangedTest extends TestCase
         $this->travelTo($this->next->starts_at->addHour());
 
         try {
-            app(ShiftBookings::class)->book(User::factory()->controller()->create(), $shift, $this->next->fresh());
+            app(Staffing::class)->book(User::factory()->controller()->create(), $shift, $this->next->fresh());
             $this->fail('The booking was made.');
         } catch (ValidationException) {
             Events::assertNotDispatched(StaffingChanged::class);
@@ -76,7 +74,7 @@ class StaffingChangedTest extends TestCase
 
     public function test_saving_the_staffing_plan_announces_every_date(): void
     {
-        app(StaffingPlan::class)->save($this->event, $this->next, ['positions' => [['key' => -1, 'callsign' => 'EKCH_TWR']]]);
+        app(Staffing::class)->savePlan($this->event, $this->next, ['positions' => [['key' => -1, 'callsign' => 'EKCH_TWR']]]);
 
         $this->assertAnnounced([$this->next->id, $this->later->id]);
     }
@@ -85,41 +83,63 @@ class StaffingChangedTest extends TestCase
     {
         $this->event->update(['staffing_mode' => StaffingMode::OpenInterest]);
 
-        $this->next->fresh()->publishRoster();
+        app(Staffing::class)->publishRoster($this->next->fresh());
         $this->assertAnnounced([$this->next->id]);
 
-        $this->next->fresh()->unpublishRoster();
+        app(Staffing::class)->unpublishRoster($this->next->fresh());
         $this->assertAnnounced([$this->next->id], times: 2);
+    }
+
+    public function test_saving_a_plan_that_publishes_the_roster_announces_once(): void
+    {
+        $this->event->update(['staffing_mode' => StaffingMode::OpenInterest]);
+
+        app(Staffing::class)->savePlan($this->event->fresh(), $this->next->fresh(), [
+            'positions' => [['key' => -1, 'callsign' => 'EKCH_TWR']],
+            'roster' => [],
+            'publish' => true,
+        ]);
+
+        $this->assertTrue($this->next->fresh()->isRosterPublished());
+        $this->assertAnnounced([$this->next->id, $this->later->id]);
+    }
+
+    public function test_changing_only_the_interest_hours_announces_nothing(): void
+    {
+        app(Staffing::class)->configure($this->event, StaffingMode::Shifts, interestOpensHours: 48, interestClosesHours: 1);
+
+        $this->assertSame(48, $this->event->fresh()->interest_opens_hours);
+        Events::assertNotDispatched(StaffingChanged::class);
     }
 
     public function test_cancelling_and_restoring_a_date_announce_that_date(): void
     {
-        $this->next->cancel();
+        app(Staffing::class)->cancel($this->next);
         $this->assertAnnounced([$this->next->id]);
 
-        $this->next->fresh()->restore();
+        app(Staffing::class)->restore($this->next->fresh());
         $this->assertAnnounced([$this->next->id], times: 2);
     }
 
     public function test_cancelling_and_restoring_the_event_announce_every_date(): void
     {
-        $this->event->cancel();
+        app(Staffing::class)->cancel($this->event);
         $this->assertAnnounced([$this->next->id, $this->later->id]);
 
-        $this->event->restore();
+        app(Staffing::class)->restore($this->event);
         $this->assertAnnounced([$this->next->id, $this->later->id], times: 2);
     }
 
     public function test_switching_staffing_mode_announces_every_date(): void
     {
-        $this->event->switchStaffingMode(StaffingMode::OpenInterest);
+        app(Staffing::class)->configure($this->event, StaffingMode::OpenInterest, interestOpensHours: 72, interestClosesHours: 2);
 
         $this->assertAnnounced([$this->next->id, $this->later->id]);
     }
 
     public function test_saving_the_schedule_announces_dates_kept_removed_and_added(): void
     {
-        app(EventSchedule::class)->save($this->event, collect([
+        app(Staffing::class)->reschedule($this->event, collect([
             ['id' => $this->next->id, 'starts_at' => $this->next->starts_at->addHour(), 'ends_at' => $this->next->ends_at->addHour()],
             ['id' => null, 'starts_at' => $this->next->starts_at->addWeeks(2), 'ends_at' => $this->next->ends_at->addWeeks(2)],
         ]));
@@ -134,14 +154,14 @@ class StaffingChangedTest extends TestCase
     {
         $this->event->forceFill(['published_at' => null])->save();
 
-        $this->event->publish();
+        app(Staffing::class)->publish($this->event);
 
         $this->assertAnnounced([$this->next->id, $this->later->id]);
     }
 
     public function test_deleting_an_event_announces_the_dates_it_had(): void
     {
-        $this->event->remove();
+        app(Staffing::class)->remove($this->event);
 
         $this->assertModelMissing($this->event);
         $this->assertAnnounced([$this->next->id, $this->later->id]);

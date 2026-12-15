@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Policies\EventPolicy;
 use App\Services\Auth\Authorization;
 use App\Services\Auth\Controllers;
+use App\Services\Staffing\Staffing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -617,7 +618,7 @@ class EventManagementTest extends TestCase
                 ->assertSessionHasNoErrors();
         }
 
-        Event::query()->where('name', 'Called off')->sole()->cancel();
+        app(Staffing::class)->cancel(Event::query()->where('name', 'Called off')->sole());
         $before = Event::query()->get()->mapWithKeys(fn (Event $event) => [$event->name => $this->dates($event)])->all();
 
         $this->travelTo(Carbon::parse('2026-12-01 12:00', 'UTC'));

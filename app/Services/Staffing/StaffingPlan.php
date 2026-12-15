@@ -3,14 +3,12 @@
 namespace App\Services\Staffing;
 
 use App\Enums\StaffingMode;
-use App\Events\StaffingChanged;
 use App\Models\Event;
 use App\Models\EventOccurrence;
 use App\Models\PositionShift;
 use App\Models\ShiftBooking;
 use App\Models\User;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -31,16 +29,22 @@ class StaffingPlan
     private const string Frequency = '/^1[1-3]\d\.\d{2,3}$/';
 
     /**
+     * Writes the plan without announcing it. Call it through Staffing::savePlan, which runs it
+     * in a transaction, takes its turn with switching the staffing mode, and announces it.
+     *
+     * @param  Event  $event
+     * @param  EventOccurrence  $occurrence
      * @param  array{
      *     positions: list<array{kind?: string, key?: int, callsign?: string, frequency?: string|null, id?: int|null, label?: string}>,
      *     shifts?: list<array{id?: int|null, position: int, start: int, end: int}>,
      *     roster?: list<array{id?: int|null, position: int, user_id: int, start: int, end: int}>,
      *     publish?: bool,
      * }  $plan
+     * @return bool whether it saved the occurrence's roster, which only open-interest events have until they end
      *
      * @throws ValidationException when the plan breaks a staffing rule; nothing is saved
      */
-    public function save(Event $event, EventOccurrence $occurrence, array $plan): void
+    public function save(Event $event, EventOccurrence $occurrence, array $plan): bool
     {
         if ($event->staffing_mode === StaffingMode::None) {
             $this->fail('Choose how controllers staff this event before adding positions.');
@@ -56,30 +60,19 @@ class StaffingPlan
         $editRoster = $event->staffing_mode === StaffingMode::OpenInterest && ! $occurrence->isRosterArchived();
         $roster = $editRoster ? $this->roster($occurrence, $plan['roster'] ?? [], $callsigns) : null;
 
-        DB::transaction(function () use ($event, $occurrence, $rows, $shifts, $roster, $plan) {
-            // Saves for one event, and switching its staffing mode, take turns, so neither can
-            // undo the other halfway through. The plan was checked against the mode it has now.
-            if (Event::query()->lockForUpdate()->findOrFail($event->id)->staffing_mode !== $event->staffing_mode) {
-                $this->fail('How controllers staff this event was just changed. Reload the page and try again.');
-            }
+        $ids = $this->savePositionsAndSections($event, $rows);
 
-            $ids = $this->savePositionsAndSections($event, $rows);
+        if ($shifts !== null) {
+            $this->saveShifts($event, $shifts, $ids);
+        }
 
-            if ($shifts !== null) {
-                $this->saveShifts($event, $shifts, $ids);
-            }
+        if ($roster === null) {
+            return false;
+        }
 
-            if ($roster !== null) {
-                $this->saveRoster($occurrence, $roster, $ids);
+        $this->saveRoster($occurrence, $roster, $ids);
 
-                if ($plan['publish'] ?? false) {
-                    $occurrence->publishRoster();
-                }
-            }
-
-            // Shifts apply to every date, so all of them may have changed.
-            StaffingChanged::forEvent($event);
-        });
+        return true;
     }
 
     /**

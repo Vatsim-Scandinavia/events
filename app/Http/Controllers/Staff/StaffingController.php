@@ -8,6 +8,7 @@ use App\Http\Resources\EventsResource;
 use App\Models\CataloguePosition;
 use App\Models\Event;
 use App\Models\EventOccurrence;
+use App\Services\Staffing\Staffing;
 use App\Services\Staffing\StaffingPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +38,7 @@ class StaffingController extends Controller
     /**
      * Changing the staffing mode clears the old mode's shifts, bookings, interest and roster.
      */
-    public function update(Request $request, Event $event): RedirectResponse
+    public function update(Request $request, Event $event, Staffing $staffing): RedirectResponse
     {
         Gate::authorize('manageStaffing', $event);
 
@@ -49,11 +50,12 @@ class StaffingController extends Controller
             'interest_closes_hours.lt' => 'Interest must close after it opens.',
         ]);
 
-        $event->update([
-            'interest_opens_hours' => $validated['interest_opens_hours'],
-            'interest_closes_hours' => $validated['interest_closes_hours'],
-        ]);
-        $event->switchStaffingMode(StaffingMode::from($validated['mode']));
+        $staffing->configure(
+            $event,
+            StaffingMode::from($validated['mode']),
+            $validated['interest_opens_hours'],
+            $validated['interest_closes_hours'],
+        );
 
         return Inertia::flash('success', 'Staffing settings saved.')->back();
     }

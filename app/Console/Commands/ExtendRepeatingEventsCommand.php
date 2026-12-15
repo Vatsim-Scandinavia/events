@@ -5,10 +5,10 @@ namespace App\Console\Commands;
 use App\Enums\RepeatInterval;
 use App\Models\Event;
 use App\Services\Staffing\EventSchedule;
+use App\Services\Staffing\Staffing;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -19,7 +19,7 @@ use Illuminate\Validation\ValidationException;
 #[Description('Add upcoming dates to events that repeat indefinitely')]
 class ExtendRepeatingEventsCommand extends Command
 {
-    public function handle(EventSchedule $schedule): void
+    public function handle(EventSchedule $schedule, Staffing $staffing): void
     {
         $events = Event::query()
             ->where('repeats', '!=', RepeatInterval::None)
@@ -43,7 +43,7 @@ class ExtendRepeatingEventsCommand extends Command
             $added = $planned->whereNull('id')->count();
 
             if ($added > 0) {
-                DB::transaction(fn () => $schedule->save($event, $planned));
+                $staffing->reschedule($event, $planned);
                 $this->info("{$event->name}: added {$added} ".str('date')->plural($added).'.');
             }
         }

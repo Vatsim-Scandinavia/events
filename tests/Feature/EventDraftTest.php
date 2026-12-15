@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\EventType;
 use App\Models\Fir;
 use App\Models\User;
+use App\Services\Staffing\Staffing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -123,12 +124,12 @@ class EventDraftTest extends TestCase
         $second = Event::query()->find($draft->id);
 
         $this->travelTo(now()->startOfMinute());
-        $this->assertTrue($first->publish());
+        $this->assertTrue(app(Staffing::class)->publish($first));
         $publishedAt = now();
 
         $this->travel(5)->minutes();
         // Only the first one counts as publishing it, so only it gets announced.
-        $this->assertFalse($second->publish());
+        $this->assertFalse(app(Staffing::class)->publish($second));
 
         $this->assertTrue($draft->fresh()->published_at->equalTo($publishedAt));
         $this->assertTrue($second->published_at->equalTo($publishedAt));

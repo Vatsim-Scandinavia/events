@@ -13,7 +13,7 @@ use App\Models\Fir;
 use App\Models\IntegrationSetting;
 use App\Models\PositionShift;
 use App\Models\User;
-use App\Services\Staffing\EventSchedule;
+use App\Services\Staffing\Staffing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
@@ -143,7 +143,7 @@ class ControlCenterBookingPushTest extends TestCase
         $occurrence = $event->occurrences()->sole();
         $this->book($occurrence, $shift);
 
-        app(EventSchedule::class)->save($event, collect([[
+        app(Staffing::class)->reschedule($event, collect([[
             'id' => $occurrence->id,
             'starts_at' => Carbon::parse('2026-11-11 16:00', 'UTC')->toImmutable(),
             'ends_at' => Carbon::parse('2026-11-11 20:00', 'UTC')->toImmutable(),

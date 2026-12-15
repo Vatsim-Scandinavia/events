@@ -3,7 +3,6 @@
 namespace App\Services\Staffing;
 
 use App\Enums\RepeatInterval;
-use App\Events\StaffingChanged;
 use App\Models\Event;
 use App\Models\EventOccurrence;
 use App\Models\PositionShift;
@@ -160,7 +159,8 @@ class EventSchedule
 
     /**
      * Apply a plan from plan(): move existing dates, add new ones and remove the
-     * upcoming ones that were left out. Call inside a transaction.
+     * upcoming ones that were left out, without announcing it. Call it through
+     * Staffing::reschedule, which runs it in a transaction and announces it.
      *
      * @param  Collection<int, array{id: int|null, starts_at: CarbonImmutable, ends_at: CarbonImmutable}>  $planned
      */
@@ -179,8 +179,6 @@ class EventSchedule
 
             $this->move($existing[$date['id']], $date['starts_at'], $date['ends_at']);
         }
-
-        StaffingChanged::dispatch($existing->keys()->merge($event->occurrences()->pluck('id'))->unique()->values()->all());
     }
 
     /**

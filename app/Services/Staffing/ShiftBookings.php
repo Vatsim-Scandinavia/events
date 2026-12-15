@@ -4,7 +4,6 @@ namespace App\Services\Staffing;
 
 use App\Enums\BookingRefusal;
 use App\Enums\StaffingMode;
-use App\Events\StaffingChanged;
 use App\Models\EventOccurrence;
 use App\Models\PositionShift;
 use App\Models\ShiftBooking;
@@ -12,7 +11,6 @@ use App\Models\User;
 use App\Services\DisplayTime;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -42,6 +40,9 @@ class ShiftBookings
     }
 
     /**
+     * Writes the booking without announcing it. Call it through Staffing::book, whose
+     * transaction holds the lock on the controller until the booking is in.
+     *
      * @throws AuthorizationException when the user isn't an eligible controller
      * @throws ValidationException when the shift can't be booked
      */
@@ -58,49 +59,44 @@ class ShiftBookings
         $startsAt = $shift->startsAtFor($occurrence);
         $endsAt = $shift->endsAtFor($occurrence);
 
-        return DB::transaction(function () use ($user, $shift, $occurrence, $startsAt, $endsAt) {
-            // Serialise a controller's bookings so two simultaneous requests can't both pass the overlap check.
-            User::query()->whereKey($user->id)->lockForUpdate()->first();
+        // Serialise a controller's bookings so two simultaneous requests can't both pass the overlap check.
+        User::query()->whereKey($user->id)->lockForUpdate()->first();
 
-            $taken = ShiftBooking::query()
-                ->where('position_shift_id', $shift->id)
-                ->where('event_occurrence_id', $occurrence->id)
-                ->exists();
+        $taken = ShiftBooking::query()
+            ->where('position_shift_id', $shift->id)
+            ->where('event_occurrence_id', $occurrence->id)
+            ->exists();
 
-            if ($taken) {
-                $this->alreadyBooked();
-            }
+        if ($taken) {
+            $this->alreadyBooked();
+        }
 
-            $clash = $user->shiftBookings()
-                ->with(['shift.position', 'occurrence'])
-                ->whereHas('occurrence', fn ($query) => $query->where('ends_at', '>', now()))
-                ->get()
-                ->first(fn (ShiftBooking $booking) => $booking->shift->startsAtFor($booking->occurrence)->lessThan($endsAt)
-                    && $booking->shift->endsAtFor($booking->occurrence)->greaterThan($startsAt));
+        $clash = $user->shiftBookings()
+            ->with(['shift.position', 'occurrence'])
+            ->whereHas('occurrence', fn ($query) => $query->where('ends_at', '>', now()))
+            ->get()
+            ->first(fn (ShiftBooking $booking) => $booking->shift->startsAtFor($booking->occurrence)->lessThan($endsAt)
+                && $booking->shift->endsAtFor($booking->occurrence)->greaterThan($startsAt));
 
-            if ($clash) {
-                $callsign = $clash->shift->position->callsign;
+        if ($clash) {
+            $callsign = $clash->shift->position->callsign;
 
-                throw ValidationException::withMessages([
-                    'booking' => "This shift overlaps your booking on {$callsign} ("
-                        .DisplayTime::for($user)->range($clash->shift->startsAtFor($clash->occurrence), $clash->shift->endsAtFor($clash->occurrence)).').',
-                ]);
-            }
+            throw ValidationException::withMessages([
+                'booking' => "This shift overlaps your booking on {$callsign} ("
+                    .DisplayTime::for($user)->range($clash->shift->startsAtFor($clash->occurrence), $clash->shift->endsAtFor($clash->occurrence)).').',
+            ]);
+        }
 
-            try {
-                $booking = ShiftBooking::create([
-                    'position_shift_id' => $shift->id,
-                    'event_occurrence_id' => $occurrence->id,
-                    'user_id' => $user->id,
-                ]);
-                StaffingChanged::forOccurrence($occurrence);
-
-                return $booking;
-            } catch (UniqueConstraintViolationException) {
-                // Someone booked it between the check above and this insert.
-                $this->alreadyBooked();
-            }
-        });
+        try {
+            return ShiftBooking::create([
+                'position_shift_id' => $shift->id,
+                'event_occurrence_id' => $occurrence->id,
+                'user_id' => $user->id,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Someone booked it between the check above and this insert.
+            $this->alreadyBooked();
+        }
     }
 
     /**
@@ -124,22 +120,5 @@ class ShiftBookings
     private function alreadyBooked(): never
     {
         throw ValidationException::withMessages(['booking' => 'Someone else has already booked this shift.']);
-    }
-
-    /**
-     * Who may cancel which booking is decided by ShiftBookingPolicy.
-     *
-     * @throws ValidationException when the booking is archived
-     */
-    public function cancel(ShiftBooking $booking): void
-    {
-        if ($booking->isArchived()) {
-            throw ValidationException::withMessages(['booking' => 'Bookings are archived once the event has ended.']);
-        }
-
-        $occurrence = $booking->occurrence;
-
-        $booking->delete();
-        StaffingChanged::forOccurrence($occurrence);
     }
 }

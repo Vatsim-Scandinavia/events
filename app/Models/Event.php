@@ -5,8 +5,6 @@ namespace App\Models;
 use App\Enums\Permission;
 use App\Enums\RepeatInterval;
 use App\Enums\StaffingMode;
-use App\Events\EventPublished;
-use App\Events\StaffingChanged;
 use App\Services\Auth\Authorization;
 use App\Services\EventBanners;
 use Database\Factories\EventFactory;
@@ -16,9 +14,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 class Event extends Model
 {
@@ -248,26 +244,6 @@ class Event extends Model
     }
 
     /**
-     * Makes a Draft visible to everyone. Publishing is one-way, and publishing again keeps
-     * when it was first published, even when two requests publish at once.
-     *
-     * @return bool whether this call published it, rather than it already being published
-     */
-    public function publish(): bool
-    {
-        $published = static::query()->whereKey($this->getKey())->whereNull('published_at')->update(['published_at' => now()]) > 0;
-
-        $this->forceFill(['published_at' => static::query()->whereKey($this->getKey())->value('published_at')])->syncOriginal();
-
-        if ($published) {
-            StaffingChanged::forEvent($this);
-            EventPublished::dispatch($this);
-        }
-
-        return $published;
-    }
-
-    /**
      * Events that aren't Drafts.
      *
      * @param  Builder<self>  $query
@@ -309,75 +285,6 @@ class Event extends Model
     public function isCancelled(): bool
     {
         return $this->cancelled_at !== null;
-    }
-
-    /**
-     * Deletes the event with its dates and staffing, and announces those dates, which are gone
-     * by then, so Integrations can take down what they put up for them.
-     */
-    public function remove(): void
-    {
-        DB::transaction(function () {
-            $occurrenceIds = $this->occurrences()->pluck('id')->all();
-            $this->delete();
-            StaffingChanged::dispatch($occurrenceIds);
-        });
-    }
-
-    /**
-     * Calls off the whole event. Nothing is deleted: bookings, interest and rosters stay so a
-     * restored event picks up where it was.
-     *
-     * @throws ValidationException when every date is already over
-     */
-    public function cancel(): void
-    {
-        if ($this->occurrences->every(fn (EventOccurrence $occurrence) => $occurrence->hasEnded())) {
-            throw ValidationException::withMessages(['cancel' => 'All of this event’s dates are already over.']);
-        }
-
-        $this->update(['cancelled_at' => $this->cancelled_at ?? now()]);
-        StaffingChanged::forEvent($this);
-    }
-
-    public function restore(): void
-    {
-        $this->update(['cancelled_at' => null]);
-        StaffingChanged::forEvent($this);
-    }
-
-    /**
-     * Switches how the event is staffed. Data that belongs to the old mode is cleared, so it
-     * can't resurface if staff switch back later:
-     *
-     * - Shifts and their bookings.
-     * - Interest and rosters for dates that haven't ended (rosters of past dates stay as a record).
-     * - Positions and Sections too, when staffing is switched off.
-     */
-    public function switchStaffingMode(StaffingMode $mode): void
-    {
-        if ($this->staffing_mode === $mode) {
-            return;
-        }
-
-        DB::transaction(function () use ($mode) {
-            // Takes turns with saving the staffing plan (see StaffingPlan::save).
-            static::query()->lockForUpdate()->findOrFail($this->id);
-            PositionShift::query()->whereIn('event_position_id', $this->positions()->select('id'))->delete();
-
-            $upcoming = $this->occurrences()->where('ends_at', '>', now())->pluck('id');
-            StaffingInterest::query()->whereIn('event_occurrence_id', $upcoming)->delete();
-            RosterEntry::query()->whereIn('event_occurrence_id', $upcoming)->delete();
-            $this->occurrences()->whereKey($upcoming)->update(['roster_published_at' => null]);
-
-            if ($mode === StaffingMode::None) {
-                $this->positions()->delete();
-                $this->sections()->delete();
-            }
-
-            $this->update(['staffing_mode' => $mode]);
-            StaffingChanged::forEvent($this);
-        });
     }
 
     /**
