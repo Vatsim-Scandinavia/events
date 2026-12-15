@@ -47,17 +47,17 @@ body:
         - API
         - Other
   - type: dropdown
-    id: role
+    id: signed-in-as
     attributes:
-      label: Your role
-      description: What you were signed in as. Many problems only happen for some roles.
+      label: How you were using the Hub
+      description: Many problems only happen for some people. If several fit, pick the one closest to what you were doing.
       options:
-        - Pilot (no role)
-        - Controller
-        - Event Staff
-        - vACC Staff
-        - Administrator
         - Not signed in
+        - Signed in as a Pilot
+        - Signed in as a Controller
+        - Signed in with the Event Staff role
+        - Signed in with the vACC Staff role
+        - Signed in as an Administrator
         - Not sure
   - type: input
     id: link

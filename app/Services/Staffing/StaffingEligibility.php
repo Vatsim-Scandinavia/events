@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
  * - Reasons about the date come before reasons about the person, so the page explains those
  *   before asking anyone to sign in.
  * - Controllers only staff the Event's next date for now; the one after opens once it is over.
- * - Withdrawing interest only needs the window open: it harms nobody, even on a cancelled date.
+ * - Withdrawing interest only needs the Interest Period to be open: it harms nobody, even on a cancelled date.
  *
  * Who counts as a Controller, or as staff, is still decided by EventPolicy; this asks it once.
  */
@@ -67,7 +67,7 @@ class StaffingEligibility
             $event->isDraft() => StaffingRefusal::Draft,
             $event->staffing_mode !== StaffingMode::OpenInterest => StaffingRefusal::OtherMode,
             $this->occurrence->isCancelled() => StaffingRefusal::Cancelled,
-            default => $this->interestWindowRefusal()
+            default => $this->interestPeriodRefusal()
                 ?? ($this->isNotTheNextDate() ? StaffingRefusal::NotNextDate : $this->personRefusal()),
         };
 
@@ -78,7 +78,7 @@ class StaffingEligibility
     {
         $reason = match (true) {
             $this->occurrence->event->staffing_mode !== StaffingMode::OpenInterest => StaffingRefusal::OtherMode,
-            default => $this->interestWindowRefusal() ?? $this->personRefusal(),
+            default => $this->interestPeriodRefusal() ?? $this->personRefusal(),
         };
 
         return $reason ? new Refusal($reason, $this->interestMessage($reason)) : null;
@@ -104,7 +104,7 @@ class StaffingEligibility
 
     /**
      * @throws AuthorizationException when they aren't an eligible controller
-     * @throws ValidationException when the window for interest isn't open
+     * @throws ValidationException when the Interest Period isn't open
      */
     public function ensureCanWithdrawInterest(): void
     {
@@ -138,9 +138,9 @@ class StaffingEligibility
         return (bool) $this->occurrence->event->occurrenceToShow()?->isNot($this->occurrence);
     }
 
-    private function interestWindowRefusal(): ?StaffingRefusal
+    private function interestPeriodRefusal(): ?StaffingRefusal
     {
-        return match ($this->occurrence->interestWindowState()) {
+        return match ($this->occurrence->interestPeriodState()) {
             'upcoming' => StaffingRefusal::NotOpenYet,
             'closed' => StaffingRefusal::Closed,
             default => null,

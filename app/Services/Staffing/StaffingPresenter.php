@@ -4,13 +4,13 @@ namespace App\Services\Staffing;
 
 use App\Enums\RosterState;
 use App\Enums\StaffingMode;
+use App\Models\Availability;
 use App\Models\Event;
 use App\Models\EventOccurrence;
 use App\Models\EventPosition;
 use App\Models\EventSection;
 use App\Models\ShiftBooking;
 use App\Models\StaffingInterest;
-use App\Models\StaffingInterestWindow;
 use App\Models\User;
 use App\Services\Auth\Controllers;
 use App\Services\DisplayTime;
@@ -84,7 +84,7 @@ class StaffingPresenter
                 ...$staffing,
                 'positions' => $this->positions($event, $positionNotes),
                 'interest' => [
-                    'state' => $occurrence->interestWindowState(),
+                    'state' => $occurrence->interestPeriodState(),
                     // Why the viewer can't show interest here, if they can't, so the page explains it.
                     'refusal' => $eligibility->toShowInterest()?->toArray(),
                     'opensAt' => $this->moment($occurrence->interestOpensAt()),
@@ -125,7 +125,7 @@ class StaffingPresenter
             ],
             'occurrence' => [
                 ...$this->occurrence($occurrence),
-                'interestState' => $occurrence->interestWindowState(),
+                'interestState' => $occurrence->interestPeriodState(),
                 'interestOpensAt' => $this->moment($occurrence->interestOpensAt()),
                 'rosterPublished' => $occurrence->isRosterPublished(),
                 'rosterArchived' => $occurrence->isRosterArchived(),
@@ -290,8 +290,8 @@ class StaffingPresenter
      */
     private function interests(EventOccurrence $occurrence): array
     {
-        return $occurrence->interests()->with(['user', 'positions', 'windows'])->get()
-            ->sortBy(fn (StaffingInterest $interest) => $interest->windows->first()?->starts_at)
+        return $occurrence->interests()->with(['user', 'positions', 'availabilities'])->get()
+            ->sortBy(fn (StaffingInterest $interest) => $interest->availabilities->first()?->starts_at)
             ->values()
             ->map(fn (StaffingInterest $interest) => [
                 ...$this->interest($interest),
@@ -312,12 +312,12 @@ class StaffingPresenter
             'id' => $interest->id,
             'positionIds' => $interest->positions->pluck('id')->all(),
             'callsigns' => $interest->positions->pluck('callsign')->all(),
-            'windows' => $interest->windows->map(fn (StaffingInterestWindow $window) => [
-                'from' => $this->display->time($window->starts_at),
-                'until' => $this->display->time($window->ends_at),
-                'time' => $this->display->range($window->starts_at, $window->ends_at),
-                'fromOffset' => (int) $interest->occurrence->starts_at->diffInMinutes($window->starts_at),
-                'untilOffset' => (int) $interest->occurrence->starts_at->diffInMinutes($window->ends_at),
+            'availabilities' => $interest->availabilities->map(fn (Availability $availability) => [
+                'from' => $this->display->time($availability->starts_at),
+                'until' => $this->display->time($availability->ends_at),
+                'time' => $this->display->range($availability->starts_at, $availability->ends_at),
+                'fromOffset' => (int) $interest->occurrence->starts_at->diffInMinutes($availability->starts_at),
+                'untilOffset' => (int) $interest->occurrence->starts_at->diffInMinutes($availability->ends_at),
             ])->all(),
             'notes' => $interest->notes,
         ];

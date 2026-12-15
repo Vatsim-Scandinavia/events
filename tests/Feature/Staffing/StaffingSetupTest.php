@@ -51,7 +51,7 @@ class StaffingSetupTest extends TestCase
         $this->assertTrue($occurrence->ends_at->eq($this->event->ends_at));
     }
 
-    public function test_staff_can_choose_the_staffing_mode_and_interest_window(): void
+    public function test_staff_can_choose_the_staffing_mode_and_interest_period(): void
     {
         $this->actingAs($this->staff)->put("/events/{$this->event->getRouteKey()}/staffing", [
             'mode' => 'open_interest',
@@ -65,7 +65,7 @@ class StaffingSetupTest extends TestCase
         $this->assertSame(24, $this->event->interest_closes_hours);
     }
 
-    public function test_the_interest_window_must_close_after_it_opens(): void
+    public function test_the_interest_period_must_close_after_it_opens(): void
     {
         $this->actingAs($this->staff)->put("/events/{$this->event->getRouteKey()}/staffing", [
             'mode' => 'open_interest',
@@ -124,7 +124,7 @@ class StaffingSetupTest extends TestCase
         $occurrence = $this->event->occurrences()->sole();
         $controller = User::factory()->controller()->create();
         $interest = $occurrence->interests()->create(['user_id' => $controller->id]);
-        $interest->windows()->create(['starts_at' => $occurrence->starts_at, 'ends_at' => $occurrence->ends_at]);
+        $interest->availabilities()->create(['starts_at' => $occurrence->starts_at, 'ends_at' => $occurrence->ends_at]);
         $entry = $occurrence->rosterEntries()->create(['event_position_id' => $tower->id, 'user_id' => $controller->id, 'starts_at' => $occurrence->starts_at, 'ends_at' => $occurrence->ends_at]);
         $occurrence->update(['roster_published_at' => now()]);
 

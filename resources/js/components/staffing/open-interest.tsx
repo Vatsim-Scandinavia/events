@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { describeTimezone } from '@/lib/time';
 import type {
-    AvailabilityWindow,
+    Availability,
     EventStaffing,
     Interest,
     RosterEntry,
@@ -94,7 +94,7 @@ function InterestList({ interests }: { interests: StaffInterest[] }) {
                                     </td>
                                     <td className="px-4 py-3 font-mono">{item.callsigns.join(', ')}</td>
                                     <td className="px-4 py-3 text-right font-mono whitespace-nowrap tabular-nums">
-                                        {formatWindows(item.windows)}
+                                        {formatAvailabilities(item.availabilities)}
                                     </td>
                                 </tr>
                             ))}
@@ -107,7 +107,7 @@ function InterestList({ interests }: { interests: StaffInterest[] }) {
 }
 
 /**
- * What the section's description says about the interest window.
+ * What the section's description says about the Interest Period.
  */
 export function openInterestHint(staffing: Extract<EventStaffing, { mode: 'open_interest' }>): string {
     const { refusal, closesAt } = staffing.interest;
@@ -133,10 +133,10 @@ function InterestForm({
     const { displayTimezone } = usePage().props;
     const form = useForm({
         positions: mine?.positionIds ?? [],
-        windows: mine?.windows.map(({ from, until }) => ({ from, until })) ?? [],
+        availabilities: mine?.availabilities.map(({ from, until }) => ({ from, until })) ?? [],
         notes: mine?.notes ?? '',
     });
-    // Window errors come back keyed by index, e.g. "windows.1.from" or "windows.1" for the whole window.
+    // Availability errors come back keyed by index, e.g. "availabilities.1.from" or "availabilities.1" for the whole stretch.
     const errors = form.errors as Record<string, string | undefined>;
 
     const toggle = (id: number) =>
@@ -147,11 +147,12 @@ function InterestForm({
                 : [...form.data.positions, id],
         );
 
-    const setWindow = (index: number, field: 'from' | 'until', value: string) =>
+    function setAvailability(index: number, field: 'from' | 'until', value: string) {
         form.setData(
-            'windows',
-            form.data.windows.map((item, i) => (i === index ? { ...item, [field]: value } : item)),
+            'availabilities',
+            form.data.availabilities.map((item, i) => (i === index ? { ...item, [field]: value } : item)),
         );
+    }
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -201,15 +202,15 @@ function InterestForm({
                 <legend className="mb-2 text-sm font-medium">
                     When you're available ({describeTimezone(displayTimezone)})
                 </legend>
-                {form.data.windows.length === 0 && (
+                {form.data.availabilities.length === 0 && (
                     <p className="text-sm text-muted-foreground">
                         Leave this empty if you're available for the whole event.
                     </p>
                 )}
-                {form.data.windows.map((availability, index) => {
-                    const fromError = errors[`windows.${index}.from`];
-                    const untilError = errors[`windows.${index}.until`];
-                    const windowError = errors[`windows.${index}`];
+                {form.data.availabilities.map((availability, index) => {
+                    const fromError = errors[`availabilities.${index}.from`];
+                    const untilError = errors[`availabilities.${index}.until`];
+                    const availabilityError = errors[`availabilities.${index}`];
 
                     return (
                         <div key={index} className="flex flex-col gap-2">
@@ -219,8 +220,8 @@ function InterestForm({
                                         type="time"
                                         required
                                         value={availability.from}
-                                        onChange={(event) => setWindow(index, 'from', event.target.value)}
-                                        aria-invalid={!!(fromError || windowError)}
+                                        onChange={(event) => setAvailability(index, 'from', event.target.value)}
+                                        aria-invalid={!!(fromError || availabilityError)}
                                     />
                                 </Field>
                                 <Field label="Until" className="flex-1">
@@ -228,19 +229,19 @@ function InterestForm({
                                         type="time"
                                         required
                                         value={availability.until}
-                                        onChange={(event) => setWindow(index, 'until', event.target.value)}
-                                        aria-invalid={!!(untilError || windowError)}
+                                        onChange={(event) => setAvailability(index, 'until', event.target.value)}
+                                        aria-invalid={!!(untilError || availabilityError)}
                                     />
                                 </Field>
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="icon"
-                                    aria-label="Remove this window"
+                                    aria-label="Remove this time"
                                     onClick={() =>
                                         form.setData(
-                                            'windows',
-                                            form.data.windows.filter((_, i) => i !== index),
+                                            'availabilities',
+                                            form.data.availabilities.filter((_, i) => i !== index),
                                         )
                                     }
                                 >
@@ -248,21 +249,23 @@ function InterestForm({
                                 </Button>
                             </div>
                             {/* Below the row rather than under each input, so the times stay aligned. */}
-                            <FieldError message={fromError ?? untilError ?? windowError} />
+                            <FieldError message={fromError ?? untilError ?? availabilityError} />
                         </div>
                     );
                 })}
-                <FieldError message={errors.windows} />
-                {form.data.windows.length < 6 && (
+                <FieldError message={errors.availabilities} />
+                {form.data.availabilities.length < 6 && (
                     <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         className="self-start"
-                        onClick={() => form.setData('windows', [...form.data.windows, { from: '', until: '' }])}
+                        onClick={() =>
+                            form.setData('availabilities', [...form.data.availabilities, { from: '', until: '' }])
+                        }
                     >
                         <Plus />
-                        {form.data.windows.length === 0 ? 'Add a time window' : 'Add another window'}
+                        {form.data.availabilities.length === 0 ? 'Add availability' : 'Add more availability'}
                     </Button>
                 )}
             </fieldset>
@@ -304,14 +307,14 @@ function InterestSummary({ interest }: { interest: Interest }) {
             <span className="font-medium">Your interest</span>
             <span className="text-muted-foreground">
                 <span className="font-mono">{interest.callsigns.join(', ')}</span> · available{' '}
-                {formatWindows(interest.windows)}
+                {formatAvailabilities(interest.availabilities)}
             </span>
         </div>
     );
 }
 
-export function formatWindows(windows: AvailabilityWindow[]): string {
-    return windows.map((item) => item.time).join(', ');
+export function formatAvailabilities(availabilities: Availability[]): string {
+    return availabilities.map((item) => item.time).join(', ');
 }
 
 function PositionList({ positions }: { positions: StaffingPosition[] }) {

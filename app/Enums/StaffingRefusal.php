@@ -20,10 +20,10 @@ enum StaffingRefusal: string
     /** The date, or the whole Event, has been cancelled. */
     case Cancelled = 'cancelled';
 
-    /** The window for showing interest hasn't opened yet. */
+    /** The Interest Period hasn't opened yet. */
     case NotOpenYet = 'not_open_yet';
 
-    /** The window for showing interest has closed. */
+    /** The Interest Period has closed. */
     case Closed = 'closed';
 
     /** Controllers only staff the Event's next date for now. */

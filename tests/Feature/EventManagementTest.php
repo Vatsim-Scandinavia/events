@@ -406,7 +406,7 @@ class EventManagementTest extends TestCase
             'ends_at' => Carbon::parse('2026-11-10 21:00', 'UTC'),
         ]);
         $interest = $occurrence->interests()->create(['user_id' => $controller->id]);
-        $interest->windows()->create(['starts_at' => Carbon::parse('2026-11-10 18:00', 'UTC'), 'ends_at' => Carbon::parse('2026-11-10 22:00', 'UTC')]);
+        $interest->availabilities()->create(['starts_at' => Carbon::parse('2026-11-10 18:00', 'UTC'), 'ends_at' => Carbon::parse('2026-11-10 22:00', 'UTC')]);
 
         $this->actingAs($this->staff)->put("/events/{$event->getRouteKey()}", $this->payload([
             'starts_at' => '2026-11-12 17:00',
@@ -418,9 +418,9 @@ class EventManagementTest extends TestCase
         $this->assertSame('2026-11-12 20:30', $occurrence->ends_at->format('Y-m-d H:i'));
         $this->assertSame('2026-11-12 18:00', $occurrence->rosterEntries()->sole()->starts_at->format('Y-m-d H:i'));
         // Availability moves along and is trimmed to the shorter event.
-        $window = $interest->windows()->sole();
-        $this->assertSame('2026-11-12 17:00', $window->starts_at->format('Y-m-d H:i'));
-        $this->assertSame('2026-11-12 20:30', $window->ends_at->format('Y-m-d H:i'));
+        $availability = $interest->availabilities()->sole();
+        $this->assertSame('2026-11-12 17:00', $availability->starts_at->format('Y-m-d H:i'));
+        $this->assertSame('2026-11-12 20:30', $availability->ends_at->format('Y-m-d H:i'));
         $this->assertSame('2026-11-12 17:00', $event->fresh()->starts_at->format('Y-m-d H:i'));
     }
 
@@ -434,17 +434,17 @@ class EventManagementTest extends TestCase
             'starts_at' => Carbon::parse('2026-11-10 18:00', 'UTC'),
             'ends_at' => Carbon::parse('2026-11-10 22:00', 'UTC'),
         ]);
-        $otherWindow = $other->occurrences()->sole()->interests()->create(['user_id' => User::factory()->create()->id])
-            ->windows()->create(['starts_at' => Carbon::parse('2026-11-10 18:00', 'UTC'), 'ends_at' => Carbon::parse('2026-11-10 22:00', 'UTC')]);
+        $otherAvailability = $other->occurrences()->sole()->interests()->create(['user_id' => User::factory()->create()->id])
+            ->availabilities()->create(['starts_at' => Carbon::parse('2026-11-10 18:00', 'UTC'), 'ends_at' => Carbon::parse('2026-11-10 22:00', 'UTC')]);
 
         $this->actingAs($this->staff)->put("/events/{$event->getRouteKey()}", $this->payload([
             'starts_at' => '2026-11-12 17:00',
             'ends_at' => '2026-11-12 20:30',
         ]))->assertSessionHasNoErrors();
 
-        $otherWindow->refresh();
-        $this->assertSame('2026-11-10 18:00', $otherWindow->starts_at->format('Y-m-d H:i'));
-        $this->assertSame('2026-11-10 22:00', $otherWindow->ends_at->format('Y-m-d H:i'));
+        $otherAvailability->refresh();
+        $this->assertSame('2026-11-10 18:00', $otherAvailability->starts_at->format('Y-m-d H:i'));
+        $this->assertSame('2026-11-10 22:00', $otherAvailability->ends_at->format('Y-m-d H:i'));
     }
 
     public function test_the_event_cannot_get_shorter_than_its_shifts(): void
