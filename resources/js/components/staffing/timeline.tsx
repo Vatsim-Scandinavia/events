@@ -10,7 +10,7 @@ import {
     type ReactNode,
 } from 'react';
 import { usePage } from '@inertiajs/react';
-import { clashes, SNAP, useTimelineDrag, type Drag } from '@/components/staffing/use-timeline-drag';
+import { clash, clashMessage, SNAP, useTimelineDrag, type Drag } from '@/components/staffing/use-timeline-drag';
 import { clockIn } from '@/lib/time';
 import { cn } from '@/lib/utils';
 
@@ -35,6 +35,8 @@ export type TimelineItem = {
     tone?: 'default' | 'muted' | 'warning';
     // Warnings from Integrations, shown with an icon and read out with the item.
     notes?: string[];
+    // Items of one group can't overlap on any row, e.g. roster entries of the same controller.
+    group?: number;
 };
 
 type Props = {
@@ -52,8 +54,9 @@ type Props = {
     onCreate?: (rowId: number, start: number, end: number) => void;
     onChange?: (item: TimelineItem, rowId: number, start: number, end: number) => void;
     onDelete?: (item: TimelineItem) => void;
-    // Something dragged in from outside the timeline (e.g. a controller) dropped on a row.
-    onExternalDrop?: (rowId: number, minute: number, data: string) => void;
+    // Something dragged in from outside the timeline (e.g. a controller) dropped on a row; returns
+    // why it can't go there, if it can't.
+    onExternalDrop?: (rowId: number, minute: number, data: string) => string | void;
     // Spans to shade on every row, e.g. the availability windows of the controller being dragged.
     highlight?: { start: number; end: number }[] | null;
     emptyHint?: string;
@@ -255,8 +258,10 @@ export default function Timeline({
             return;
         }
 
-        if (clashes(items, rowId, start, end, item.id)) {
-            setRejected(`That would overlap another ${noun} on the same position.`);
+        const clashed = clash(items, rowId, start, end, item);
+
+        if (clashed) {
+            setRejected(clashMessage(clashed, noun, item.label));
 
             return;
         }
@@ -426,7 +431,7 @@ export default function Timeline({
 
                         const rowItems = items.filter((item) => item.rowId === row.id);
                         const ghost = drag && drag.rowId === row.id && drag.end > drag.start ? drag : null;
-                        const ghostClashes = ghost && clashes(items, row.id, ghost.start, ghost.end, ghost.item?.id);
+                        const ghostClashes = ghost && clash(items, row.id, ghost.start, ghost.end, ghost.item) !== null;
 
                         return (
                             <div
@@ -493,11 +498,15 @@ export default function Timeline({
                                         if (onExternalDrop && !readOnly && !isRowDrag(event)) {
                                             event.preventDefault();
                                             setDropTarget(null);
-                                            onExternalDrop(
+                                            const refusal = onExternalDrop(
                                                 row.id,
                                                 minuteAt(event.clientX),
                                                 event.dataTransfer.getData('text/plain'),
                                             );
+
+                                            if (refusal) {
+                                                setRejected(refusal);
+                                            }
                                         }
                                     }}
                                 >

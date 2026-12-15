@@ -5,14 +5,14 @@ import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import type { CataloguePosition } from '@/types/staffing';
-import { CALLSIGN, positionsOf, type DraftPosition, type DraftProps, type StaffingPageProps } from './draft';
+import { positionsOf, type DraftPosition, type DraftProps, type StaffingPageProps } from './draft';
 
 // The last row of the timeline: a button that opens inline fields for another position.
 // It stays open after adding, so several positions can be typed in one after another.
 // Positions in the catalogue are suggested as you type, and picking one fills in its frequency.
 // A Section is added at the bottom too, to be named in place and moved where it belongs.
 export function AddPositionRow({ draft, update, newKey }: DraftProps) {
-    const { catalogue } = usePage<StaffingPageProps>().props;
+    const { catalogue, positionRules } = usePage<StaffingPageProps>().props;
     const suggestions = useId();
     const positions = positionsOf(draft);
     const [open, setOpen] = useState(positions.length === 0);
@@ -34,16 +34,16 @@ export function AddPositionRow({ draft, update, newKey }: DraftProps) {
         event.preventDefault();
         const value = callsign.trim().toUpperCase();
 
-        if (!CALLSIGN.test(value)) {
-            return setError('Use a callsign like EKCH_TWR.');
+        if (!new RegExp(positionRules.callsign.pattern).test(value)) {
+            return setError(positionRules.callsign.message);
         }
 
         if (positions.some((position) => position.callsign === value)) {
             return setError(`${value} is already on the timeline. A position can have as many shifts as you need.`);
         }
 
-        if (frequency.trim() && !/^1[1-3]\d\.\d{2,3}$/.test(frequency.trim())) {
-            return setError('Use a frequency like 118.105.');
+        if (frequency.trim() && !new RegExp(positionRules.frequency.pattern).test(frequency.trim())) {
+            return setError(positionRules.frequency.message);
         }
 
         update((current) => ({

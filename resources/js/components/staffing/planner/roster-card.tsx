@@ -4,6 +4,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { useConfirm } from '@/components/confirm-dialog';
 import { formatWindows } from '@/components/staffing/open-interest';
 import Timeline, { type TimelineItem } from '@/components/staffing/timeline';
+import { clash, clashMessage } from '@/components/staffing/use-timeline-drag';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -82,6 +83,12 @@ export function RosterCard({
             .filter((slot) => slot.position === position && slot.start > start)
             .map((slot) => slot.start);
         const end = Math.min(until, ...nextOnRow);
+        const clashed = clash(items, position, start, end, { group: candidate.id });
+
+        if (clashed) {
+            return clashMessage(clashed, 'roster entry', candidate.name);
+        }
+
         const { interest, ...controller } = candidate;
 
         update((current) => ({
@@ -96,6 +103,7 @@ export function RosterCard({
         start: slot.start,
         end: slot.end,
         label: slot.controller.name,
+        group: slot.controller.id,
         // Notes are about the saved entry; once moved or reassigned they may no longer apply.
         notes: roster.find((entry) => entry.id === slot.id && entry.controller.id === slot.controller.id)?.notes ?? [],
     }));

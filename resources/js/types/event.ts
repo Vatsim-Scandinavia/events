@@ -1,4 +1,4 @@
-import type { RepeatInterval } from '@/lib/repeat';
+import type { RepeatInterval } from '@/types/enums';
 import type { Fir } from '@/types/inertia';
 
 // Mirrors App\Http\Resources\EventsResource. Dates and times are preformatted in the

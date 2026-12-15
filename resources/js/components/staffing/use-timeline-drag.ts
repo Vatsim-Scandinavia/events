@@ -13,9 +13,34 @@ export type Drag = {
 
 export const SNAP = 15;
 
-// Whether a span would overlap another item on the same row, other than the one being changed.
-export const clashes = (items: TimelineItem[], rowId: number, start: number, end: number, except?: number) =>
-    items.some((item) => item.rowId === rowId && item.id !== except && item.start < end && item.end > start);
+export type Clash = 'row' | 'group';
+
+/**
+ * Why a span can't go on a row: it would overlap another item on that row, or another item of the
+ * same group (the same controller) on any row, as StaffingPlan refuses both. Null when it fits.
+ * The item being changed, if any, doesn't count against itself.
+ */
+export function clash(
+    items: TimelineItem[],
+    rowId: number,
+    start: number,
+    end: number,
+    moving?: { id?: number; group?: number },
+): Clash | null {
+    const overlapping = items.filter((item) => item.id !== moving?.id && item.start < end && item.end > start);
+
+    if (overlapping.some((item) => item.rowId === rowId)) {
+        return 'row';
+    }
+
+    return moving?.group !== undefined && overlapping.some((item) => item.group === moving.group) ? 'group' : null;
+}
+
+// What to say when a span is refused for a clash. `label` names who the item is, e.g. the controller.
+export const clashMessage = (kind: Clash, noun: string, label: string) =>
+    kind === 'group'
+        ? `That would put ${label} on two positions at once.`
+        : `That would overlap another ${noun} on the same position.`;
 
 type Options = {
     noun: string;
@@ -112,14 +137,13 @@ export function useTimelineDrag({
                 return;
             }
 
-            if (
-                current.end - current.start < SNAP ||
-                clashes(items, current.rowId, current.start, current.end, current.item?.id)
-            ) {
+            const clashed = clash(items, current.rowId, current.start, current.end, current.item);
+
+            if (current.end - current.start < SNAP || clashed) {
                 onReject(
                     current.kind === 'create'
                         ? `There’s no room for a ${noun} there; it would overlap another one.`
-                        : `That would overlap another ${noun} on the same position.`,
+                        : clashMessage(clashed ?? 'row', noun, current.item?.label ?? ''),
                 );
 
                 return;

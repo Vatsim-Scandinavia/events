@@ -1,6 +1,8 @@
 // Mirrors App\Services\Staffing\StaffingPresenter. from/until are HH:MM in UTC, for editing;
 // date, time and the *At labels are preformatted in the viewer's time zone.
-export type StaffingMode = 'none' | 'open_interest' | 'shifts';
+import type { StaffingMode, StaffingRefusal } from '@/types/enums';
+
+export type { StaffingMode };
 
 export type Controller = {
     id: number;
@@ -101,21 +103,9 @@ export type RosterEntry = {
 
 export type InterestWindowState = 'upcoming' | 'open' | 'closed';
 
-// Why the viewer can't book or show interest on the date, from App\Enums\StaffingRefusal, with the
-// sentence that tells them; null when they can.
-export type StaffingRefusal = {
-    reason:
-        | 'draft'
-        | 'other_mode'
-        | 'started'
-        | 'cancelled'
-        | 'not_open_yet'
-        | 'closed'
-        | 'not_next_date'
-        | 'sign_in_needed'
-        | 'not_controller';
-    message: string;
-};
+// Why the viewer can't book or show interest on the date, as App\Services\Staffing\Refusal sends
+// it: the reason, with the sentence that tells them. Null when they can.
+export type Refusal = { reason: StaffingRefusal; message: string };
 
 type StaffingBase = {
     // Controllers can't book or show interest until the event is published.
@@ -128,14 +118,14 @@ type StaffingBase = {
 
 export type EventStaffing =
     | (StaffingBase & { mode: 'none' })
-    | (StaffingBase & { mode: 'shifts'; booking: { refusal: StaffingRefusal | null }; positions: PositionWithShifts[] })
+    | (StaffingBase & { mode: 'shifts'; booking: { refusal: Refusal | null }; positions: PositionWithShifts[] })
     | (StaffingBase & {
           mode: 'open_interest';
           positions: StaffingPosition[];
           // `all` is everyone's interest, sent only to staff and vACC Staff.
           interest: {
               state: InterestWindowState;
-              refusal: StaffingRefusal | null;
+              refusal: Refusal | null;
               opensAt: string;
               closesAt: string;
               mine: Interest | null;

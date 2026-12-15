@@ -25,10 +25,12 @@ type EventFormProps = {
     firs: (Fir & { id: number })[];
     // Every IANA time zone, e.g. "Europe/Copenhagen".
     timezones: string[];
+    // The most dates a series that ends can have.
+    maxDates: number;
     integrationFields: IntegrationField[];
 };
 
-export default function EventForm({ event, types, firs, timezones, integrationFields }: EventFormProps) {
+export default function EventForm({ event, types, firs, timezones, maxDates, integrationFields }: EventFormProps) {
     const confirm = useConfirm();
     const formRef = useRef<HTMLFormElement>(null);
     const nextKey = useRef(-1);
@@ -167,6 +169,7 @@ export default function EventForm({ event, types, firs, timezones, integrationFi
                         form={form}
                         event={event}
                         timezones={timezones}
+                        maxDates={maxDates}
                         today={today}
                         schedule={schedule}
                         checkFailed={checkFailed}

@@ -1,7 +1,8 @@
 import { useHttp } from '@inertiajs/react';
-import { useEffect, useRef } from 'react';
-import { formatShortDay, type RepeatInterval } from '@/lib/repeat';
+import { useEffect, useRef, useState } from 'react';
+import { formatShortDay } from '@/lib/repeat';
 import { plural } from '@/lib/utils';
+import type { RepeatInterval } from '@/types/enums';
 import type { EditableDate, EditableEvent } from '@/types/event';
 
 export type RepeatEnds = 'never' | 'count' | 'until';
@@ -90,6 +91,49 @@ export function useSchedulePreview(event: EditableEvent | null, input: ScheduleI
         errors: http.errors as Record<string, string | undefined>,
         latest,
     };
+}
+
+export type RepeatOption = { value: RepeatInterval; label: string };
+
+/**
+ * The repeat intervals that fit the first date, in words, as App\Enums\RepeatInterval decides on the
+ * server, so the picker never offers one that saving would refuse. Empty until they arrive. When
+ * the date no longer suits the interval picked, `onUnfit` gets the closest one that does.
+ */
+export function useRepeatIntervals(
+    first: string,
+    repeats: RepeatInterval,
+    onUnfit: (closest: RepeatInterval) => void,
+): RepeatOption[] {
+    const http = useHttp<Record<string, never>, { options: RepeatOption[]; repeats: RepeatInterval }>({});
+    const [options, setOptions] = useState<RepeatOption[]>([]);
+    // The interval picked when the answer arrives, which may have changed since it was asked for.
+    const picked = useRef(repeats);
+
+    useEffect(() => {
+        picked.current = repeats;
+    }, [repeats]);
+
+    http.transform(() => ({ first, repeats }));
+
+    useEffect(() => {
+        http.cancel();
+        http.get('/events/repeat-intervals').then(
+            (answer) => {
+                setOptions(answer.options);
+
+                if (!answer.options.some((option) => option.value === picked.current)) {
+                    onUnfit(answer.repeats);
+                }
+            },
+            // Cancelled by a newer date, or the request failed: the picker keeps what it had.
+            () => undefined,
+        );
+        // Only a new first date changes which intervals fit.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [first]);
+
+    return options;
 }
 
 // Warns about staffing a schedule change would move or delete. The dates themselves are listed in the Cancel card.

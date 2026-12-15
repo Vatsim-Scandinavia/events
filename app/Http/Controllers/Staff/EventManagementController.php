@@ -36,6 +36,7 @@ class EventManagementController extends Controller
             'types' => $this->types(),
             'firs' => $this->firs(),
             'timezones' => DateTimeZone::listIdentifiers(),
+            'maxDates' => EventSchedule::MaxDates,
             'integrationFields' => $this->integrationFields($integrations, null),
         ]);
     }
@@ -114,6 +115,7 @@ class EventManagementController extends Controller
             'types' => $this->types(),
             'firs' => $this->firs($event),
             'timezones' => DateTimeZone::listIdentifiers(),
+            'maxDates' => EventSchedule::MaxDates,
             'integrationFields' => $this->integrationFields($integrations, $event),
         ]);
     }

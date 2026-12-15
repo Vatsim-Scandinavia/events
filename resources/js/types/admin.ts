@@ -31,5 +31,4 @@ export type Paginated<T> = {
     next_page_url: string | null;
 };
 
-// Mirrors App\Enums\IntegrationRunStatus.
-export type IntegrationRunStatus = 'running' | 'succeeded' | 'failed' | 'held' | 'approved';
+export type { IntegrationRunStatus } from '@/types/enums';
