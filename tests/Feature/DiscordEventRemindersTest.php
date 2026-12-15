@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\Discord\UpdateReminders;
 use App\Models\Discord\Reminder;
 use App\Models\Event;
 use App\Models\Fir;
@@ -197,6 +198,19 @@ class DiscordEventRemindersTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $this->assertTrue($this->eventsChannel()->isEmpty());
+        $this->assertSame(0, Reminder::query()->count());
+    }
+
+    public function test_an_update_queued_before_reminders_were_switched_off_posts_nothing(): void
+    {
+        $event = $this->tuesdays();
+        $this->travelTo(Carbon::parse('2026-11-10 16:00', 'UTC'));
+
+        $this->switchOn(features: []);
+        UpdateReminders::dispatchSync($event->id);
+
+        $this->assertTrue($this->eventsChannel()->isEmpty());
+        $this->assertSame([], $this->discord->requests());
         $this->assertSame(0, Reminder::query()->count());
     }
 

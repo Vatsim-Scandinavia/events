@@ -250,6 +250,7 @@ class SignInTest extends TestCase
             'no name' => ['vatsim', 'personal.name_full'],
             'no CID' => ['vatsim', 'cid'],
             'no continuous access' => ['vatsim', 'oauth.token_valid'],
+            'no continuous access from Handover' => ['handover', 'oauth.token_valid'],
             // Handover answers a scope it wasn't given with nulls.
             'a null rating from Handover' => ['handover', 'vatsim.rating.id'],
         ];
@@ -269,6 +270,23 @@ class SignInTest extends TestCase
         $this->assertGuest();
         $this->assertSame(0, User::query()->count());
         Exceptions::assertNothingReported();
+    }
+
+    #[TestWith(['vatsim', false])]
+    #[TestWith(['vatsim', 'false'])]
+    #[TestWith(['handover', false])]
+    #[TestWith(['handover', 'false'])]
+    public function test_a_member_who_refused_continued_access_is_turned_away(string $provider, bool|string $tokenValid): void
+    {
+        $member = self::connectMember(1234567);
+        data_set($member, 'oauth.token_valid', $tokenValid);
+
+        $this->signInThroughProvider($member, provider: $provider)
+            ->assertRedirect('/sign-in')
+            ->assertSessionHasErrors(['signIn' => 'Your Sign-in Provider didn’t share everything the Hub needs. Please allow access to your name, email, VATSIM details and continued access when you sign in.']);
+
+        $this->assertGuest();
+        $this->assertSame(0, User::query()->count());
     }
 
     #[TestWith([ControllerRating::Suspended])]
