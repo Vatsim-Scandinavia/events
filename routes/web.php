@@ -23,6 +23,7 @@ use App\Http\Controllers\Staff\EventManagementController;
 use App\Http\Controllers\Staff\EventPublicationsController;
 use App\Http\Controllers\Staff\OccurrenceCancellationsController;
 use App\Http\Controllers\Staff\PreviewEventScheduleController;
+use App\Http\Controllers\Staff\RepeatIntervalsController;
 use App\Http\Controllers\Staff\RosterPublicationsController;
 use App\Http\Controllers\Staff\StaffingController;
 use App\Http\Controllers\Staff\StaffingPlansController;
@@ -72,6 +73,9 @@ Route::middleware(['auth', 'throttle:signedIn'])->group(function () {
         // The dates a schedule gives a new event, previewed on the form.
         Route::post('events/schedule', PreviewEventScheduleController::class)->name('events.schedule');
     });
+
+    // The repeat intervals the event form offers for a first date, when creating or editing an event.
+    Route::get('events/repeat-intervals', [RepeatIntervalsController::class, 'index'])->name('repeatIntervals.index');
 
     // Editing, deleting, publishing and cancelling an event or its dates are checked by EventPolicy's
     // update, delete, publish and cancel against the event's own FIR: in the controller or, where

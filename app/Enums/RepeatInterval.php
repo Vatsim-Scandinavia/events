@@ -62,4 +62,33 @@ enum RepeatInterval: string
             default => true,
         };
     }
+
+    /**
+     * The intervals offered for a first date (in the event's time zone), in words, for the form's picker.
+     *
+     * @param  CarbonImmutable  $first
+     * @return list<array{value: string, label: string}>
+     */
+    public static function optionsFor(CarbonImmutable $first): array
+    {
+        return array_values(array_map(
+            fn (self $interval) => ['value' => $interval->value, 'label' => $interval->describe($first) ?? 'Doesn’t repeat'],
+            array_filter(self::cases(), fn (self $interval) => $interval->fits($first)),
+        ));
+    }
+
+    /**
+     * This interval if it fits the first date, else the closest one that does: a monthly
+     * interval swaps for the other monthly one when that fits, and anything else stops repeating.
+     */
+    public function closestFitting(CarbonImmutable $first): self
+    {
+        if ($this->fits($first)) {
+            return $this;
+        }
+
+        $other = $this === self::MonthlyWeekday ? self::MonthlyLastWeekday : self::MonthlyWeekday;
+
+        return $other->fits($first) ? $other : self::None;
+    }
 }

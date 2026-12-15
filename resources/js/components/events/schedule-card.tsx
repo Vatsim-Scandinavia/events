@@ -1,13 +1,19 @@
 import { DatePicker, DateTimePicker } from '@/components/events/date-inputs';
 import { errorFor, type EventForm } from '@/components/events/event-form';
-import { ScheduleWarnings, useSchedulePreview, type RepeatEnds } from '@/components/events/schedule';
+import {
+    ScheduleWarnings,
+    useRepeatIntervals,
+    useSchedulePreview,
+    type RepeatEnds,
+} from '@/components/events/schedule';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Field, FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { TimezoneSelect } from '@/components/timezone-select';
-import { addDays, daysBetween, fitting, MAX_DATES, options as repeatOptions, type RepeatInterval } from '@/lib/repeat';
+import { addDays, daysBetween } from '@/lib/repeat';
 import { describeTimezone } from '@/lib/time';
+import type { RepeatInterval } from '@/types/enums';
 import type { EditableEvent } from '@/types/event';
 
 // When the event takes place: its first date, time zone and how it repeats, with warnings about
@@ -16,6 +22,7 @@ export function ScheduleCard({
     form,
     event,
     timezones,
+    maxDates,
     today,
     schedule,
     checkFailed,
@@ -23,6 +30,8 @@ export function ScheduleCard({
     form: EventForm;
     event: EditableEvent | null;
     timezones: string[];
+    // The most dates a series that ends can have (EventSchedule::MaxDates).
+    maxDates: number;
     // The earliest date the event can start on.
     today: string;
     schedule: ReturnType<typeof useSchedulePreview>;
@@ -37,13 +46,16 @@ export function ScheduleCard({
     const firstDate = event?.startsAt.split(' ')[0];
     const underWay = event !== null && event.dates.some((date) => date.hasStarted && date.date === firstDate);
 
+    const repeatOptions = useRepeatIntervals(data.start_date, data.repeats, (closest) =>
+        form.setData('repeats', closest),
+    );
+
     // Moving the start moves the end with it, so the length stays the same.
     const pickStartDate = (day: string) =>
         form.setData((values) => ({
             ...values,
             start_date: day,
             end_date: addDays(day, daysBetween(values.start_date, values.end_date)),
-            repeats: fitting(values.repeats, day),
             repeat_until: values.repeat_until < day ? addDays(day, 8 * 7) : values.repeat_until,
         }));
 
@@ -100,9 +112,10 @@ export function ScheduleCard({
                         <NativeSelect
                             aria-label="Repeats"
                             value={data.repeats}
+                            disabled={repeatOptions.length === 0}
                             onChange={(e) => form.setData('repeats', e.target.value as RepeatInterval)}
                         >
-                            {repeatOptions(data.start_date).map((option) => (
+                            {repeatOptions.map((option) => (
                                 <option key={option.value} value={option.value}>
                                     {option.label}
                                 </option>
@@ -131,7 +144,7 @@ export function ScheduleCard({
                                             type="number"
                                             aria-label="Number of dates"
                                             min={2}
-                                            max={MAX_DATES}
+                                            max={maxDates}
                                             className="w-20"
                                             value={data.repeat_count}
                                             onChange={(e) => form.setData('repeat_count', Number(e.target.value))}
