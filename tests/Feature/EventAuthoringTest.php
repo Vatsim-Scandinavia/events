@@ -119,12 +119,13 @@ class EventAuthoringTest extends TestCase
     }
 
     /**
-     * Runs every queued job, including those waiting for more changes.
+     * Runs every queued job, including those waiting for more changes. Without a memory limit: the
+     * worker runs inside PHPUnit, so it would count what every earlier test has used against its own.
      */
     private function work(): void
     {
         $this->travel(10)->seconds();
-        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
+        $this->artisan('queue:work', ['connection' => 'database', '--stop-when-empty' => true, '--sleep' => 0, '--memory' => 0])->assertSuccessful();
     }
 
     /**
