@@ -1,125 +1,190 @@
 # VATSIM Event Hub
 
-An event hub for a single VATSIM vACC: pilots find events, controllers staff them, and staff plan them.
+Where a single vACC plans, publishes and staffs its VATSIM events.
 
-## People and sign-in
+## Language
 
-**Member**:
-A person on the VATSIM network, known by their CID.
-_Avoid_: VATSIM user, pilot (as a generic word for a person)
+### The Hub
 
-**Account**:
-The Hub's own record of a Member, created the first time they sign in.
-_Avoid_: Profile, user record
+**Hub**:
+The single application a vACC hosts to run its events. One Hub belongs to exactly one vACC.
+_Avoid_: Site, installation, portal, app
 
-**Sign-in Provider**:
-A service that vouches for a Member's CID when they sign in: VATSIM Connect or VATSCA Handover. A Hub offers every one it has set up, though one is recommended.
-_Avoid_: Auth provider, OAuth server, SSO
+**vACC**:
+The VATSIM organisation that hosts the Hub, and controls the airspace of one or more FIRs.
 
-**Member Details**:
-What a Sign-in Provider says about a Member that the Hub keeps on their Account: name, first name, email, rating and subdivision.
-_Avoid_: VATSIM details, profile data
-
-## Roles and permissions
-
-**Permission**:
-One thing a Role can allow: managing events, managing staffing, viewing all events, or managing users.
-
-**Role**:
-A named set of Permissions. Every Hub has Administrator, Event Staff and vACC Staff; admins can add more.
-
-**Role Assignment**:
-An Account holding a Role, either Hub-wide or in one FIR.
-_Avoid_: User role
+**FIR**:
+A Flight Information Region the vACC covers.
+_Avoid_: Area
 
 **Hub-wide**:
-Applying in every FIR, as opposed to in one FIR.
-_Avoid_: Global
+Applying to every FIR on the Hub, rather than to a single one.
+_Avoid_: Across the hub, global
 
-**Administrator**:
-The Role that allows everything, everywhere, including running the Hub's own settings. Always Hub-wide, and the Hub always has at least one.
-_Avoid_: Admin (as a role name), super-admin
+### People
+
+**VATSIM member**:
+Anyone with a VATSIM CID, whether or not they have ever signed in to the Hub. Always written in full.
+_Avoid_: Member
+
+**Visitor**:
+Someone browsing the Hub without signing in. Not a visiting controller, who comes from another vACC to control here.
+_Avoid_: Guest
+
+**User**:
+Anyone who has signed in to the Hub. A User can be several of the below at once, such as both Staff and a Controller.
+_Avoid_: Account, member
 
 **Controller**:
-An Account that may staff events (book shifts, show interest, be rostered), Hub-wide or in a FIR. Being a Controller is not a Role.
+A User with Controller Access, so they may control within the vACC in one or more of its FIRs. Includes visiting controllers who have been given it.
 
-**Controller Grant**:
-A stored decision that an Account is a Controller Hub-wide or in one FIR, given by hand or by the Controller Source.
+**Controller Access**:
+A User's right to control, either Hub-wide or in one FIR. It is **automatic** when it follows from their Controller Rating or the Control Center roster, and **manual** when given by a User with permission.
+_Avoid_: Controller Rule, Controller Grant, Controller Source
 
-**Controller Rule**:
-A switchable rule that makes every Member rated S1 or above in the vACC's subdivision a Controller, Hub-wide.
+**Controller Rating**:
+A VATSIM member's rating for controlling, such as S1 or C1.
+_Avoid_: Rating (on its own)
 
-**Controller Source**:
-An Integration that decides who is a Controller, such as Control Center's roster. While it is in charge, the Controller Rule steps aside.
+**Endorsement**:
+Extra permission to control a certain position or area, as recorded in Control Center.
 
 **Pilot**:
-An Account with no Role that is not a Controller anywhere.
+A User with a Pilot Rating of P0 or higher. A Pilot can be a Controller too.
 
-## Events and staffing
+**Pilot Rating**:
+A VATSIM member's rating for flying, such as P0 or P1.
+_Avoid_: Rating (on its own)
+
+**Staff**:
+A User who is part of the vACC's staff team. Says nothing about what they may do on the Hub, which their Roles decide.
+
+**Administrator**:
+A User with administrative privileges Hub-wide, such as a member of the vACC's tech department.
+_Avoid_: Admin
+
+**Role**:
+A named set of permissions a User holds, either Hub-wide or in one FIR. Describe what someone may do by their permissions, not by naming a specific Role.
+
+### Events
+
+**Event**:
+Something the vACC invites pilots and controllers to, with its own name, description and ATC Positions. Takes place at one or more airports, on one or more Occurrences.
+
+**Owning FIR**:
+The one FIR that has ownership of an Event. An Event can involve several FIRs, but always has exactly one Owning FIR, which decides who can manage it.
+
+**Participating FIR**:
+Any other FIR involved in an Event. Its Controllers can staff the Event, but it has no say in who can manage it.
 
 **Occurrence**:
-One date of an Event, with its own start and end. An Event that repeats has many.
-_Avoid_: Date (as a noun for the record), instance, session
+One date an Event takes place on. Shifts and Rosters belong to an Occurrence, not to the Event. Interface text may say "date" instead.
+_Avoid_: Instance, session
 
-**Roster**:
-Who works which position during one Occurrence.
+**Repeating Event**:
+An Event with more than one Occurrence, laid out by a repeat rule.
+_Avoid_: Series, recurring event
+
+**Draft**:
+An Event that hasn't been published yet, so only those with permission can see it.
+_Avoid_: Hidden, unpublished event
+
+**Published**:
+An Event that everyone can see. It can't become a Draft again.
+
+**Cancelled**:
+An Event or a single Occurrence that won't take place. Its Staffing is kept, so it can be **Restored**. Not the same as deleted, which is permanent.
+_Avoid_: Called off, archived
+
+**Slot**:
+A reserved arrival or departure for a Pilot at an Event. Never a Controller's time on an ATC Position, which is a Shift.
+
+### Staffing
+
+**Staffing**:
+The arrangement of which Controllers cover an Event's ATC Positions. Controllers "staff" an Event; Users with permission to manage Staffing "plan" it.
+
+**Staffing Mode**:
+How an Event's Shifts get their Controllers: Open Booking, Open Interest, or none when the Event isn't staffed through the Hub.
+
+**Open Booking**:
+The Staffing Mode where Controllers book Shifts themselves, first come, first served.
+_Avoid_: Pre-defined shifts
+
+**Open Interest**:
+The Staffing Mode where Controllers show Staffing Interest and are then assigned Shifts.
+
+**ATC Position**:
+A position a Controller can staff, identified by its callsign, such as EKCH_TWR.
+_Avoid_: Position (on its own), station, sector
+
+**ATC Position Catalogue**:
+The Hub's list of known ATC Positions to pick from when planning Staffing.
+
+**Section**:
+A labelled group in an Event's list of ATC Positions.
 
 **Shift**:
-A stretch of time on one position that staff set up for an Event staffed through Shifts, repeated on each of its Occurrences.
+A stretch of time on an ATC Position on one Occurrence, covered by at most one Controller. The Controller either **books** it or is **assigned** to it, depending on the Staffing Mode.
+_Avoid_: Roster Entry, slot
+
+**Roster**:
+All the Shifts on one Occurrence: who works which ATC Position, and when. Say "publish the Roster" or "publish the Event", never only "publish"; unlike an Event, a Roster can be unpublished.
 
 **Shift Booking**:
-A Controller taking a Shift on one Occurrence. It puts them on the Roster at once, first come, first served.
-_Avoid_: Reservation, signup
-
-**Roster Entry**:
-A Controller placed by staff on a position for part of an Occurrence of an Event staffed through Open Interest. Controllers see it only once the Roster is published.
-
-**Published Roster**:
-A Roster from Staffing Interest that staff have made visible to everyone. Until then, only staff see it, and Staffing Interest for that Occurrence is still waiting for an answer.
+A Controller booking a Shift for themselves. Being assigned a Shift is not a booking.
+_Avoid_: Booking (on its own)
 
 **Staffing Interest**:
-A Controller's request to work an Occurrence of an Event staffed through Open Interest: which positions they'd like and their Availability, for staff to build the Roster from. Showing interest doesn't put anyone on the Roster.
-_Avoid_: Signup, application, booking (that is a Shift Booking)
+A Controller's wish to staff an Occurrence: the ATC Positions they want and their Availability.
+They can **withdraw** it later.
+_Avoid_: Application, sign-up
 
 **Availability**:
-The stretches of time during one Occurrence a Controller says they can work, given as part of their Staffing Interest.
-_Avoid_: Interest window (that is when Staffing Interest can be shown), slot
+When a Controller is free to control during an Occurrence.
+_Avoid_: Window
 
-**Staffing change**:
-A write that changes who works which position when, on one or more Occurrences: a Shift Booking made or cancelled, the staffing plan saved, a Roster published or unpublished, the staffing mode switched, an Event published, or Occurrences added, moved, cancelled, restored or removed. Integrations follow every one.
-_Avoid_: Staffing update, roster change (a Roster is only one part of it)
+**Interest Period**:
+When Controllers can show Staffing Interest in an Occurrence.
+_Avoid_: Window
 
-## Discord
+### Integrations
 
-**Hub message**:
-A message the Hub posts in Discord and keeps up to date: an Announcement, a Reminder or a Roster message.
-_Avoid_: Discord message (that is any message in a channel, including what people write)
+**Integration**:
+A connection to one external system, such as Control Center or Discord, that can be switched on for the whole Hub.
+_Avoid_: Plugin, connector
 
-**Roster channel**:
-A text channel in the vACC's Discord server that belongs to exactly one Event and keeps the Roster of its next Occurrence, plus any coordination about that Occurrence.
-_Avoid_: Staffing channel, event channel
+**Integration Feature**:
+One job an Integration can do, switched on separately.
 
-**Roster message**:
-The Hub's one message in a Roster channel, showing the Roster of the Event's next Occurrence that isn't cancelled.
+**Sync**:
+One run of an Integration Feature bringing data in from its external system.
+_Avoid_: Import
 
-**Clearing**:
-Removing every message from a Roster channel except pinned messages and the Roster message, once an Occurrence that wasn't cancelled has ended.
-_Avoid_: Reset, purge, cleanup
+**Held Sync**:
+A Sync that changed nothing because it would have removed suspiciously much, and is waiting for an Administrator to approve it.
 
-**Events channel**:
-The one Hub-wide text channel in the vACC's Discord server where Announcements and Reminders are posted.
+**Control Center roster**:
+Control Center's list of who is active as a controller, used to determine who may control within the vACC and each of its FIRs. Always written in full, as it has nothing to do with an Occurrence's Roster.
+
+**Events Channel**:
+The one Discord channel where the Hub posts news about all Events.
+
+**Roster Channel**:
+An Event's own Discord channel, showing its Roster Message. Belongs to exactly one Event.
+
+**Discord Message**:
+A message the Hub posts and keeps up to date in Discord: an Announcement, a Reminder or a Roster Message. The Hub **removes** it once it's no longer relevant.
+_Avoid_: Hub message
 
 **Announcement**:
-The Hub's one message in the Events channel for an Event, kept up to date with what it shows until it is Withdrawn.
-_Avoid_: Event post, published message
+The Discord Message in the Events Channel posted when an Event is published.
 
 **Reminder**:
-The Hub's message in the Events channel shortly before one Occurrence starts, pinging the Event notification role. Cancelled Occurrences get none.
-_Avoid_: Notification, alert
+The Discord Message in the Events Channel posted shortly before an Occurrence starts.
 
-**Event notification role**:
-The one Discord role whose members want a ping before each Occurrence.
+**Roster Message**:
+The Discord Message in a Roster Channel showing the Roster of the Event's next Occurrence.
 
-**Withdrawing**:
-Deleting a Hub message once there is nothing left for it to show: an Announcement or Reminder that no longer points at anything still to come, an Announcement up long enough to go stale, or a Roster message whose Event no longer has a Roster channel. An Announcement or Reminder that staff delete in Discord counts as Withdrawn and is never posted again; a Roster message comes back.
-_Avoid_: Clearing (that removes what people wrote in a Roster channel), purge
+**Clearing**:
+Emptying a Roster Channel after an Occurrence has ended, leaving only pinned messages and the Roster Message.
