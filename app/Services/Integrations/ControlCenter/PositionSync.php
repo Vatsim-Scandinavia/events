@@ -2,7 +2,7 @@
 
 namespace App\Services\Integrations\ControlCenter;
 
-use App\Models\CataloguePosition;
+use App\Models\CatalogueAtcPosition;
 use App\Services\Integrations\Feature;
 use App\Services\Integrations\Syncable;
 use App\Services\Integrations\SyncContext;
@@ -60,7 +60,7 @@ class PositionSync extends Feature implements Syncable
             ];
         }
 
-        $existing = CataloguePosition::query()->where('integration', $this->integrationKey())->get()->keyBy('callsign');
+        $existing = CatalogueAtcPosition::query()->where('integration', $this->integrationKey())->get()->keyBy('callsign');
         $removing = $existing->keys()->diff(array_keys($listed));
         $warnings = $skipped === [] ? [] : ['Skipped positions that aren’t callsigns: '.implode(', ', $skipped).'.'];
 
@@ -71,13 +71,13 @@ class PositionSync extends Feature implements Syncable
             );
         }
 
-        CataloguePosition::query()->where('integration', $this->integrationKey())->whereIn('callsign', $removing)->delete();
+        CatalogueAtcPosition::query()->where('integration', $this->integrationKey())->whereIn('callsign', $removing)->delete();
 
         $added = 0;
         $updated = 0;
 
         foreach ($listed as $callsign => $details) {
-            $position = $existing->get($callsign) ?? new CataloguePosition(['callsign' => $callsign, 'integration' => $this->integrationKey()]);
+            $position = $existing->get($callsign) ?? new CatalogueAtcPosition(['callsign' => $callsign, 'integration' => $this->integrationKey()]);
             $position->fill($details);
 
             if ($position->exists) {
@@ -88,7 +88,7 @@ class PositionSync extends Feature implements Syncable
             }
 
             // Taken over from another Integration, if one had it.
-            CataloguePosition::query()->where('callsign', $callsign)->delete();
+            CatalogueAtcPosition::query()->where('callsign', $callsign)->delete();
             $position->save();
             $added++;
         }
@@ -98,7 +98,7 @@ class PositionSync extends Feature implements Syncable
 
     public function switchedOff(): void
     {
-        CataloguePosition::query()->where('integration', $this->integrationKey())->delete();
+        CatalogueAtcPosition::query()->where('integration', $this->integrationKey())->delete();
     }
 
     private function integrationKey(): string

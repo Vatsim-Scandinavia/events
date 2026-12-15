@@ -29,7 +29,7 @@ type SiteSettingsProps = {
     // Each App\Enums\Theme, with its name.
     themes: { value: string; label: string }[];
     // The Integration feature deciding Controller Access instead, if one is.
-    controllerSource: string | null;
+    controllerAccessSource: string | null;
     // Who would no longer be able to staff events if Controller Access by Controller Rating were switched off.
     controllersOnlyByRule: number;
 };
@@ -38,7 +38,7 @@ export default function SiteSettings({
     settings,
     locked,
     themes,
-    controllerSource,
+    controllerAccessSource,
     controllersOnlyByRule,
 }: SiteSettingsProps) {
     const form = useForm({
@@ -147,10 +147,10 @@ export default function SiteSettings({
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-2">
-                        {controllerSource && (
+                        {controllerAccessSource && (
                             <p className="rounded-lg bg-muted px-3 py-2 text-sm">
-                                {controllerSource} decides who has automatic Controller Access, so this is set aside.
-                                Change it on the{' '}
+                                {controllerAccessSource} decides who has automatic Controller Access, so this is set
+                                aside. Change it on the{' '}
                                 <Link href="/admin/integrations" className="font-medium underline underline-offset-4">
                                     Integrations
                                 </Link>{' '}
@@ -161,7 +161,7 @@ export default function SiteSettings({
                             <Checkbox
                                 id="auto-controller"
                                 className="mt-0.5"
-                                disabled={!!controllerSource}
+                                disabled={!!controllerAccessSource}
                                 checked={data.auto_controller}
                                 onCheckedChange={(checked) => form.setData('auto_controller', checked === true)}
                             />

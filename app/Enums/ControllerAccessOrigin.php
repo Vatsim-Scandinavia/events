@@ -7,8 +7,8 @@ namespace App\Enums;
  * manual, given by a User with permission. The feature only ever changes automatic Controller
  * Access; manual Controller Access is never touched by it.
  */
-enum ControllerGrantOrigin: string
+enum ControllerAccessOrigin: string
 {
-    case Source = 'source';
-    case Hand = 'hand';
+    case Automatic = 'source';
+    case Manual = 'hand';
 }

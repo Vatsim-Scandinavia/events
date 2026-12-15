@@ -69,7 +69,7 @@ class PushBookings implements ShouldBeUniqueUntilProcessing, ShouldQueue
 
         foreach ($pushed as $key => $booking) {
             if (! $wanted->has($key)) {
-                $this->withdraw($api, $booking);
+                $this->remove($api, $booking);
             }
         }
 
@@ -86,7 +86,7 @@ class PushBookings implements ShouldBeUniqueUntilProcessing, ShouldQueue
      * Delete it in Control Center, unless it has started: then it's history, and Control Center
      * keeps it.
      */
-    private function withdraw(ControlCenterApi $api, PushedBooking $booking): void
+    private function remove(ControlCenterApi $api, PushedBooking $booking): void
     {
         if ($booking->isUpstream() && $booking->starts_at->isFuture()) {
             try {

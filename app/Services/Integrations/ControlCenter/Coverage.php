@@ -3,7 +3,7 @@
 namespace App\Services\Integrations\ControlCenter;
 
 use App\Enums\ControllerRating;
-use App\Models\ControlCenter\Member;
+use App\Models\ControlCenter\VatsimMember;
 
 /**
  * Whether Control Center's roster says a controller may work a position in a FIR, as precisely
@@ -35,7 +35,7 @@ class Coverage
      * Controller Access, so there's nothing to say. The note is always shown next to the position,
      * so it leads with what the position needs and leaves out the callsign.
      */
-    public function problem(?Member $member, string $callsign, string $firIcao): ?string
+    public function problem(?VatsimMember $member, string $callsign, string $firIcao): ?string
     {
         $required = self::Required[strtoupper((string) str($callsign)->afterLast('_'))] ?? null;
 
@@ -70,7 +70,7 @@ class Coverage
         return "Not active in {$firIcao} in Control Center, and no visiting endorsement for it.";
     }
 
-    private function hasSolo(Member $member, string $callsign): bool
+    private function hasSolo(VatsimMember $member, string $callsign): bool
     {
         return collect($member->endorsements['solo'] ?? [])->contains(fn (mixed $endorsement) => is_array($endorsement)
             && in_array(strtoupper($callsign), array_map(fn (mixed $position) => strtoupper((string) $position), (array) ($endorsement['positions'] ?? [])), true));

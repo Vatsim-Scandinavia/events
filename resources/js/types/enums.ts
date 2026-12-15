@@ -1,7 +1,7 @@
 // Generated from app/Enums by `php artisan typescript:enums`. Edit the enums, not this file.
 
-// App\Enums\ControllerGrantOrigin
-export type ControllerGrantOrigin = 'source' | 'hand';
+// App\Enums\ControllerAccessOrigin
+export type ControllerAccessOrigin = 'source' | 'hand';
 
 // App\Enums\ControllerRating
 export type ControllerRating = -1 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;

@@ -42,7 +42,7 @@ export type StaffingPosition = {
 };
 
 // A known position from the ATC Position Catalogue, suggested when staff add a position.
-export type CataloguePosition = {
+export type CatalogueAtcPosition = {
     callsign: string;
     name: string | null;
     frequency: string | null;

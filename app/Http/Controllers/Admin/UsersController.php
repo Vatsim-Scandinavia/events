@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\ControllerGrantOrigin;
+use App\Enums\ControllerAccessOrigin;
 use App\Http\Controllers\Controller;
-use App\Models\ControllerGrant;
+use App\Models\ControllerAccess;
 use App\Models\Fir;
 use App\Models\Role;
 use App\Models\RoleAssignment;
@@ -154,15 +154,15 @@ class UsersController extends Controller
             'administrator' => $authorization->isAdministrator($user),
             'byRule' => $controllers->ruleApplies($user),
             'ruleInCharge' => $controllers->ruleIsInCharge(),
-            'source' => $source?->controllerSourceName(),
+            'source' => $source?->controllerAccessSourceName(),
             // Hub-wide first, then by FIR.
-            'grants' => $user->controllerGrants()->with('fir')->get()
-                ->sortBy(fn (ControllerGrant $grant) => $grant->fir?->icao ?? '')
-                ->map(fn (ControllerGrant $grant) => [
-                    'id' => $grant->id,
-                    'fir' => $grant->fir ? ['icao' => $grant->fir->icao, 'name' => $grant->fir->name] : null,
-                    'fromSource' => $grant->origin === ControllerGrantOrigin::Source,
-                    'canRemove' => $grant->origin === ControllerGrantOrigin::Hand && $actor->can('delete', $grant),
+            'access' => $user->controllerAccesses()->with('fir')->get()
+                ->sortBy(fn (ControllerAccess $access) => $access->fir?->icao ?? '')
+                ->map(fn (ControllerAccess $access) => [
+                    'id' => $access->id,
+                    'fir' => $access->fir ? ['icao' => $access->fir->icao, 'name' => $access->fir->name] : null,
+                    'automatic' => $access->origin === ControllerAccessOrigin::Automatic,
+                    'canRemove' => $access->origin === ControllerAccessOrigin::Manual && $actor->can('delete', $access),
                 ])
                 ->values(),
             'grantableIn' => $this->placesToMakeController($actor, $firs),
@@ -170,7 +170,7 @@ class UsersController extends Controller
     }
 
     /**
-     * Where the ControllerGrant policy lets the signed-in user give someone manual Controller
+     * Where the ControllerAccess policy lets the signed-in user give someone manual Controller
      * Access: Hub-wide (null), then the FIRs (by id), in that order.
      *
      * @param  User  $actor  The signed-in user.
@@ -180,7 +180,7 @@ class UsersController extends Controller
     private function placesToMakeController(User $actor, Collection $firs): array
     {
         return collect([null, ...$firs->all()])
-            ->filter(fn (?Fir $fir) => $actor->can('create', [ControllerGrant::class, $fir]))
+            ->filter(fn (?Fir $fir) => $actor->can('create', [ControllerAccess::class, $fir]))
             ->map(fn (?Fir $fir) => $fir?->id)
             ->values()
             ->all();

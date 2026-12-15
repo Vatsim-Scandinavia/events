@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ControllerGrantOrigin;
+use App\Enums\ControllerAccessOrigin;
 use App\Enums\Permission;
-use App\Models\ControllerGrant;
+use App\Models\ControllerAccess;
 use App\Models\Fir;
 use App\Models\IntegrationRun;
 use App\Models\IntegrationSetting;
@@ -74,8 +74,8 @@ class UpgradeFromReleaseCandidatesTest extends TestCase
 
         $this->upgrade();
 
-        $grant = ControllerGrant::query()->sole();
-        $this->assertSame([1000001, $this->copenhagen->id, ControllerGrantOrigin::Hand], [$grant->user_id, $grant->fir_id, $grant->origin]);
+        $access = ControllerAccess::query()->sole();
+        $this->assertSame([1000001, $this->copenhagen->id, ControllerAccessOrigin::Manual], [$access->user_id, $access->fir_id, $access->origin]);
         $this->assertDatabaseMissing('roles', ['name' => 'Controller']);
         $this->assertDatabaseEmpty('role_assignments');
     }
@@ -90,8 +90,8 @@ class UpgradeFromReleaseCandidatesTest extends TestCase
 
         $this->upgrade();
 
-        $grant = ControllerGrant::query()->sole();
-        $this->assertSame([1000001, null, ControllerGrantOrigin::Source], [$grant->user_id, $grant->fir_id, $grant->origin]);
+        $access = ControllerAccess::query()->sole();
+        $this->assertSame([1000001, null, ControllerAccessOrigin::Automatic], [$access->user_id, $access->fir_id, $access->origin]);
     }
 
     public function test_controller_roles_given_automatically_are_dropped_while_the_integration_has_not_decided(): void
@@ -164,7 +164,7 @@ class UpgradeFromReleaseCandidatesTest extends TestCase
         $this->upgrade();
 
         $this->assertSame([$user->id], User::query()->pluck('id')->all());
-        $this->assertSame(ControllerGrantOrigin::Hand, ControllerGrant::query()->sole()->origin);
+        $this->assertSame(ControllerAccessOrigin::Manual, ControllerAccess::query()->sole()->origin);
         $this->assertEquals($roles, DB::table('roles')->get());
         $this->assertSame(2, $user->roleAssignments()->count());
     }

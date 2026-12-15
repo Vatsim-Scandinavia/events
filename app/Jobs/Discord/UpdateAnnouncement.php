@@ -39,7 +39,7 @@ class UpdateAnnouncement implements ShouldBeUniqueUntilProcessing, ShouldQueue
         $event = Event::query()->find($this->eventId);
 
         if ($event === null) {
-            $announcement->withdraw();
+            $announcement->remove();
             $announcement->delete();
 
             return;
@@ -49,7 +49,7 @@ class UpdateAnnouncement implements ShouldBeUniqueUntilProcessing, ShouldQueue
         $isStale = $announcement->announced_at !== null && $announcement->announced_at->addDays($feature->staleLimitDays())->lessThanOrEqualTo(now());
 
         if ($next === null || $isStale) {
-            $announcement->withdraw();
+            $announcement->remove();
 
             return;
         }

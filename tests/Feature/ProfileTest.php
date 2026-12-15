@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\ControllerRating;
 use App\Enums\NameDisplay;
-use App\Models\ControllerGrant;
+use App\Models\ControllerAccess;
 use App\Models\Fir;
 use App\Models\User;
 use App\Services\Auth\RoleAssignments;
@@ -55,7 +55,7 @@ class ProfileTest extends TestCase
         app(RoleAssignments::class)->give($user, Roles::VaccStaff);
         app(RoleAssignments::class)->give($user, Roles::EventStaff, $polaris);
         app(RoleAssignments::class)->give($user, Roles::EventStaff, $copenhagen);
-        ControllerGrant::factory()->for($user)->fromSource()->in($copenhagen)->create();
+        ControllerAccess::factory()->for($user)->automatic()->in($copenhagen)->create();
 
         $this->actingAs($user)->get('/profile')->assertInertia(fn (Assert $page) => $page
             ->where('details', ['name' => 'Jane Doe', 'cid' => 1000009, 'rating' => 'S2', 'subdivision' => 'SCA'])

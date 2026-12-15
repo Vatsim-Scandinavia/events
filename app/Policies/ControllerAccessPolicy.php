@@ -2,7 +2,7 @@
 
 namespace App\Policies;
 
-use App\Models\ControllerGrant;
+use App\Models\ControllerAccess;
 use App\Models\Fir;
 use App\Models\User;
 use App\Services\Auth\Authorization;
@@ -17,7 +17,7 @@ use Illuminate\Auth\Access\Response;
  * for them (Controller Access is held once in each place, and automatic Controller Access isn't
  * managed by hand) live in App\Services\Auth\Controllers.
  */
-class ControllerGrantPolicy
+class ControllerAccessPolicy
 {
     public function __construct(private Authorization $authorization) {}
 
@@ -32,9 +32,9 @@ class ControllerGrantPolicy
     /**
      * Take the Controller Access away where it applies.
      */
-    public function delete(User $user, ControllerGrant $controllerGrant): Response
+    public function delete(User $user, ControllerAccess $controllerAccess): Response
     {
-        return $this->mayGiveOrTakeAway($user, $controllerGrant->fir);
+        return $this->mayGiveOrTakeAway($user, $controllerAccess->fir);
     }
 
     private function mayGiveOrTakeAway(User $user, ?Fir $fir): Response

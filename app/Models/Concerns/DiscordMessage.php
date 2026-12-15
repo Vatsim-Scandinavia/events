@@ -4,7 +4,7 @@ namespace App\Models\Concerns;
 
 use App\Exceptions\ConnectionFailed;
 use App\Exceptions\Discord\WebhookRefused;
-use App\Jobs\Discord\WithdrawMessage;
+use App\Jobs\Discord\RemoveMessage;
 use App\Models\Discord\Announcement;
 use App\Models\Discord\Reminder;
 use App\Services\Integrations\Discord\Discord;
@@ -21,7 +21,7 @@ use App\Services\Integrations\Discord\Webhook;
  * @property ?string $rendered_hash
  * @property ?string $failure
  */
-trait HubMessage
+trait DiscordMessage
 {
     /**
      * Posts the message, or edits it when what it shows has changed. One posted through another
@@ -52,7 +52,7 @@ trait HubMessage
      *
      * @throws ConnectionFailed to try again later
      */
-    public function withdraw(): void
+    public function remove(): void
     {
         try {
             $this->deleteInDiscord();
@@ -62,7 +62,7 @@ trait HubMessage
             throw $failed;
         }
 
-        $this->forget(withdrawn: ! $this->repostsWhenDeletedInDiscord());
+        $this->forget(forGood: ! $this->repostsWhenDeletedInDiscord());
         $this->save();
     }
 
@@ -70,10 +70,10 @@ trait HubMessage
      * Forgets the message now, once nothing will keep it up to date, and deletes it in Discord
      * through a queued job that keeps trying for as long as an outage could last.
      */
-    public function withdrawLater(): void
+    public function removeLater(): void
     {
         if ($this->message_id !== null) {
-            WithdrawMessage::dispatch((string) $this->posted_webhook, $this->message_id)->afterCommit();
+            RemoveMessage::dispatch((string) $this->posted_webhook, $this->message_id)->afterCommit();
         }
 
         $this->delete();
@@ -115,7 +115,7 @@ trait HubMessage
 
         if ($this->isPostedThroughAnotherWebhook($webhook)) {
             $this->deleteInDiscord();
-            $this->forget(withdrawn: false);
+            $this->forget(forGood: false);
             $this->save();
         }
 
@@ -166,7 +166,7 @@ trait HubMessage
     {
         $reposts = $this->repostsWhenDeletedInDiscord();
 
-        $this->forget(withdrawn: ! $reposts);
+        $this->forget(forGood: ! $reposts);
 
         if (! $reposts) {
             $this->save();
@@ -222,11 +222,11 @@ trait HubMessage
     /**
      * Forgets the posted message, unsaved. One removed for good is never posted again.
      */
-    private function forget(bool $withdrawn): void
+    private function forget(bool $forGood): void
     {
         $this->fill(['posted_webhook' => null, 'message_id' => null, 'rendered_hash' => null, 'failure' => null]);
 
-        if ($withdrawn) {
+        if ($forGood) {
             $this->fill(['withdrawn_at' => now()]);
         }
     }

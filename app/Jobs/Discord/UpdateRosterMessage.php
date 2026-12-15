@@ -40,14 +40,14 @@ class UpdateRosterMessage implements ShouldBeUniqueUntilProcessing, ShouldQueue
         $event = Event::query()->find($this->eventId);
 
         if ($event === null) {
-            $message->withdraw();
+            $message->remove();
             $message->delete();
 
             return;
         }
 
         if ($message->webhook === null) {
-            $message->withdraw();
+            $message->remove();
             // Unless a new webhook was set on the Event meanwhile.
             RosterMessage::query()->whereKey($message->id)->whereNull('webhook')->delete();
 

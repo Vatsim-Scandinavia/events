@@ -10,7 +10,7 @@ use App\Services\Auth\Where;
  * Who may see Users on the admin pages. Anyone who manages users, Hub-wide or in a FIR, may see
  * everyone: a FIR's user managers must find newcomers before they hold any role there. Which roles
  * they may then give or take away is decided by RoleAssignmentPolicy, and which Controller Access
- * by ControllerGrantPolicy.
+ * by ControllerAccessPolicy.
  *
  * Administrators pass every check before these run (see AppServiceProvider).
  */

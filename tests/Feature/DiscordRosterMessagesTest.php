@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Enums\NameDisplay;
 use App\Enums\RepeatInterval;
 use App\Exceptions\ConnectionFailed;
+use App\Jobs\Discord\RemoveMessage;
 use App\Jobs\Discord\UpdateRosterMessage;
-use App\Jobs\Discord\WithdrawMessage;
 use App\Models\Discord\RosterMessage;
 use App\Models\Event;
 use App\Models\EventPosition;
@@ -400,7 +400,7 @@ class DiscordRosterMessagesTest extends TestCase
             'settings' => [],
         ])->assertSessionHasNoErrors();
 
-        $deletion = Queue::pushed(WithdrawMessage::class)->sole();
+        $deletion = Queue::pushed(RemoveMessage::class)->sole();
         $this->assertNull($deletion->tries ?? null);
         $this->assertEquals(now()->addWeek(), $deletion->retryUntil());
 

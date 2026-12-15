@@ -4,7 +4,7 @@ namespace App\Services\Integrations;
 
 use App\Jobs\RunSync;
 use App\Models\IntegrationSetting;
-use App\Services\Auth\ControllerSource;
+use App\Services\Auth\ControllerAccessSource;
 use App\Services\Staffing\StaffingNotes;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Container\Attributes\Scoped;
@@ -59,11 +59,11 @@ class Integrations
      * The feature switched on to decide Controller Access, or null when the rule for Controller
      * Ratings does.
      */
-    public function controllerSource(): ?ControllerSource
+    public function controllerAccessSource(): ?ControllerAccessSource
     {
         foreach ($this->all() as $integration) {
             foreach ($integration->features() as $feature) {
-                if ($feature instanceof ControllerSource && $this->isOn($integration, $feature)) {
+                if ($feature instanceof ControllerAccessSource && $this->isOn($integration, $feature)) {
                     return $feature;
                 }
             }
@@ -238,7 +238,7 @@ class Integrations
 
                 $clash = in_array($otherKey, $feature->conflictsWith(), true)
                     || in_array($key, $other->conflictsWith(), true)
-                    || ($feature instanceof ControllerSource && $other instanceof ControllerSource);
+                    || ($feature instanceof ControllerAccessSource && $other instanceof ControllerAccessSource);
 
                 if ($clash) {
                     $messages[] = "{$feature->name()} can’t be on at the same time as {$otherIntegration->name()}’s {$other->name()}.";

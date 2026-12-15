@@ -33,7 +33,7 @@ class Fir extends Model
     {
         static::deleting(function (Fir $fir) {
             $fir->roleAssignments()->delete();
-            $fir->controllerGrants()->delete();
+            $fir->controllerAccesses()->delete();
         });
         static::saved(fn () => Cache::memo()->forget(VaccIdentity::FirsCacheKey));
         static::deleted(fn () => DB::afterCommit(fn () => Cache::memo()->forget(VaccIdentity::FirsCacheKey)));
@@ -67,10 +67,10 @@ class Fir extends Model
     }
 
     /**
-     * @return HasMany<ControllerGrant, $this>
+     * @return HasMany<ControllerAccess, $this>
      */
-    public function controllerGrants(): HasMany
+    public function controllerAccesses(): HasMany
     {
-        return $this->hasMany(ControllerGrant::class);
+        return $this->hasMany(ControllerAccess::class);
     }
 }

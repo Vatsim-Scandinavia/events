@@ -2,7 +2,7 @@ import type { useConfirm } from '@/components/confirm-dialog';
 import type { TimelineRow } from '@/components/staffing/timeline';
 import type { HubEvent } from '@/types/event';
 import type {
-    CataloguePosition,
+    CatalogueAtcPosition,
     Controller,
     PositionWithShifts,
     RosterEntry,
@@ -23,7 +23,7 @@ export type StaffingPageProps = {
     roster: RosterEntry[];
     controllers: Controller[];
     // Known positions to suggest when adding one; empty unless an Integration fills it.
-    catalogue: CataloguePosition[];
+    catalogue: CatalogueAtcPosition[];
     // What a position's callsign and frequency must look like (StaffingPlan::positionRules), as
     // patterns without delimiters, with the sentence to show when one doesn't.
     positionRules: Record<'callsign' | 'frequency', { pattern: string; message: string }>;

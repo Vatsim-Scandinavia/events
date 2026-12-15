@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use App\Enums\ControllerGrantOrigin;
-use Database\Factories\ControllerGrantFactory;
+use App\Enums\ControllerAccessOrigin;
+use Database\Factories\ControllerAccessFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,10 +12,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * A User's stored Controller Access in one FIR, or Hub-wide when there's no FIR, either automatic
  * or manual. See App\Services\Auth\Controllers.
  */
-class ControllerGrant extends Model
+class ControllerAccess extends Model
 {
-    /** @use HasFactory<ControllerGrantFactory> */
+    /** @use HasFactory<ControllerAccessFactory> */
     use HasFactory;
+
+    protected $table = 'controller_grants';
 
     /**
      * @var list<string>
@@ -28,7 +30,7 @@ class ControllerGrant extends Model
     protected function casts(): array
     {
         return [
-            'origin' => ControllerGrantOrigin::class,
+            'origin' => ControllerAccessOrigin::class,
         ];
     }
 

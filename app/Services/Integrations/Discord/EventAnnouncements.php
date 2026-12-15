@@ -103,7 +103,7 @@ class EventAnnouncements extends Feature
     public function switchedOff(): void
     {
         foreach (Announcement::query()->get() as $announcement) {
-            $announcement->withdrawLater();
+            $announcement->removeLater();
         }
     }
 

@@ -8,8 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Jobs\RunSync;
 use App\Models\IntegrationRun;
 use App\Models\IntegrationSetting;
+use App\Services\Auth\ControllerAccessSource;
 use App\Services\Auth\Controllers;
-use App\Services\Auth\ControllerSource;
 use App\Services\DisplayTime;
 use App\Services\Integrations\Feature;
 use App\Services\Integrations\Integration;
@@ -96,7 +96,7 @@ class IntegrationsController extends Controller
                     'enabled' => in_array($feature->key(), $integrations->savedFeatures($integration), true),
                     'on' => $integrations->isOn($integration, $feature),
                     'syncs' => $feature instanceof Syncable,
-                    'controllerSource' => $feature instanceof ControllerSource,
+                    'controllerAccessSource' => $feature instanceof ControllerAccessSource,
                     'needsAttention' => $integrations->isOn($integration, $feature) ? $feature->needsAttention() : [],
                 ]),
             ],

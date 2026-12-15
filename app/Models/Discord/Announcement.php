@@ -2,7 +2,7 @@
 
 namespace App\Models\Discord;
 
-use App\Models\Concerns\HubMessage;
+use App\Models\Concerns\DiscordMessage;
 use App\Models\Event;
 use App\Services\Integrations\Discord\Discord;
 use Carbon\CarbonImmutable;
@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Announcement extends Model
 {
-    use HubMessage;
+    use DiscordMessage;
 
     protected $table = 'discord_announcements';
 

@@ -22,12 +22,12 @@ type Assignment = {
     canRemove: boolean;
 };
 
-type ControllerGrant = {
+type ControllerAccess = {
     id: number;
     // Null when it applies Hub-wide.
     fir: Fir | null;
     // Automatic: given by an Integration, which also takes it away.
-    fromSource: boolean;
+    automatic: boolean;
     canRemove: boolean;
 };
 
@@ -39,7 +39,7 @@ type ControllerStatus = {
     ruleInCharge: boolean;
     // The Integration deciding Controller Access, if one is.
     source: string | null;
-    grants: ControllerGrant[];
+    access: ControllerAccess[];
     // Where the signed-in user may give it manually: null for Hub-wide, otherwise a FIR's id.
     grantableIn: (number | null)[];
 };
@@ -262,8 +262,8 @@ export default function EditUser({ user, assignments, roles, firs, controller }:
     );
 }
 
-const describeGrant = (grant: ControllerGrant) =>
-    grant.fir ? `Controller Access in ${grant.fir.icao}` : 'Hub-wide Controller Access';
+const describeAccess = (access: ControllerAccess) =>
+    access.fir ? `Controller Access in ${access.fir.icao}` : 'Hub-wide Controller Access';
 
 function ControllerCard({
     user,
@@ -276,7 +276,7 @@ function ControllerCard({
 }) {
     const confirm = useConfirm();
     const { errors } = usePage().props;
-    const taken = controller.grants.map((grant) => grant.fir?.icao ?? null);
+    const taken = controller.access.map((access) => access.fir?.icao ?? null);
     const places = controller.grantableIn.filter((place) => {
         const icao = place === null ? null : (firs.find((fir) => fir.id === place)?.icao ?? null);
 
@@ -286,19 +286,19 @@ function ControllerCard({
 
     function add(event: FormEvent) {
         event.preventDefault();
-        form.post(`/admin/users/${user.id}/controller-grants`, { preserveScroll: true });
+        form.post(`/admin/users/${user.id}/controller-access`, { preserveScroll: true });
     }
 
-    async function remove(grant: ControllerGrant) {
+    async function remove(access: ControllerAccess) {
         const confirmed = await confirm({
-            title: `Remove ${describeGrant(grant)}?`,
+            title: `Remove ${describeAccess(access)}?`,
             description: `${user.name} will no longer be able to staff those events, unless they have Controller Access there some other way.`,
             confirmLabel: 'Remove',
             destructive: true,
         });
 
         if (confirmed) {
-            router.delete(`/admin/users/${user.id}/controller-grants/${grant.id}`, { preserveScroll: true });
+            router.delete(`/admin/users/${user.id}/controller-access/${access.id}`, { preserveScroll: true });
         }
     }
 
@@ -326,23 +326,23 @@ function ControllerCard({
                             </span>
                         </li>
                     )}
-                    {controller.grants.map((grant) => (
-                        <li key={grant.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                    {controller.access.map((access) => (
+                        <li key={access.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                             <span className="flex flex-1 flex-wrap items-center gap-2">
-                                {grant.fir ? (
+                                {access.fir ? (
                                     <span className="flex items-center gap-2 text-sm">
                                         In
                                         <Badge variant="outline" className="font-mono">
-                                            {grant.fir.icao}
+                                            {access.fir.icao}
                                         </Badge>
                                         <span className="text-muted-foreground">
-                                            {grant.fir.name !== grant.fir.icao && grant.fir.name}
+                                            {access.fir.name !== access.fir.icao && access.fir.name}
                                         </span>
                                     </span>
                                 ) : (
                                     <span className="text-sm font-medium">Hub-wide</span>
                                 )}
-                                {grant.fromSource ? (
+                                {access.automatic ? (
                                     <Badge
                                         variant="secondary"
                                         title="Given and taken away by the Integration deciding Controller Access."
@@ -353,19 +353,19 @@ function ControllerCard({
                                     <Badge variant="outline">Manual</Badge>
                                 )}
                             </span>
-                            {grant.canRemove && (
+                            {access.canRemove && (
                                 <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => remove(grant)}
-                                    aria-label={`Remove ${describeGrant(grant)}`}
+                                    onClick={() => remove(access)}
+                                    aria-label={`Remove ${describeAccess(access)}`}
                                 >
                                     <Trash2 />
                                 </Button>
                             )}
                         </li>
                     ))}
-                    {!controller.administrator && !controller.byRule && controller.grants.length === 0 && (
+                    {!controller.administrator && !controller.byRule && controller.access.length === 0 && (
                         <li className="text-sm text-muted-foreground">
                             No Controller Access, so they can’t staff events.
                         </li>

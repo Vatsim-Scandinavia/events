@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ApproveIntegrationRunController;
-use App\Http\Controllers\Admin\ControllerGrantsController;
+use App\Http\Controllers\Admin\ControllerAccessController;
 use App\Http\Controllers\Admin\EventTypesController;
 use App\Http\Controllers\Admin\FirsController;
 use App\Http\Controllers\Admin\IntegrationsController;
@@ -101,14 +101,14 @@ Route::middleware(['auth', 'throttle:signedIn'])->group(function () {
         // Checked by UserPolicy in the controller. Giving and taking away roles and Controller
         // Access also needs seeing the user, checked here so it's refused before the input is
         // validated; where they may do it is decided by RoleAssignmentPolicy and
-        // ControllerGrantPolicy.
+        // ControllerAccessPolicy.
         Route::get('users', [UsersController::class, 'index'])->name('users.index');
         Route::get('users/{user}', [UsersController::class, 'edit'])->name('users.edit');
         Route::middleware('can:view,user')->group(function () {
             Route::post('users/{user}/roles', [RoleAssignmentsController::class, 'store'])->name('users.roles.store');
             Route::delete('users/{user}/roles/{roleAssignment}', [RoleAssignmentsController::class, 'destroy'])->scopeBindings()->name('users.roles.destroy');
-            Route::post('users/{user}/controller-grants', [ControllerGrantsController::class, 'store'])->name('users.controllerGrants.store');
-            Route::delete('users/{user}/controller-grants/{controllerGrant}', [ControllerGrantsController::class, 'destroy'])->scopeBindings()->name('users.controllerGrants.destroy');
+            Route::post('users/{user}/controller-access', [ControllerAccessController::class, 'store'])->name('users.controllerAccess.store');
+            Route::delete('users/{user}/controller-access/{controllerAccess}', [ControllerAccessController::class, 'destroy'])->scopeBindings()->name('users.controllerAccess.destroy');
         });
 
         // Checked by RolePolicy in the controller.

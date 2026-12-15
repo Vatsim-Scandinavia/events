@@ -93,7 +93,7 @@ class UpdateReminders implements ShouldBeUniqueUntilProcessing, ShouldQueue
         }
 
         if ($reminder?->message_id !== null && ! $isDue) {
-            $reminder->withdraw();
+            $reminder->remove();
             $reminder->delete();
 
             return;

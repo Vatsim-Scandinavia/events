@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Enums\IntegrationRunStatus;
 use App\Enums\StaffingMode;
 use App\Jobs\RunSync;
-use App\Models\CataloguePosition;
+use App\Models\CatalogueAtcPosition;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\IntegrationRun;
@@ -52,7 +52,7 @@ class ControlCenterPositionSyncTest extends TestCase
 
         $this->assertSame(
             [['EKCH_APP', 'Copenhagen Approach', '119.800'], ['EKCH_DEL', 'Kastrup Delivery', '119.905'], ['EKCH_TWR', 'Kastrup Tower', '118.105']],
-            CataloguePosition::query()->orderBy('callsign')->get()->map(fn (CataloguePosition $position) => [$position->callsign, $position->name, $position->frequency])->all(),
+            CatalogueAtcPosition::query()->orderBy('callsign')->get()->map(fn (CatalogueAtcPosition $position) => [$position->callsign, $position->name, $position->frequency])->all(),
         );
         $run = $this->lastRun();
         $this->assertSame(IntegrationRunStatus::Succeeded, $run->status);
@@ -68,7 +68,7 @@ class ControlCenterPositionSyncTest extends TestCase
 
         $this->sync();
 
-        $this->assertNull(CataloguePosition::query()->sole()->frequency);
+        $this->assertNull(CatalogueAtcPosition::query()->sole()->frequency);
         $this->assertSame(['Skipped positions that aren’t callsigns: Kastrup.'], $this->lastRun()->warnings);
     }
 
@@ -81,7 +81,7 @@ class ControlCenterPositionSyncTest extends TestCase
 
         $this->assertSame(IntegrationRunStatus::Failed, $this->lastRun()->status);
         $this->assertSame('Control Center sent something the Hub couldn’t read.', $this->lastRun()->message);
-        $this->assertSame(['EKCH_TWR'], CataloguePosition::query()->pluck('callsign')->all());
+        $this->assertSame(['EKCH_TWR'], CatalogueAtcPosition::query()->pluck('callsign')->all());
     }
 
     public function test_a_sync_removing_more_than_the_limit_is_held(): void
@@ -95,10 +95,10 @@ class ControlCenterPositionSyncTest extends TestCase
 
         $this->assertSame(IntegrationRunStatus::Held, $this->lastRun()->status);
         $this->assertSame('It would remove 2 of 3 positions. Check Control Center, or approve to sync anyway.', $this->lastRun()->message);
-        $this->assertSame(3, CataloguePosition::query()->count());
+        $this->assertSame(3, CatalogueAtcPosition::query()->count());
 
         $this->sync(approvedBy: User::factory()->admin()->create()->id);
-        $this->assertSame(['EKCH_TWR'], CataloguePosition::query()->pluck('callsign')->all());
+        $this->assertSame(['EKCH_TWR'], CatalogueAtcPosition::query()->pluck('callsign')->all());
     }
 
     public function test_switching_it_off_empties_the_catalogue(): void
@@ -114,7 +114,7 @@ class ControlCenterPositionSyncTest extends TestCase
             'settings' => ['url' => 'https://cc.example', 'token' => '', 'areas' => 'denmark = EKDK'],
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame(0, CataloguePosition::query()->count());
+        $this->assertSame(0, CatalogueAtcPosition::query()->count());
     }
 
     public function test_the_staffing_planner_suggests_catalogue_positions(): void
@@ -151,7 +151,7 @@ class ControlCenterPositionSyncTest extends TestCase
 
         Http::fake([self::PositionsUrl => Http::response(['data' => [['callsign' => 'EKCH_TWR', 'name' => 'Kastrup Tower', 'frequency' => '118.300']]])]);
         $this->sync();
-        $this->assertSame('118.300', CataloguePosition::query()->sole()->frequency);
+        $this->assertSame('118.300', CatalogueAtcPosition::query()->sole()->frequency);
 
         $this->assertSame(
             ['EKCH_TWR' => '118.105', 'EKDK_X_CTR' => null],
@@ -161,7 +161,7 @@ class ControlCenterPositionSyncTest extends TestCase
 
     private function catalogue(string $callsign, string $name, ?string $frequency): void
     {
-        CataloguePosition::query()->create(['callsign' => $callsign, 'name' => $name, 'frequency' => $frequency, 'integration' => 'control-center']);
+        CatalogueAtcPosition::query()->create(['callsign' => $callsign, 'name' => $name, 'frequency' => $frequency, 'integration' => 'control-center']);
     }
 
     private function sync(?int $approvedBy = null): void

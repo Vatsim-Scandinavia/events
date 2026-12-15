@@ -37,12 +37,12 @@ class SiteSettingsController extends Controller
                 'website' => $effective['website'],
                 'logo' => $effective['logo'],
                 'theme' => $identity->theme()->value,
-                'autoController' => $identity->controllerRuleIsOn(),
+                'autoController' => $identity->accessByRatingIsOn(),
             ],
             'themes' => collect(Theme::cases())->map(fn (Theme $theme) => ['value' => $theme->value, 'label' => $theme->label()]),
             // The Integration feature deciding Controller Access instead of the rule for Controller
             // Ratings.
-            'controllerSource' => $controllers->source()?->controllerSourceName(),
+            'controllerAccessSource' => $controllers->source()?->controllerAccessSourceName(),
             // Who would no longer be able to staff events if Controller Access by Controller Rating
             // were switched off.
             'controllersOnlyByRule' => $controllers->onlyByRuleCount(),
@@ -79,7 +79,7 @@ class SiteSettingsController extends Controller
 
         // Controller Access by Controller Rating is worked out live, so switching it takes effect
         // at once.
-        $identity->switchControllerRule($request->boolean('auto_controller'));
+        $identity->switchAccessByRating($request->boolean('auto_controller'));
 
         Inertia::flash('success', 'The settings are saved.');
 

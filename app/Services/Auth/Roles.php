@@ -3,7 +3,7 @@
 namespace App\Services\Auth;
 
 use App\Enums\Permission;
-use App\Models\ControllerGrant;
+use App\Models\ControllerAccess;
 use App\Models\Fir;
 use App\Models\Role;
 use App\Models\RoleAssignment;
@@ -89,10 +89,10 @@ class Roles
      */
     public static function labelsFor(User $user): Collection
     {
-        $user->loadMissing('roleAssignments.role', 'roleAssignments.fir', 'controllerGrants.fir');
+        $user->loadMissing('roleAssignments.role', 'roleAssignments.fir', 'controllerAccesses.fir');
 
-        $controller = $user->controllerGrants->toBase()
-            ->map(fn (ControllerGrant $grant) => $grant->fir ? self::ControllerLabel." · {$grant->fir->icao}" : self::ControllerLabel)
+        $controller = $user->controllerAccesses->toBase()
+            ->map(fn (ControllerAccess $access) => $access->fir ? self::ControllerLabel." · {$access->fir->icao}" : self::ControllerLabel)
             ->when(app(Controllers::class)->ruleApplies($user), fn (Collection $labels) => $labels->push(self::ControllerLabel));
 
         $labels = $user->roleAssignments->toBase()

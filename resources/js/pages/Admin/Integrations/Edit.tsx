@@ -42,7 +42,7 @@ type EditableIntegration = {
         // Switched on, in an Integration that is too.
         on: boolean;
         syncs: boolean;
-        controllerSource: boolean;
+        controllerAccessSource: boolean;
         // Things it couldn't do, for Administrators to look at; only while it's on.
         needsAttention: string[];
     }[];
@@ -251,7 +251,7 @@ export default function IntegrationEdit({
                                         <label htmlFor={`feature-${feature.key}`} className="flex flex-col gap-1">
                                             <span className="font-medium">{feature.name}</span>
                                             <span className="text-sm text-muted-foreground">{feature.description}</span>
-                                            {feature.controllerSource && (
+                                            {feature.controllerAccessSource && (
                                                 <span className="text-sm text-muted-foreground">
                                                     Decides who has automatic Controller Access, instead of their
                                                     Controller Rating. Switching it off makes what it gave manual.
