@@ -210,6 +210,21 @@ class DiscordRosterMessagesTest extends TestCase
         $this->assertSame(0, RosterMessage::query()->count());
     }
 
+    public function test_an_update_queued_before_roster_messages_were_switched_off_changes_nothing(): void
+    {
+        [$event, $shift] = $this->shiftEvent();
+        $this->saveEvent($event, [RosterMessages::Field => self::Webhook]);
+        $posted = $this->rosterMessage()->texts();
+        $requests = $this->discord->requests();
+
+        $this->switchOn([]);
+        $shift->update(['ends_offset' => 90]);
+        UpdateRosterMessage::dispatchSync($event->id);
+
+        $this->assertSame($posted, $this->rosterMessage()->texts());
+        $this->assertSame($requests, $this->discord->requests());
+    }
+
     public function test_a_message_deleted_in_discord_is_posted_again(): void
     {
         [$event, $shift] = $this->shiftEvent();
