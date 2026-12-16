@@ -69,7 +69,7 @@ export type PositionWithShifts = StaffingPosition & {
     shifts: Shift[];
 };
 
-export type AvailabilityWindow = {
+export type Availability = {
     from: string;
     until: string;
     time: string;
@@ -83,7 +83,7 @@ export type Interest = {
     positionIds: number[];
     callsigns: string[];
     // In time order, never overlapping.
-    windows: AvailabilityWindow[];
+    availabilities: Availability[];
     notes: string | null;
 };
 
@@ -101,7 +101,7 @@ export type RosterEntry = {
     notes: string[];
 };
 
-export type InterestWindowState = 'upcoming' | 'open' | 'closed';
+export type InterestPeriodState = 'upcoming' | 'open' | 'closed';
 
 // Why the viewer can't book or show interest on the date, as App\Services\Staffing\Refusal sends
 // it: the reason, with the sentence that tells them. Null when they can.
@@ -124,7 +124,7 @@ export type EventStaffing =
           positions: StaffingPosition[];
           // `all` is everyone's interest, sent only to Users who can view or manage the event's staffing.
           interest: {
-              state: InterestWindowState;
+              state: InterestPeriodState;
               refusal: Refusal | null;
               opensAt: string;
               closesAt: string;
@@ -137,7 +137,7 @@ export type EventStaffing =
 
 // The staff page's props, from StaffingPresenter::forStaff().
 export type StaffOccurrence = Occurrence & {
-    interestState: InterestWindowState;
+    interestState: InterestPeriodState;
     interestOpensAt: string;
     rosterPublished: boolean;
     rosterArchived: boolean;

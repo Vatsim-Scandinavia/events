@@ -20,11 +20,11 @@ class StaffingInterest extends Model
     protected $fillable = ['user_id', 'notes'];
 
     /**
-     * @return HasMany<StaffingInterestWindow, $this>
+     * @return HasMany<Availability, $this>
      */
-    public function windows(): HasMany
+    public function availabilities(): HasMany
     {
-        return $this->hasMany(StaffingInterestWindow::class)->orderBy('starts_at');
+        return $this->hasMany(Availability::class)->orderBy('starts_at');
     }
 
     /**

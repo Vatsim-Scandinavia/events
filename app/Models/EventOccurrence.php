@@ -120,9 +120,9 @@ class EventOccurrence extends Model
     }
 
     /**
-     * Whether controllers can currently show interest: 'upcoming', 'open' or 'closed'.
+     * Where the Interest Period stands: 'upcoming', 'open' or 'closed'.
      */
-    public function interestWindowState(): string
+    public function interestPeriodState(): string
     {
         return match (true) {
             now()->lessThan($this->interestOpensAt()) => 'upcoming',

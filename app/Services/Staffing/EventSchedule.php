@@ -3,10 +3,10 @@
 namespace App\Services\Staffing;
 
 use App\Enums\RepeatInterval;
+use App\Models\Availability;
 use App\Models\Event;
 use App\Models\EventOccurrence;
 use App\Models\PositionShift;
-use App\Models\StaffingInterestWindow;
 use App\Services\DisplayTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -210,16 +210,16 @@ class EventSchedule
         }
 
         // Availability moves with the date, trimmed to a shorter event.
-        StaffingInterestWindow::query()
+        Availability::query()
             ->whereIn('staffing_interest_id', $occurrence->interests()->select('id'))
             ->get()
-            ->each(function (StaffingInterestWindow $window) use ($delta, $endsAt) {
-                $from = $window->starts_at->addMinutes($delta);
-                $until = $window->ends_at->addMinutes($delta)->min($endsAt);
+            ->each(function (Availability $availability) use ($delta, $endsAt) {
+                $from = $availability->starts_at->addMinutes($delta);
+                $until = $availability->ends_at->addMinutes($delta)->min($endsAt);
 
                 $from->lessThan($until)
-                    ? $window->update(['starts_at' => $from, 'ends_at' => $until])
-                    : $window->delete();
+                    ? $availability->update(['starts_at' => $from, 'ends_at' => $until])
+                    : $availability->delete();
             });
 
         $occurrence->update(['starts_at' => $startsAt, 'ends_at' => $endsAt]);

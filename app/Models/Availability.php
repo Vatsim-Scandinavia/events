@@ -6,11 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One stretch of time a controller is available during an occurrence.
+ * One stretch of a Controller's Availability during an Occurrence. A Staffing Interest can have several.
  */
-class StaffingInterestWindow extends Model
+class Availability extends Model
 {
     public $timestamps = false;
+
+    protected $table = 'staffing_interest_windows';
 
     /**
      * @var list<string>

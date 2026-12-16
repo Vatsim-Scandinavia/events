@@ -57,7 +57,7 @@ type Props = {
     // Something dragged in from outside the timeline (e.g. a controller) dropped on a row; returns
     // why it can't go there, if it can't.
     onExternalDrop?: (rowId: number, minute: number, data: string) => string | void;
-    // Spans to shade on every row, e.g. the availability windows of the controller being dragged.
+    // Spans to shade on every row, e.g. the availability of the controller being dragged.
     highlight?: { start: number; end: number }[] | null;
     emptyHint?: string;
     // Shown as a remove button on each row's label.

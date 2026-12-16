@@ -21,12 +21,12 @@ class StaffingInterests
      * Create or replace the user's interest in the occurrence.
      *
      * @param  list<int>  $positionIds
-     * @param  list<array{from: string, until: string}>  $windows  HH:MM in the user's time zone; none means the whole event
+     * @param  list<array{from: string, until: string}>  $availabilities  HH:MM in the user's time zone; none means the whole event
      *
      * @throws AuthorizationException when the user isn't an eligible controller
-     * @throws ValidationException when the window is closed or the details are invalid
+     * @throws ValidationException when the Interest Period is closed or the details are invalid
      */
-    public function submit(User $user, EventOccurrence $occurrence, array $positionIds, array $windows, ?string $notes): StaffingInterest
+    public function submit(User $user, EventOccurrence $occurrence, array $positionIds, array $availabilities, ?string $notes): StaffingInterest
     {
         StaffingEligibility::for($occurrence, $user)->ensureCanShowInterest();
 
@@ -36,43 +36,43 @@ class StaffingInterests
             throw ValidationException::withMessages(['positions' => 'Pick one or more of the positions for this event.']);
         }
 
-        $spans = $this->resolveWindows($occurrence, $windows, DisplayTime::for($user));
+        $spans = $this->resolveAvailabilities($occurrence, $availabilities, DisplayTime::for($user));
 
         return DB::transaction(function () use ($user, $occurrence, $validPositions, $spans, $notes) {
             $interest = $occurrence->interests()->updateOrCreate(['user_id' => $user->id], ['notes' => $notes]);
 
             $interest->positions()->sync($validPositions);
-            $interest->windows()->delete();
-            $interest->windows()->createMany($spans);
+            $interest->availabilities()->delete();
+            $interest->availabilities()->createMany($spans);
 
             return $interest;
         });
     }
 
     /**
-     * Read each HH:MM window in the user's time zone against the occurrence, which must contain
-     * them all without overlaps. No windows means available for the whole event.
+     * Read each HH:MM availability in the user's time zone against the occurrence, which must contain
+     * them all without overlaps. None means available for the whole event.
      *
-     * @param  list<array{from: string, until: string}>  $windows
+     * @param  list<array{from: string, until: string}>  $availabilities
      * @return list<array{starts_at: CarbonImmutable, ends_at: CarbonImmutable}>
      *
      * @throws ValidationException
      */
-    private function resolveWindows(EventOccurrence $occurrence, array $windows, DisplayTime $display): array
+    private function resolveAvailabilities(EventOccurrence $occurrence, array $availabilities, DisplayTime $display): array
     {
-        if ($windows === []) {
+        if ($availabilities === []) {
             return [['starts_at' => $occurrence->starts_at, 'ends_at' => $occurrence->ends_at]];
         }
 
         $spans = [];
 
-        foreach ($windows as $index => $window) {
-            $startsAt = ZuluTime::at($occurrence->starts_at, $window['from'], $display->timezone);
-            $endsAt = ZuluTime::endAfter($startsAt, $window['until'], $display->timezone);
+        foreach ($availabilities as $index => $availability) {
+            $startsAt = ZuluTime::at($occurrence->starts_at, $availability['from'], $display->timezone);
+            $endsAt = ZuluTime::endAfter($startsAt, $availability['until'], $display->timezone);
 
             if ($endsAt->greaterThan($occurrence->ends_at)) {
                 throw ValidationException::withMessages([
-                    "windows.{$index}" => "Your availability must fall within the event ({$display->range($occurrence->starts_at, $occurrence->ends_at)}).",
+                    "availabilities.{$index}" => "Your availability must fall within the event ({$display->range($occurrence->starts_at, $occurrence->ends_at)}).",
                 ]);
             }
 
@@ -85,7 +85,7 @@ class StaffingInterests
 
         foreach ($spans as $index => $span) {
             if ($previous && $span['starts_at']->lessThan($previous['ends_at'])) {
-                throw ValidationException::withMessages(["windows.{$index}" => 'This overlaps another of your windows.']);
+                throw ValidationException::withMessages(["availabilities.{$index}" => 'This overlaps your other availability.']);
             }
 
             $previous = $span;

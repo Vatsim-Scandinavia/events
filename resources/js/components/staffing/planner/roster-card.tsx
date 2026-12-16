@@ -2,7 +2,7 @@ import { router } from '@inertiajs/react';
 import { EyeOff, GripVertical } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import { useConfirm } from '@/components/confirm-dialog';
-import { formatWindows } from '@/components/staffing/open-interest';
+import { formatAvailabilities } from '@/components/staffing/open-interest';
 import Timeline, { type TimelineItem } from '@/components/staffing/timeline';
 import { clash, clashMessage } from '@/components/staffing/use-timeline-drag';
 import { Badge } from '@/components/ui/badge';
@@ -65,8 +65,8 @@ export function RosterCard({
     const rostered = new Set(draft.roster.map((slot) => slot.controller.id));
 
     // A dropped controller starts where they were dropped (not before they're available) and
-    // runs until that availability window ends or the next slot on that position begins. The
-    // window is the one dropped into, else the next one after the drop, else their last.
+    // runs until that availability ends or the next Shift on that ATC Position begins. The
+    // availability is the one dropped into, else the next one after the drop, else their last.
     function assign(position: number, minute: number, userId: string) {
         const candidate = candidates.find((item) => item.id === Number(userId));
 
@@ -74,8 +74,8 @@ export function RosterCard({
             return;
         }
 
-        const windows = candidate.interest?.windows ?? [];
-        const availability = windows.find((item) => minute < item.untilOffset) ?? windows.at(-1);
+        const availabilities = candidate.interest?.availabilities ?? [];
+        const availability = availabilities.find((item) => minute < item.untilOffset) ?? availabilities.at(-1);
         const from = availability?.fromOffset ?? 0;
         const until = availability?.untilOffset ?? durationMinutes;
         const start = Math.max(from, Math.min(minute, until - 15));
@@ -188,7 +188,7 @@ export function RosterCard({
                                             {candidate.interest ? (
                                                 <>
                                                     <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                                                        {formatWindows(candidate.interest.windows)}
+                                                        {formatAvailabilities(candidate.interest.availabilities)}
                                                     </span>
                                                     <PositionChips callsigns={candidate.interest.callsigns} />
                                                 </>
@@ -241,7 +241,7 @@ export function RosterCard({
                     )}
                     items={items}
                     highlight={
-                        dragging?.interest?.windows.map((item) => ({
+                        dragging?.interest?.availabilities.map((item) => ({
                             start: item.fromOffset,
                             end: item.untilOffset,
                         })) ?? null

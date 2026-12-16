@@ -69,7 +69,7 @@ class DraftStaffingTest extends TestCase
 
         $this->actingAs(User::factory()->controller()->create())->put("/occurrences/{$occurrence->id}/interest", [
             'positions' => [$tower->id],
-            'windows' => [['from' => '18:00', 'until' => '21:00']],
+            'availabilities' => [['from' => '18:00', 'until' => '21:00']],
         ])->assertSessionHasErrors(['interest' => 'Controllers can show interest once the event is published.']);
 
         $this->assertDatabaseCount('staffing_interests', 0);

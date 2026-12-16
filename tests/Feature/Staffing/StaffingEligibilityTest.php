@@ -65,7 +65,7 @@ class StaffingEligibilityTest extends TestCase
         $this->assertSame(StaffingRefusal::NotController, $this->bookingRefusal(User::factory()->rated()->create(), $occurrence));
     }
 
-    public function test_a_controller_may_show_interest_while_the_window_is_open(): void
+    public function test_a_controller_may_show_interest_while_the_interest_period_is_open(): void
     {
         $occurrence = $this->occurrenceOf(Event::factory()->withOpenInterest());
 
@@ -86,7 +86,7 @@ class StaffingEligibilityTest extends TestCase
         $this->assertSame(StaffingRefusal::Closed, $this->interestRefusal(null, $occurrence->fresh()));
     }
 
-    public function test_interest_on_a_cancelled_date_is_refused_as_cancelled_even_once_the_window_closes(): void
+    public function test_interest_on_a_cancelled_date_is_refused_as_cancelled_even_once_the_interest_period_closes(): void
     {
         $occurrence = $this->occurrenceOf(Event::factory()->withOpenInterest());
         $occurrence->update(['cancelled_at' => now()]);
@@ -113,7 +113,7 @@ class StaffingEligibilityTest extends TestCase
         $this->assertSame(StaffingRefusal::NotController, $this->interestRefusal(User::factory()->rated()->create(), $occurrence));
     }
 
-    public function test_a_controller_may_withdraw_interest_from_a_cancelled_date_while_the_window_is_open(): void
+    public function test_a_controller_may_withdraw_interest_from_a_cancelled_date_while_the_interest_period_is_open(): void
     {
         $occurrence = $this->occurrenceOf(Event::factory()->withOpenInterest());
         $occurrence->update(['cancelled_at' => now()]);
@@ -121,7 +121,7 @@ class StaffingEligibilityTest extends TestCase
         $this->assertNull($this->withdrawalRefusal($this->controller, $occurrence->fresh()));
     }
 
-    public function test_withdrawing_interest_is_refused_outside_the_window_and_to_anyone_but_a_controller(): void
+    public function test_withdrawing_interest_is_refused_outside_the_interest_period_and_to_anyone_but_a_controller(): void
     {
         $occurrence = $this->occurrenceOf(Event::factory()->withOpenInterest());
 

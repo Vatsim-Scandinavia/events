@@ -80,7 +80,7 @@ class EventSeeder extends Seeder
             }
         }
 
-        // The night ops window opened a few days ago, so interest can be shown straight away.
+        // The night ops event's Interest Period opened a few days ago, so interest can be shown straight away.
         Event::where('name', 'Scandinavian Night Ops')->firstOrFail()->update([
             'staffing_mode' => StaffingMode::OpenInterest,
             'interest_opens_hours' => 21 * 24,
