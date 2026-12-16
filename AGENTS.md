@@ -166,4 +166,4 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Coding standards
 
-Follow `CODING_STANDARDS.md` at the repo root for all PHP, Laravel, JavaScript, security and version-control work. Read it before writing or reviewing code.
+`CODING_STANDARDS.md` at the repo root indexes the standards in `docs/standards/` by the work they cover. Before writing or reviewing code, branching or committing, read every standard whose "Read it when" matches the task, and only those.
