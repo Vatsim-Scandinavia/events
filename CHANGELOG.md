@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.1.2](https://github.com/Vatsim-Scandinavia/events/compare/v2.1.1...v2.1.2) (2026-12-16)
+
+
+### Bug fixes
+
+* make shifts removable again and stop alerts pushing the page down ([#373](https://github.com/Vatsim-Scandinavia/events/issues/373)) ([c95c6c3](https://github.com/Vatsim-Scandinavia/events/commit/c95c6c3dd8f4a30b8b91341673cee09cc54d034f))
+* serve Vite from 127.0.0.1 so dev styles pass the CSP ([44328d7](https://github.com/Vatsim-Scandinavia/events/commit/44328d78ddb6dbfe16ffea4cde18e4561558e042))
+
+
+### Performance
+
+* ask the database for the event page once, not once per position ([#376](https://github.com/Vatsim-Scandinavia/events/issues/376)) ([6788803](https://github.com/Vatsim-Scandinavia/events/commit/678880383486e9b4a5c84cfb554f767f1a90e014))
+
 ## [2.1.1](https://github.com/Vatsim-Scandinavia/events/compare/v2.1.0...v2.1.1) (2026-12-12)
 
 
