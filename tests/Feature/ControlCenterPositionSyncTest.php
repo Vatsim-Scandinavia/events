@@ -9,17 +9,18 @@ use App\Models\CatalogueAtcPosition;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\IntegrationRun;
-use App\Models\IntegrationSetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\StoresIntegrationSetups;
 use Tests\TestCase;
 
 class ControlCenterPositionSyncTest extends TestCase
 {
     use RefreshDatabase;
+    use StoresIntegrationSetups;
 
     private const string PositionsUrl = 'cc.example/api/v1/positions';
 
@@ -28,13 +29,7 @@ class ControlCenterPositionSyncTest extends TestCase
         parent::setUp();
 
         config(['integrations.settings.control-center' => []]);
-        IntegrationSetting::query()->create([
-            'key' => 'control-center',
-            'enabled' => true,
-            'features' => ['positions'],
-            'settings' => ['url' => 'https://cc.example', 'token' => 'cc-key', 'areas' => 'denmark = EKDK'],
-            'removal_limit' => 50,
-        ]);
+        $this->storeIntegrationSetup('control-center', ['positions'], ['url' => 'https://cc.example', 'token' => 'cc-key', 'areas' => 'denmark = EKDK'], removalLimit: 50);
     }
 
     public function test_a_sync_adds_updates_and_removes_positions_to_match_control_center(): void

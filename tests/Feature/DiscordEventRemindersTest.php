@@ -14,6 +14,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Tests\Concerns\StoresIntegrationSetups;
 use Tests\Fakes\FakeDiscord;
 use Tests\Fakes\FakeDiscordChannel;
 use Tests\TestCase;
@@ -21,6 +22,7 @@ use Tests\TestCase;
 class DiscordEventRemindersTest extends TestCase
 {
     use RefreshDatabase;
+    use StoresIntegrationSetups;
 
     private const Webhook = 'https://discord.com/api/webhooks/123/secret';
 
@@ -275,12 +277,7 @@ class DiscordEventRemindersTest extends TestCase
      */
     private function switchOn(array $features = ['reminders'], array $settings = []): void
     {
-        IntegrationSetting::query()->updateOrCreate(['key' => 'discord'], [
-            'enabled' => true,
-            'features' => $features,
-            'settings' => ['events_webhook' => self::Webhook, 'event_notification_role' => self::Role, ...$settings],
-        ]);
-        $this->startNewRequest();
+        $this->storeIntegrationSetup('discord', $features, ['events_webhook' => self::Webhook, 'event_notification_role' => self::Role, ...$settings]);
     }
 
     private function eventsChannel(): FakeDiscordChannel

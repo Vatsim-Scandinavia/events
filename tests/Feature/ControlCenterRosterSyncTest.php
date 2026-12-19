@@ -24,12 +24,14 @@ use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\SignsInThroughTheProvider;
+use Tests\Concerns\StoresIntegrationSetups;
 use Tests\TestCase;
 
 class ControlCenterRosterSyncTest extends TestCase
 {
     use RefreshDatabase;
     use SignsInThroughTheProvider;
+    use StoresIntegrationSetups;
 
     private const string UsersUrl = 'cc.example/api/v1/users*';
 
@@ -331,13 +333,7 @@ class ControlCenterRosterSyncTest extends TestCase
 
     private function switchOn(string $areas = "denmark = EKDK\nnorway = ENOR", int $removalLimit = 25): void
     {
-        IntegrationSetting::query()->updateOrCreate(['key' => 'control-center'], [
-            'enabled' => true,
-            'features' => ['roster'],
-            'settings' => ['url' => 'https://cc.example', 'token' => 'cc-key', 'areas' => $areas],
-            'removal_limit' => $removalLimit,
-        ]);
-        $this->startNewRequest();
+        $this->storeIntegrationSetup('control-center', ['roster'], ['url' => 'https://cc.example', 'token' => 'cc-key', 'areas' => $areas], removalLimit: $removalLimit);
     }
 
     /**

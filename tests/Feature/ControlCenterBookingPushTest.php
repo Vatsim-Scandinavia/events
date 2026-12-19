@@ -10,7 +10,6 @@ use App\Models\Event;
 use App\Models\EventOccurrence;
 use App\Models\EventPosition;
 use App\Models\Fir;
-use App\Models\IntegrationSetting;
 use App\Models\PositionShift;
 use App\Models\User;
 use App\Services\Staffing\Staffing;
@@ -19,11 +18,13 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\StoresIntegrationSetups;
 use Tests\TestCase;
 
 class ControlCenterBookingPushTest extends TestCase
 {
     use RefreshDatabase;
+    use StoresIntegrationSetups;
 
     /**
      * What Control Center was asked to do, as "METHOD path" with the body sent.
@@ -357,12 +358,7 @@ class ControlCenterBookingPushTest extends TestCase
      */
     private function switchOn(array $features = ['bookings']): void
     {
-        IntegrationSetting::query()->updateOrCreate(['key' => 'control-center'], [
-            'enabled' => true,
-            'features' => $features,
-            'settings' => ['url' => 'https://cc.example', 'token' => 'cc-key', 'areas' => 'denmark = EKDK'],
-        ]);
-        $this->startNewRequest();
+        $this->storeIntegrationSetup('control-center', $features, ['url' => 'https://cc.example', 'token' => 'cc-key', 'areas' => 'denmark = EKDK']);
     }
 
     /**

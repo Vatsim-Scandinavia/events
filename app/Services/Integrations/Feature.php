@@ -33,6 +33,18 @@ abstract class Feature
     }
 
     /**
+     * Features, in any Integration, it needs on to do its job, as "integration-key.feature-key".
+     * It only counts as on while they are, and Administrators can't switch it on without them, or
+     * them off while it's on.
+     *
+     * @return list<string>
+     */
+    public function requires(): array
+    {
+        return [];
+    }
+
+    /**
      * Called when an Administrator switches it off, or its Integration, so it can forget what it
      * kept for doing its job. Whatever it gave stays: automatic Controller Access becomes manual.
      */

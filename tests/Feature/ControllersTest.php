@@ -8,7 +8,6 @@ use App\Enums\Permission;
 use App\Models\ControllerAccess;
 use App\Models\Event;
 use App\Models\Fir;
-use App\Models\IntegrationSetting;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Auth\Controllers;
@@ -20,6 +19,7 @@ use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\SignsInThroughTheProvider;
+use Tests\Concerns\StoresIntegrationSetups;
 use Tests\Fakes\FakeIntegration;
 use Tests\Fakes\FakeRosterSync;
 use Tests\TestCase;
@@ -32,6 +32,7 @@ class ControllersTest extends TestCase
 {
     use RefreshDatabase;
     use SignsInThroughTheProvider;
+    use StoresIntegrationSetups;
 
     private Fir $copenhagen;
 
@@ -394,13 +395,7 @@ class ControllersTest extends TestCase
 
     private function switchSourceOn(): void
     {
-        IntegrationSetting::query()->create([
-            'key' => 'fake',
-            'enabled' => true,
-            'features' => ['roster'],
-            'settings' => ['url' => 'https://fake.example', 'token' => 's3cret-token'],
-        ]);
-        $this->startNewRequest();
+        $this->storeIntegrationSetup('fake', ['roster'], ['url' => 'https://fake.example', 'token' => 's3cret-token']);
     }
 
     private function signIn(int $cid, ControllerRating $rating, string $subdivision): void

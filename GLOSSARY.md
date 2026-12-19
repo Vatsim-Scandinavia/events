@@ -155,7 +155,7 @@ A connection to one external system, such as Control Center or Discord, that can
 _Avoid_: Plugin, connector
 
 **Integration Feature**:
-One job an Integration can do, switched on separately.
+One job an Integration can do, switched on separately. It can **need** another Integration Feature on, as Clearing needs Roster Messages, and only does its job while that one is on too.
 
 **Sync**:
 One run of an Integration Feature bringing data in from its external system.

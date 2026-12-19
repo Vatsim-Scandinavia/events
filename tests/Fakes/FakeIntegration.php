@@ -40,7 +40,7 @@ class FakeIntegration extends Integration
 
     public function features(): array
     {
-        return [new FakeRosterSync, new FakeBookingPush];
+        return [new FakeRosterSync, new FakeBookingPush, new FakeRosterReport];
     }
 
     public function testConnection(Configuration $configuration): void

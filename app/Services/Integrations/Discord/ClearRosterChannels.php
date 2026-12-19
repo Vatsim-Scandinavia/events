@@ -146,19 +146,17 @@ class ClearRosterChannels extends Feature
     }
 
     /**
-     * Switched on, and so are Roster messages.
+     * Roster messages know each Event's channel.
+     *
+     * @return list<string>
      */
+    public function requires(): array
+    {
+        return ['discord.roster'];
+    }
+
     public function isOn(): bool
     {
-        $discord = app(Discord::class);
-        $integrations = app(Integrations::class);
-
-        if (! $integrations->isOn($discord, $this)) {
-            return false;
-        }
-
-        $rosterMessages = $discord->feature('roster');
-
-        return $rosterMessages !== null && $integrations->isOn($discord, $rosterMessages);
+        return app(Integrations::class)->isOn(app(Discord::class), $this);
     }
 }

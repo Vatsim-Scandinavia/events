@@ -12,7 +12,6 @@ use App\Models\Event;
 use App\Models\EventPosition;
 use App\Models\EventSection;
 use App\Models\Fir;
-use App\Models\IntegrationSetting;
 use App\Models\PositionShift;
 use App\Models\User;
 use App\Services\Integrations\Discord\RosterMessages;
@@ -24,6 +23,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\StoresIntegrationSetups;
 use Tests\Fakes\FakeDiscord;
 use Tests\Fakes\FakeDiscordChannel;
 use Tests\Fakes\FakeDiscordMessage;
@@ -32,6 +32,7 @@ use Tests\TestCase;
 class DiscordRosterMessagesTest extends TestCase
 {
     use RefreshDatabase;
+    use StoresIntegrationSetups;
 
     private const Webhook = 'https://discord.com/api/webhooks/123/roster-secret';
 
@@ -558,12 +559,7 @@ class DiscordRosterMessagesTest extends TestCase
      */
     private function switchOn(array $features = ['roster'], array $settings = []): void
     {
-        IntegrationSetting::query()->updateOrCreate(['key' => 'discord'], [
-            'enabled' => true,
-            'features' => $features,
-            'settings' => $settings,
-        ]);
-        $this->startNewRequest();
+        $this->storeIntegrationSetup('discord', $features, $settings);
     }
 
     /**

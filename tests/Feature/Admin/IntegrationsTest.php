@@ -24,7 +24,9 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use RuntimeException;
+use Tests\Concerns\StoresIntegrationSetups;
 use Tests\Fakes\FakeIntegration;
+use Tests\Fakes\FakeRosterReport;
 use Tests\Fakes\FakeRosterSync;
 use Tests\Fakes\OtherIntegration;
 use Tests\TestCase;
@@ -32,6 +34,7 @@ use Tests\TestCase;
 class IntegrationsTest extends TestCase
 {
     use RefreshDatabase;
+    use StoresIntegrationSetups;
 
     protected function setUp(): void
     {
@@ -40,6 +43,7 @@ class IntegrationsTest extends TestCase
         config(['integrations.registered' => [FakeIntegration::class, OtherIntegration::class], 'integrations.settings' => []]);
         FakeRosterSync::$roster = [];
         FakeRosterSync::$sync = null;
+        FakeRosterReport::$switchedOff = 0;
     }
 
     public function test_visitors_are_sent_to_sign_in_and_administrators_see_the_integrations(): void
@@ -415,16 +419,68 @@ class IntegrationsTest extends TestCase
         $this->assertTrue($events['integrations:fake.roster']->filtersPass(app()));
     }
 
-    public function test_a_save_counts_at_once_even_after_the_settings_were_read(): void
+    public function test_a_change_counts_at_once_even_after_the_settings_were_read(): void
     {
+        Queue::fake();
         $integrations = app(Integrations::class);
         $fake = $integrations->find('fake');
         $this->assertFalse($integrations->isEnabled($fake));
 
-        $integrations->save($fake, ['url' => 'https://fake.example'], enabled: true, features: ['roster'], removalLimit: 10);
+        $integrations->change($fake, enabled: true, features: ['roster'], settings: ['url' => 'https://fake.example', 'token' => 'secret'], removalLimit: 10);
 
         $this->assertTrue($integrations->isEnabled($fake));
         $this->assertSame(10, $integrations->removalLimit($fake));
+    }
+
+    public function test_a_feature_cannot_be_switched_on_without_the_feature_it_needs(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->put('/admin/integrations/fake', $this->payload(['features' => ['report']]))
+            ->assertSessionHasErrors(['features' => 'Roster report needs Roster sync on.']);
+
+        $this->assertDatabaseCount('integration_settings', 0);
+    }
+
+    public function test_a_feature_that_another_needs_cannot_be_switched_off_on_its_own(): void
+    {
+        Queue::fake();
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->put('/admin/integrations/fake', $this->payload(['features' => ['roster', 'report']]))->assertSessionHasNoErrors();
+
+        $this->actingAs($admin)->put('/admin/integrations/fake', $this->payload(['features' => ['report']]))
+            ->assertSessionHasErrors(['features' => 'Roster sync can’t go off while Roster report needs it.']);
+
+        $this->assertSame(0, FakeRosterReport::$switchedOff);
+        $this->actingAs($admin)->put('/admin/integrations/fake', $this->payload(['features' => []]))->assertSessionHasNoErrors();
+        $this->assertSame(1, FakeRosterReport::$switchedOff);
+    }
+
+    public function test_switching_the_integration_off_does_not_ask_what_its_features_need(): void
+    {
+        Queue::fake();
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->put('/admin/integrations/fake', $this->payload(['features' => ['roster', 'report']]))->assertSessionHasNoErrors();
+
+        $this->actingAs($admin)->put('/admin/integrations/fake', $this->payload(['enabled' => false, 'features' => ['report']]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertFalse(app(Integrations::class)->isEnabled(app(FakeIntegration::class)));
+        $this->assertSame(1, FakeRosterReport::$switchedOff);
+    }
+
+    public function test_a_feature_only_counts_as_on_while_the_feature_it_needs_is(): void
+    {
+        // As stored before features could say what they need.
+        $this->switchOn(['report']);
+        $integrations = app(Integrations::class);
+        $fake = $integrations->find('fake');
+
+        $this->assertFalse($integrations->isOn($fake, $fake->feature('report')));
+        $this->actingAs(User::factory()->admin()->create())->get('/admin/integrations/fake')->assertInertia(fn (Assert $page) => $page
+            ->where('integration.features.2.key', 'report')
+            ->where('integration.features.2.enabled', true)
+            ->where('integration.features.2.on', false)
+        );
     }
 
     /**
@@ -432,14 +488,7 @@ class IntegrationsTest extends TestCase
      */
     private function switchOn(array $features, int $removalLimit = 25): void
     {
-        IntegrationSetting::query()->create([
-            'key' => 'fake',
-            'enabled' => true,
-            'features' => $features,
-            'settings' => ['url' => 'https://fake.example', 'token' => 's3cret-token'],
-            'removal_limit' => $removalLimit,
-        ]);
-        $this->startNewRequest();
+        $this->storeIntegrationSetup('fake', $features, ['url' => 'https://fake.example', 'token' => 's3cret-token'], removalLimit: $removalLimit);
     }
 
     /**

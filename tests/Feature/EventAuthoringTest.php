@@ -7,7 +7,6 @@ use App\Events\StaffingChanged;
 use App\Models\Event;
 use App\Models\EventOccurrence;
 use App\Models\Fir;
-use App\Models\IntegrationSetting;
 use App\Services\EventAuthoring;
 use App\Services\EventInput;
 use App\Services\Staffing\ScheduleInput;
@@ -20,12 +19,14 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
+use Tests\Concerns\StoresIntegrationSetups;
 use Tests\Fakes\FakeDiscord;
 use Tests\TestCase;
 
 class EventAuthoringTest extends TestCase
 {
     use RefreshDatabase;
+    use StoresIntegrationSetups;
 
     protected function setUp(): void
     {
@@ -91,11 +92,7 @@ class EventAuthoringTest extends TestCase
     public function test_a_new_event_reaches_discord_once_and_only_when_published(bool $workBeforePublishing): void
     {
         config(['queue.default' => 'database', 'integrations.settings.discord' => []]);
-        IntegrationSetting::query()->updateOrCreate(['key' => 'discord'], [
-            'enabled' => true,
-            'features' => ['announcements', 'reminders'],
-            'settings' => ['events_webhook' => 'https://discord.com/api/webhooks/123/secret'],
-        ]);
+        $this->storeIntegrationSetup('discord', ['announcements', 'reminders'], ['events_webhook' => 'https://discord.com/api/webhooks/123/secret']);
         $discord = FakeDiscord::install();
 
         // Starts within the Reminder's lead time, so creating it queues a job for it.

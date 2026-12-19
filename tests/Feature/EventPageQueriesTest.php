@@ -7,13 +7,12 @@ use App\Models\ControlCenter\VatsimMember;
 use App\Models\Event;
 use App\Models\Fir;
 use App\Models\User;
-use App\Services\Integrations\ControlCenter\ControlCenter;
-use App\Services\Integrations\Integrations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\StoresIntegrationSetups;
 use Tests\TestCase;
 
 /**
@@ -23,6 +22,7 @@ use Tests\TestCase;
 class EventPageQueriesTest extends TestCase
 {
     use RefreshDatabase;
+    use StoresIntegrationSetups;
 
     private const string PositionNote = 'Needs S2; rated S1 in Control Center.';
 
@@ -53,13 +53,7 @@ class EventPageQueriesTest extends TestCase
         $fir = Fir::factory()->create(['icao' => 'EKDK']);
         $viewer = User::factory()->controller()->create();
         VatsimMember::query()->create(['cid' => $viewer->id, 'rating' => 'S1', 'active_areas' => ['denmark'], 'endorsements' => [], 'synced_at' => now()]);
-        app(Integrations::class)->save(
-            app(ControlCenter::class),
-            ['url' => 'https://cc.example', 'token' => 'cc-key', 'areas' => 'denmark = EKDK'],
-            enabled: $withNotes,
-            features: ['roster', 'bookings'],
-            removalLimit: 25,
-        );
+        $this->storeIntegrationSetup('control-center', ['roster', 'bookings'], ['url' => 'https://cc.example', 'token' => 'cc-key', 'areas' => 'denmark = EKDK'], enabled: $withNotes);
         $small = $this->staffedEvent($fir, $mode, 2, $viewer);
         $large = $this->staffedEvent($fir, $mode, 10, $viewer);
         $note = $withNotes ? self::PositionNote : null;

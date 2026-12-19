@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\StoresIntegrationSetups;
 use Tests\Fakes\FakeDiscord;
 use Tests\Fakes\FakeDiscordChannel;
 use Tests\TestCase;
@@ -23,6 +24,7 @@ use Tests\TestCase;
 class DiscordClearRosterChannelsTest extends TestCase
 {
     use RefreshDatabase;
+    use StoresIntegrationSetups;
 
     private const string Webhook = 'https://discord.com/api/webhooks/123/roster-secret';
 
@@ -209,6 +211,20 @@ class DiscordClearRosterChannelsTest extends TestCase
         $this->assertTrue(app(ClearRosterChannels::class)->isOn());
     }
 
+    public function test_it_cannot_be_switched_on_without_roster_messages(): void
+    {
+        IntegrationSetting::query()->delete();
+
+        $this->actingAs(User::factory()->admin()->create())->put('/admin/integrations/discord', [
+            'enabled' => true,
+            'features' => ['clearing'],
+            'settings' => ['bot_token' => FakeDiscord::BotToken],
+        ])->assertSessionHasErrors(['features' => 'Clear Roster channels needs Roster messages on.']);
+
+        $this->assertDatabaseCount('integration_settings', 0);
+        $this->assertSame([], $this->discord->requests());
+    }
+
     public function test_a_channel_another_event_uses_is_turned_down(): void
     {
         $this->eventWithChannel();
@@ -313,11 +329,6 @@ class DiscordClearRosterChannelsTest extends TestCase
      */
     private function switchOn(array $features = ['roster', 'clearing']): void
     {
-        IntegrationSetting::query()->updateOrCreate(['key' => 'discord'], [
-            'enabled' => true,
-            'features' => $features,
-            'settings' => ['bot_token' => FakeDiscord::BotToken],
-        ]);
-        $this->startNewRequest();
+        $this->storeIntegrationSetup('discord', $features, ['bot_token' => FakeDiscord::BotToken]);
     }
 }

@@ -7,12 +7,12 @@ use App\Models\ControlCenter\PushedBooking;
 use App\Models\ControlCenter\VatsimMember;
 use App\Models\Event;
 use App\Models\Fir;
-use App\Models\IntegrationSetting;
 use App\Models\PositionShift;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\StoresIntegrationSetups;
 use Tests\TestCase;
 
 /**
@@ -22,6 +22,7 @@ use Tests\TestCase;
 class StaffingNotesTest extends TestCase
 {
     use RefreshDatabase;
+    use StoresIntegrationSetups;
 
     private Fir $denmark;
 
@@ -208,11 +209,6 @@ class StaffingNotesTest extends TestCase
      */
     private function switchOn(array $features): void
     {
-        IntegrationSetting::query()->updateOrCreate(['key' => 'control-center'], [
-            'enabled' => true,
-            'features' => $features,
-            'settings' => ['url' => 'https://cc.example', 'token' => 'cc-key', 'areas' => "denmark = EKDK\nnorway = ENOR"],
-        ]);
-        $this->startNewRequest();
+        $this->storeIntegrationSetup('control-center', $features, ['url' => 'https://cc.example', 'token' => 'cc-key', 'areas' => "denmark = EKDK\nnorway = ENOR"]);
     }
 }
