@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\StoresIntegrationSetups;
 use Tests\Fakes\FakeDiscord;
 use Tests\Fakes\FakeDiscordChannel;
 use Tests\TestCase;
@@ -23,6 +24,7 @@ use Tests\TestCase;
 class DiscordClearRosterChannelsTest extends TestCase
 {
     use RefreshDatabase;
+    use StoresIntegrationSetups;
 
     private const string Webhook = 'https://discord.com/api/webhooks/123/roster-secret';
 
@@ -327,11 +329,6 @@ class DiscordClearRosterChannelsTest extends TestCase
      */
     private function switchOn(array $features = ['roster', 'clearing']): void
     {
-        IntegrationSetting::query()->updateOrCreate(['key' => 'discord'], [
-            'enabled' => true,
-            'features' => $features,
-            'settings' => ['bot_token' => FakeDiscord::BotToken],
-        ]);
-        $this->startNewRequest();
+        $this->storeIntegrationSetup('discord', $features, ['bot_token' => FakeDiscord::BotToken]);
     }
 }

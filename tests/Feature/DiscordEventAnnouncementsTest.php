@@ -16,6 +16,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Tests\Concerns\StoresIntegrationSetups;
 use Tests\Fakes\FakeDiscord;
 use Tests\Fakes\FakeDiscordChannel;
 use Tests\Fakes\FakeDiscordMessage;
@@ -24,6 +25,7 @@ use Tests\TestCase;
 class DiscordEventAnnouncementsTest extends TestCase
 {
     use RefreshDatabase;
+    use StoresIntegrationSetups;
 
     private const Webhook = 'https://discord.com/api/webhooks/123/secret';
 
@@ -378,12 +380,7 @@ class DiscordEventAnnouncementsTest extends TestCase
      */
     private function switchOn(array $features = ['announcements'], array $settings = [], bool $enabled = true): void
     {
-        IntegrationSetting::query()->updateOrCreate(['key' => 'discord'], [
-            'enabled' => $enabled,
-            'features' => $features,
-            'settings' => ['events_webhook' => self::Webhook, ...$settings],
-        ]);
-        $this->startNewRequest();
+        $this->storeIntegrationSetup('discord', $features, ['events_webhook' => self::Webhook, ...$settings], $enabled);
     }
 
     private function sweep(): void

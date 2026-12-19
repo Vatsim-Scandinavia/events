@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use RuntimeException;
+use Tests\Concerns\StoresIntegrationSetups;
 use Tests\Fakes\FakeIntegration;
 use Tests\Fakes\FakeRosterReport;
 use Tests\Fakes\FakeRosterSync;
@@ -33,6 +34,7 @@ use Tests\TestCase;
 class IntegrationsTest extends TestCase
 {
     use RefreshDatabase;
+    use StoresIntegrationSetups;
 
     protected function setUp(): void
     {
@@ -486,14 +488,7 @@ class IntegrationsTest extends TestCase
      */
     private function switchOn(array $features, int $removalLimit = 25): void
     {
-        IntegrationSetting::query()->create([
-            'key' => 'fake',
-            'enabled' => true,
-            'features' => $features,
-            'settings' => ['url' => 'https://fake.example', 'token' => 's3cret-token'],
-            'removal_limit' => $removalLimit,
-        ]);
-        $this->startNewRequest();
+        $this->storeIntegrationSetup('fake', $features, ['url' => 'https://fake.example', 'token' => 's3cret-token'], removalLimit: $removalLimit);
     }
 
     /**
