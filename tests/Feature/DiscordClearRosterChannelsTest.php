@@ -209,6 +209,20 @@ class DiscordClearRosterChannelsTest extends TestCase
         $this->assertTrue(app(ClearRosterChannels::class)->isOn());
     }
 
+    public function test_it_cannot_be_switched_on_without_roster_messages(): void
+    {
+        IntegrationSetting::query()->delete();
+
+        $this->actingAs(User::factory()->admin()->create())->put('/admin/integrations/discord', [
+            'enabled' => true,
+            'features' => ['clearing'],
+            'settings' => ['bot_token' => FakeDiscord::BotToken],
+        ])->assertSessionHasErrors(['features' => 'Clear Roster channels needs Roster messages on.']);
+
+        $this->assertDatabaseCount('integration_settings', 0);
+        $this->assertSame([], $this->discord->requests());
+    }
+
     public function test_a_channel_another_event_uses_is_turned_down(): void
     {
         $this->eventWithChannel();

@@ -3,13 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\IntegrationRunStatus;
-use App\Exceptions\ConnectionFailed;
 use App\Http\Controllers\Controller;
-use App\Jobs\RunSync;
+use App\Http\Requests\IntegrationSettingsRequest;
 use App\Models\IntegrationRun;
 use App\Models\IntegrationSetting;
 use App\Services\Auth\ControllerAccessSource;
-use App\Services\Auth\Controllers;
 use App\Services\DisplayTime;
 use App\Services\Integrations\Feature;
 use App\Services\Integrations\Integration;
@@ -17,11 +15,7 @@ use App\Services\Integrations\Integrations;
 use App\Services\Integrations\Setting;
 use App\Services\Integrations\Syncable;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -124,115 +118,25 @@ class IntegrationsController extends Controller
         ]);
     }
 
-    public function update(Request $request, string $integration, Integrations $integrations, Controllers $controllers): RedirectResponse
+    public function update(IntegrationSettingsRequest $request, Integrations $integrations): RedirectResponse
     {
-        Gate::authorize('update', IntegrationSetting::class);
+        $integration = $request->integration();
 
-        $integration = $this->find($integration, $integrations);
-        $validated = $this->validated($request, $integration, $integrations);
-        $wasOn = $this->featuresOn($integration, $integrations);
-        $previousSource = $controllers->source();
-
-        $integrations->save($integration, $validated['settings'], $validated['enabled'], $validated['features'], $validated['removal_limit']);
-
-        foreach ($integration->features() as $feature) {
-            if (in_array($feature->key(), $wasOn, true) && ! $integrations->isOn($integration, $feature)) {
-                $feature->switchedOff();
-            }
-        }
-
-        // Once no feature decides Controller Access, what was automatic becomes manual, for
-        // Administrators to look after, and the rule for Controller Ratings takes over again. A
-        // feature taking over from another owns what that one gave.
-        if ($previousSource !== null && $controllers->source() === null) {
-            $controllers->sourceSwitchedOff();
-        }
-
-        // Sync what was just switched on straight away, rather than at its next scheduled run.
-        foreach ($integration->features() as $feature) {
-            if ($feature instanceof Syncable && $integrations->isOn($integration, $feature) && ! in_array($feature->key(), $wasOn, true)) {
-                RunSync::dispatch($integration->key(), $feature->key());
-            }
-        }
+        $integrations->change(
+            $integration,
+            enabled: $request->boolean('enabled'),
+            features: $request->features(),
+            settings: $request->settings(),
+            removalLimit: $request->removalLimit(),
+        );
 
         Inertia::flash('success', "{$integration->name()} is saved.");
 
         return redirect("/admin/integrations/{$integration->key()}");
     }
 
-    /**
-     * @return list<string>
-     */
-    private function featuresOn(Integration $integration, Integrations $integrations): array
-    {
-        return collect($integration->features())
-            ->filter(fn (Feature $feature) => $integrations->isOn($integration, $feature))
-            ->map(fn (Feature $feature) => $feature->key())
-            ->values()
-            ->all();
-    }
-
     private function find(string $key, Integrations $integrations): Integration
     {
         return $integrations->find($key) ?? abort(404);
-    }
-
-    /**
-     * The setup to save. Settings set in the environment aren't validated or saved, and a secret
-     * left empty keeps the one already saved. Switching on also needs every required setting,
-     * no clashing features and a connection that works.
-     *
-     * @return array{settings: array<string, mixed>, enabled: bool, features: list<string>, removal_limit: int}
-     */
-    private function validated(Request $request, Integration $integration, Integrations $integrations): array
-    {
-        $locked = $integrations->locked($integration);
-        $settings = collect($integration->settings())->reject(fn (Setting $setting) => array_key_exists($setting->key, $locked));
-
-        $data = $request->validate([
-            'enabled' => ['required', 'boolean'],
-            'features' => ['present', 'array'],
-            'features.*' => ['string', 'distinct', Rule::in(collect($integration->features())->map(fn (Feature $feature) => $feature->key()))],
-            'removal_limit' => $integration->syncs() ? ['required', 'integer', 'between:1,100'] : ['prohibited'],
-            'settings' => ['array'],
-            ...$settings->mapWithKeys(fn (Setting $setting) => ["settings.{$setting->key}" => ['nullable', ...$setting->rules]])->all(),
-        ], [
-            'removal_limit.between' => 'Choose a share between 1 and 100%.',
-        ]);
-
-        $enabled = (bool) $data['enabled'];
-        $features = array_values($data['features']);
-        $removalLimit = (int) ($data['removal_limit'] ?? $integrations->removalLimit($integration));
-        $proposed = $integrations->proposed($integration, $data['settings'] ?? [], $enabled, $features, $removalLimit);
-
-        if (! $enabled) {
-            return ['settings' => $proposed['settings'], 'enabled' => false, 'features' => $features, 'removal_limit' => $removalLimit];
-        }
-
-        $validator = Validator::make([], []);
-
-        foreach ($integration->settings() as $setting) {
-            if ($setting->required && blank($proposed['configuration']->get($setting->key))) {
-                $validator->errors()->add("settings.{$setting->key}", "Enter the {$setting->label} before switching {$integration->name()} on.");
-            }
-        }
-
-        foreach ($integrations->conflicts($integration, $features) as $conflict) {
-            $validator->errors()->add('features', $conflict);
-        }
-
-        if ($validator->errors()->isEmpty()) {
-            try {
-                $integration->testConnection($proposed['configuration']);
-            } catch (ConnectionFailed $exception) {
-                $validator->errors()->add('enabled', "Couldn’t connect, so it stays off: {$exception->getMessage()}");
-            }
-        }
-
-        if ($validator->errors()->isNotEmpty()) {
-            throw new ValidationException($validator);
-        }
-
-        return ['settings' => $proposed['settings'], 'enabled' => true, 'features' => $features, 'removal_limit' => $removalLimit];
     }
 }
