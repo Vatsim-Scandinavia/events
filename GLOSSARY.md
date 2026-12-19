@@ -128,6 +128,10 @@ A labelled group in an Event's list of ATC Positions.
 A stretch of time on an ATC Position on one Occurrence, covered by at most one Controller. The Controller either **books** it or is **assigned** to it, depending on the Staffing Mode.
 _Avoid_: Roster Entry, slot
 
+**Shift Template**:
+One Shift an Open Booking Event puts on each of its Occurrences, timed from the Occurrence's start. Each Occurrence's Shifts are copied from these; the bookings are not.
+_Avoid_: Layout, pre-defined shift
+
 **Roster**:
 All the Shifts on one Occurrence: who works which ATC Position, and when. Say "publish the Roster" or "publish the Event", never only "publish"; unlike an Event, a Roster can be unpublished.
 
