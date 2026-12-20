@@ -54,10 +54,14 @@ class Staffing
     /**
      * Opens a booked Shift again. Who may is decided by ShiftPolicy::deleteBooking.
      *
-     * @throws ValidationException when the Shift is archived
+     * @throws ValidationException when the Shift was assigned rather than booked, or is archived
      */
     public function unbook(Shift $shift): void
     {
+        if (! $shift->hasTemplate()) {
+            throw ValidationException::withMessages(['booking' => 'This shift is assigned by staff, so it can only change on the staffing page.']);
+        }
+
         if ($shift->isArchived()) {
             throw ValidationException::withMessages(['booking' => 'Bookings are archived once the event has ended.']);
         }

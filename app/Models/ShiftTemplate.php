@@ -51,6 +51,7 @@ class ShiftTemplate extends Model
     /**
      * The Shift it puts on the Occurrence, without a Controller.
      *
+     * @param  EventOccurrence  $occurrence
      * @return array{event_position_id: int, shift_template_id: int, starts_at: CarbonImmutable, ends_at: CarbonImmutable, user_id: null}
      */
     public function shiftOn(EventOccurrence $occurrence): array

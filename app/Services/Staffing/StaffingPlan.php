@@ -309,7 +309,9 @@ class StaffingPlan
                 'ends_at' => $occurrence->starts_at->addMinutes($entry['end']),
             ];
 
-            $entry['id'] ? $roster()->whereKey($entry['id'])->update($attributes) : $occurrence->shifts()->create($attributes);
+            $entry['id']
+                ? $roster()->whereKey($entry['id'])->update($attributes)
+                : $occurrence->shifts()->create($attributes);
         }
     }
 

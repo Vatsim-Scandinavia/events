@@ -29,6 +29,7 @@ class ShiftBookings
         }
 
         // Serialise a controller's bookings so two simultaneous requests can't both pass the overlap check.
+        // The update below only fills an open Shift, so whoever comes first keeps it.
         User::query()->whereKey($user->id)->lockForUpdate()->first();
 
         $clash = $user->shifts()
@@ -40,13 +41,11 @@ class ShiftBookings
             ->first();
 
         if ($clash) {
-            throw ValidationException::withMessages([
-                'booking' => "This shift overlaps your shift on {$clash->position->callsign} ("
-                    .DisplayTime::for($user)->range($clash->starts_at, $clash->ends_at).').',
-            ]);
+            $time = DisplayTime::for($user)->range($clash->starts_at, $clash->ends_at);
+
+            throw ValidationException::withMessages(['booking' => "This shift overlaps your shift on {$clash->position->callsign} ({$time})."]);
         }
 
-        // Only fills an open Shift, so whoever comes first keeps it.
         $booked = Shift::query()->whereKey($shift->id)->whereNull('user_id')->update(['user_id' => $user->id]);
 
         if ($booked === 0) {

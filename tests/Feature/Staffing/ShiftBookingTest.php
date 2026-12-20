@@ -233,6 +233,17 @@ class ShiftBookingTest extends TestCase
         $this->assertNull($booking->fresh()->user_id);
     }
 
+    public function test_an_assigned_shift_cannot_be_cancelled_as_a_booking(): void
+    {
+        $controller = User::factory()->controller()->create();
+        $assigned = Shift::factory()->on($this->towerEarly->position)->coveredBy($controller)->create();
+
+        $this->actingAs($controller)->delete("/shifts/{$assigned->id}/booking")->assertSessionHasErrors('booking');
+        $this->actingAs(User::factory()->admin()->create())->delete("/shifts/{$assigned->id}/booking")->assertSessionHasErrors('booking');
+
+        $this->assertSame($controller->id, $assigned->fresh()->user_id);
+    }
+
     public function test_staff_can_remove_any_booking_during_the_event(): void
     {
         $booking = tap($this->towerEarly)->update(['user_id' => User::factory()->controller()->create()->id]);

@@ -185,7 +185,12 @@ class StaffingPresenter
     /**
      * A Shift Template for the planner, with who booked its Shift on the date, and how many of
      * its Shifts are booked on dates that haven't started, which moving or removing it unbooks.
+     * Its time is the Shift's own where there is one, so a past date shows when it really was.
      *
+     * @param  ShiftTemplate  $template
+     * @param  ?Shift  $copy  Its Shift on the date, if the date has one.
+     * @param  EventOccurrence  $occurrence
+     * @param  User  $viewer
      * @param  array<string, list<string>>  $notes
      * @param  Collection<int, int>  $upcomingBookings  Bookings on dates that haven't started, by Shift Template id.
      * @return array<string, mixed>
@@ -194,7 +199,9 @@ class StaffingPresenter
     {
         return [
             'id' => $template->id,
-            'time' => $this->display->range($occurrence->starts_at->addMinutes($template->starts_offset), $occurrence->starts_at->addMinutes($template->ends_offset)),
+            'time' => $copy
+                ? $this->display->range($copy->starts_at, $copy->ends_at)
+                : $this->display->range($occurrence->starts_at->addMinutes($template->starts_offset), $occurrence->starts_at->addMinutes($template->ends_offset)),
             'startOffset' => $template->starts_offset,
             'endOffset' => $template->ends_offset,
             'booking' => $copy ? $this->booking($copy, $viewer, $notes, true) : null,

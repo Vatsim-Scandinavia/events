@@ -129,7 +129,10 @@ class RosterSync extends Feature implements ControllerAccessSource, StaffingNote
         }
 
         $event = $occurrence->event;
-        $assignments = $occurrence->shifts()->whereNotNull('user_id')->with('position', 'user')->get()
+        $assignments = $occurrence->shifts()
+            ->whereNotNull('user_id')
+            ->with('position', 'user')
+            ->get()
             ->map(fn (Shift $shift) => ["shift:{$shift->id}", $shift->user, $shift->position->callsign]);
         $members = VatsimMember::query()->whereIn('cid', $assignments->map(fn (array $assignment) => $assignment[1]->id))->get()->keyBy('cid');
         $coverage = new Coverage($this->areas());
