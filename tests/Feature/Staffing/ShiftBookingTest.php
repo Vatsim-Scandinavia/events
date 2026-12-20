@@ -89,7 +89,7 @@ class ShiftBookingTest extends TestCase
 
         // The rival's booking lands after the checks but before this one.
         DB::beforeExecuting(function (string $query) use ($rival, &$raced) {
-            if ($raced || ! str_starts_with($query, 'update "shifts" set "user_id"')) {
+            if ($raced || ! preg_match('/^update [`"]shifts[`"] set [`"]user_id[`"]/', $query)) {
                 return;
             }
 

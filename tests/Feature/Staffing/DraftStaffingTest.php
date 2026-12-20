@@ -133,7 +133,7 @@ class DraftStaffingTest extends TestCase
 
         $this->actingAs($staffingStaff)->get("/events/{$draft->getRouteKey()}/staffing")->assertInertia(fn (Assert $page) => $page
             ->where('positions.0.callsign', 'EKCH_TWR')
-            ->where('positions.0.shifts.0.id', $shift->id)
+            ->where('positions.0.shifts.0.id', $shift->shift_template_id)
             ->where('positions.0.shifts.0.booking.controller.id', $controller->id)
         );
     }
