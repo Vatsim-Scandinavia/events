@@ -79,8 +79,9 @@ export function ShiftsCard({
             <CardHeader>
                 <CardTitle>Positions and shifts</CardTitle>
                 <CardDescription>
-                    Lay out shifts per position for controllers to book. Shifts apply to every date of the event;
-                    bookings shown are for {occurrence.date}. Moving or removing a booked shift unbooks the controller.
+                    Lay out shifts per position for controllers to book. Shifts apply to every date of the event that
+                    hasn’t started; bookings shown are for {occurrence.date}. Moving or removing a booked shift unbooks
+                    the controller on every upcoming date.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -101,7 +102,7 @@ export function ShiftsCard({
                             ...current,
                             shifts: [
                                 ...current.shifts,
-                                { key: newKey(), id: null, position, start, end, booking: null },
+                                { key: newKey(), id: null, position, start, end, booking: null, upcomingBookings: 0 },
                             ],
                         }))
                     }

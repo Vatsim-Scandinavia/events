@@ -4,17 +4,19 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\Fir;
-use App\Models\ShiftBooking;
+use App\Models\Shift;
 use App\Models\User;
-use App\Policies\ShiftBookingPolicy;
+use App\Policies\ShiftPolicy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\LaysOutShifts;
 use Tests\TestCase;
 
-class ShiftBookingPolicyTest extends TestCase
+class ShiftPolicyTest extends TestCase
 {
+    use LaysOutShifts;
     use RefreshDatabase;
 
     /**
@@ -61,27 +63,22 @@ class ShiftBookingPolicyTest extends TestCase
             'after' => '2026-11-10 20:00',
         }, 'UTC'));
 
-        $this->assertSame($allowed, Gate::forUser($user)->allows('delete', $booking));
+        $this->assertSame($allowed, Gate::forUser($user)->allows('deleteBooking', $booking));
     }
 
-    public function test_shift_bookings_are_checked_by_the_shift_booking_policy(): void
+    public function test_shifts_are_checked_by_the_shift_policy(): void
     {
-        $this->assertInstanceOf(ShiftBookingPolicy::class, Gate::getPolicyFor(ShiftBooking::class));
+        $this->assertInstanceOf(ShiftPolicy::class, Gate::getPolicyFor(Shift::class));
     }
 
-    private function bookingFor(User $controller, Fir $fir): ShiftBooking
+    private function bookingFor(User $controller, Fir $fir): Shift
     {
         $event = Event::factory()->withShifts()->for($fir)->create([
             'starts_at' => Carbon::parse('2026-11-10 16:00', 'UTC'),
             'ends_at' => Carbon::parse('2026-11-10 20:00', 'UTC'),
         ]);
-        $shift = $event->positions()->create(['callsign' => 'EKCH_TWR', 'frequency' => '118.105'])
-            ->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        $shift = $this->layShift($event->positions()->create(['callsign' => 'EKCH_TWR', 'frequency' => '118.105']), 0, 120);
 
-        return ShiftBooking::create([
-            'position_shift_id' => $shift->id,
-            'event_occurrence_id' => $event->occurrences()->sole()->id,
-            'user_id' => $controller->id,
-        ]);
+        return tap($shift)->update(['user_id' => $controller->id]);
     }
 }

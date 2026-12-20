@@ -4,9 +4,9 @@ import type { HubEvent } from '@/types/event';
 import type {
     CatalogueAtcPosition,
     Controller,
-    PositionWithShifts,
-    RosterEntry,
-    Shift,
+    PositionWithShiftTemplates,
+    RosterShift,
+    ShiftTemplate,
     StaffingMode,
     StaffInterest,
     StaffOccurrence,
@@ -16,11 +16,11 @@ export type StaffingPageProps = {
     event: HubEvent;
     settings: { mode: StaffingMode; interestOpensHours: number; interestClosesHours: number };
     occurrence: StaffOccurrence;
-    positions: PositionWithShifts[];
+    positions: PositionWithShiftTemplates[];
     // Every Section, even one with no positions under it.
     sections: { id: number; label: string; sort: number }[];
     interests: StaffInterest[];
-    roster: RosterEntry[];
+    roster: RosterShift[];
     controllers: Controller[];
     // Known positions to suggest when adding one; empty unless an Integration fills it.
     catalogue: CatalogueAtcPosition[];
@@ -45,7 +45,8 @@ export type DraftShift = {
     position: number;
     start: number;
     end: number;
-    booking: Shift['booking'];
+    booking: ShiftTemplate['booking'];
+    upcomingBookings: number;
 };
 export type DraftSlot = {
     key: number;
@@ -87,6 +88,7 @@ export function draftFrom({ positions, sections, roster }: StaffingPageProps, ne
                 start: shift.startOffset,
                 end: shift.endOffset,
                 booking: shift.booking,
+                upcomingBookings: shift.upcomingBookings,
             })),
         ),
         roster: roster.map((entry) => ({
@@ -106,7 +108,7 @@ export type DraftProps = {
     newKey: () => number;
 };
 
-// The draft's rows as timeline rows: positions hold shifts or roster entries, Sections are headings.
+// The draft's rows as timeline rows: positions hold shifts or assigned shifts, Sections are headings.
 export function timelineRows({ draft, update }: DraftProps, highlighted?: (key: number) => boolean): TimelineRow[] {
     return draft.rows.map((row) =>
         row.kind === 'section'
@@ -127,7 +129,7 @@ export function timelineRows({ draft, update }: DraftProps, highlighted?: (key: 
     );
 }
 
-// Removes a Section, or a position with its shifts and roster entries.
+// Removes a Section, or a position with its shifts and assigned shifts.
 export async function removeRow({ draft, update }: DraftProps, key: number, confirm: ReturnType<typeof useConfirm>) {
     const position = draft.rows.find((item) => item.key === key)!;
 
@@ -135,7 +137,9 @@ export async function removeRow({ draft, update }: DraftProps, key: number, conf
         return update((current) => ({ ...current, rows: current.rows.filter((item) => item.key !== key) }));
     }
 
-    const booked = draft.shifts.filter((shift) => shift.position === key && shift.booking).length;
+    const booked = draft.shifts
+        .filter((shift) => shift.position === key)
+        .reduce((count, shift) => count + Math.max(shift.upcomingBookings, shift.booking ? 1 : 0), 0);
 
     if (
         booked &&
@@ -167,10 +171,11 @@ export function moveRow({ update }: DraftProps, key: number, toIndex: number) {
     });
 }
 
-// Booked shifts that saving the draft would unbook: moved away from where they were booked, or removed.
+// Shifts booked on any upcoming date that saving the draft would unbook: moved away from where
+// they were booked, or removed.
 export function unbookedBy(draft: Draft, saved: Draft): { shift: DraftShift; callsign: string }[] {
     return saved.shifts
-        .filter((shift) => shift.booking)
+        .filter((shift) => shift.upcomingBookings > 0)
         .filter((shift) => {
             const current = draft.shifts.find((item) => item.id === shift.id);
 
@@ -185,4 +190,20 @@ export function unbookedBy(draft: Draft, saved: Draft): { shift: DraftShift; cal
             shift,
             callsign: positionsOf(saved).find((position) => position.key === shift.position)?.callsign ?? '',
         }));
+}
+
+// What saving would unbook, from unbookedBy(): who is booked on the date shown, unless it has
+// started and so keeps its bookings, and how many bookings on other upcoming dates.
+export function unbookingWarning(
+    unbooked: { shift: DraftShift; callsign: string }[],
+    occurrence: StaffOccurrence,
+): string | null {
+    const here = occurrence.hasStarted ? [] : unbooked.filter(({ shift }) => shift.booking);
+    const elsewhere = unbooked.reduce((count, { shift }) => count + shift.upcomingBookings, 0) - here.length;
+    const parts = [
+        ...here.map(({ shift, callsign }) => `${shift.booking!.controller.name} (${callsign})`),
+        ...(elsewhere > 0 ? [`${elsewhere} booking${elsewhere > 1 ? 's' : ''} on other dates`] : []),
+    ];
+
+    return parts.length > 0 ? `Saving will unbook ${parts.join(', ')}.` : null;
 }

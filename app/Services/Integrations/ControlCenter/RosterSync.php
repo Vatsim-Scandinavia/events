@@ -7,8 +7,7 @@ use App\Models\ControllerAccess;
 use App\Models\EventOccurrence;
 use App\Models\EventPosition;
 use App\Models\Fir;
-use App\Models\RosterEntry;
-use App\Models\ShiftBooking;
+use App\Models\Shift;
 use App\Models\User;
 use App\Services\Auth\ControllerAccessSource;
 use App\Services\Auth\Controllers;
@@ -120,8 +119,8 @@ class RosterSync extends Feature implements ControllerAccessSource, StaffingNote
     }
 
     /**
-     * Warnings on the date's bookings and roster entries for controllers the roster doesn't
-     * cover for their position (see Coverage).
+     * Warnings on the date's Shifts for controllers the roster doesn't cover for their position
+     * (see Coverage).
      */
     public function staffingNotes(EventOccurrence $occurrence): array
     {
@@ -130,12 +129,8 @@ class RosterSync extends Feature implements ControllerAccessSource, StaffingNote
         }
 
         $event = $occurrence->event;
-        $assignments = collect([
-            ...$occurrence->bookings()->with('shift.position', 'user')->get()
-                ->map(fn (ShiftBooking $booking) => ["shift_booking:{$booking->id}", $booking->user, $booking->shift->position->callsign]),
-            ...$occurrence->rosterEntries()->with('position', 'user')->get()
-                ->map(fn (RosterEntry $entry) => ["roster_entry:{$entry->id}", $entry->user, $entry->position->callsign]),
-        ]);
+        $assignments = $occurrence->shifts()->whereNotNull('user_id')->with('position', 'user')->get()
+            ->map(fn (Shift $shift) => ["shift:{$shift->id}", $shift->user, $shift->position->callsign]);
         $members = VatsimMember::query()->whereIn('cid', $assignments->map(fn (array $assignment) => $assignment[1]->id))->get()->keyBy('cid');
         $coverage = new Coverage($this->areas());
         $notes = [];

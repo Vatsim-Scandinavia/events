@@ -1,7 +1,13 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { draftFrom, unbookedBy, type Draft, type StaffingPageProps } from '@/components/staffing/planner/draft';
+import {
+    draftFrom,
+    unbookedBy,
+    unbookingWarning,
+    type Draft,
+    type StaffingPageProps,
+} from '@/components/staffing/planner/draft';
 import { RosterCard } from '@/components/staffing/planner/roster-card';
 import { SaveBar } from '@/components/staffing/planner/save-bar';
 import { SettingsCard } from '@/components/staffing/planner/settings-card';
@@ -67,7 +73,7 @@ function Planner(props: StaffingPageProps) {
         const comparable = (value: Draft) =>
             JSON.stringify({
                 rows: value.rows,
-                shifts: mode === 'shifts' ? value.shifts.map(({ booking, ...shift }) => shift) : [],
+                shifts: mode === 'shifts' ? value.shifts.map(({ booking, upcomingBookings, ...shift }) => shift) : [],
                 roster:
                     mode === 'open_interest'
                         ? value.roster.map(({ controller, ...slot }) => ({ ...slot, user: controller.id }))
@@ -144,11 +150,7 @@ function Planner(props: StaffingPageProps) {
                 saving={saving}
                 error={error}
                 onDiscard={discard}
-                warning={
-                    unbooked.length > 0
-                        ? `Saving will unbook ${unbooked.map(({ shift, callsign }) => `${shift.booking!.controller.name} (${callsign})`).join(', ')}.`
-                        : null
-                }
+                warning={unbookingWarning(unbooked, occurrence)}
                 onSave={() => save()}
                 publish={
                     mode === 'open_interest' && !occurrence.rosterArchived && !occurrence.eventDraft

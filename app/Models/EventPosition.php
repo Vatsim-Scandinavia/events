@@ -25,10 +25,12 @@ class EventPosition extends Model
     }
 
     /**
-     * @return HasMany<PositionShift, $this>
+     * The Shift Templates still in use, under Open Booking.
+     *
+     * @return HasMany<ShiftTemplate, $this>
      */
-    public function shifts(): HasMany
+    public function shiftTemplates(): HasMany
     {
-        return $this->hasMany(PositionShift::class)->orderBy('starts_offset');
+        return $this->hasMany(ShiftTemplate::class)->orderBy('starts_offset');
     }
 }

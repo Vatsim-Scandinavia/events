@@ -10,10 +10,12 @@ use App\Services\Staffing\Staffing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Testing\Fluent\AssertableJson;
+use Tests\Concerns\LaysOutShifts;
 use Tests\TestCase;
 
 class EventsApiTest extends TestCase
 {
+    use LaysOutShifts;
     use RefreshDatabase;
 
     public function test_it_lists_published_upcoming_events_soonest_first(): void
@@ -170,7 +172,7 @@ class EventsApiTest extends TestCase
     {
         $event = Event::factory()->withShifts()->create(['description' => "Come fly **Copenhagen**.\n\n<script>alert(1)</script>", 'summary' => null]);
         $position = $event->positions()->create(['callsign' => 'EKCH_TWR', 'frequency' => '118.105']);
-        $shift = $position->shifts()->create(['starts_offset' => 0, 'ends_offset' => 90]);
+        $shift = $this->layShift($position, 0, 90);
 
         $this->getJson("/api/v1/events/{$event->id}")
             ->assertOk()

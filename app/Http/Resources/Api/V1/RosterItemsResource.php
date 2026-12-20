@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * A position worked for a span of one date: a shift, booked or open, or a Roster Entry.
+ * A Shift: a position worked for a span of one date, booked or open.
  *
  * @property RosterItem $resource
  */
@@ -23,14 +23,15 @@ class RosterItemsResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
-            /** `shift` on an event staffed through shifts, `rosterEntry` on one staffed through a roster. */
-            'kind' => $this->resource->isShift() ? 'shift' : 'rosterEntry',
+            /** `shift` for one laid out for controllers to book, `rosterEntry` for one staff assigned. */
+            'kind' => $this->resource->hasTemplate() ? 'shift' : 'rosterEntry',
             /**
-             * The shift's or the Roster Entry's id, depending on `kind`.
+             * For `shift`, the id of the shift as the event's positions list it, the same on every
+             * date. For `rosterEntry`, the id of this one.
              *
              * @var int
              */
-            'id' => $this->resource->source->id,
+            'id' => $this->resource->shift->shift_template_id ?? $this->resource->shift->id,
             'position' => [
                 'id' => $this->resource->position->id,
                 'callsign' => $this->resource->position->callsign,

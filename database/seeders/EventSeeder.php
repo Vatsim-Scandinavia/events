@@ -76,7 +76,11 @@ class EventSeeder extends Seeder
 
         foreach ($flyIn->positions as $position) {
             foreach ([[0, 120], [120, 240]] as [$from, $until]) {
-                $position->shifts()->create(['starts_offset' => $from, 'ends_offset' => $until]);
+                $template = $position->shiftTemplates()->create(['starts_offset' => $from, 'ends_offset' => $until]);
+
+                foreach ($flyIn->occurrences as $occurrence) {
+                    $occurrence->shifts()->create($template->shiftOn($occurrence));
+                }
             }
         }
 

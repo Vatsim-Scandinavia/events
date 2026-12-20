@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\EventOccurrence;
-use App\Models\PositionShift;
-use App\Models\ShiftBooking;
+use App\Models\Shift;
 use App\Services\Staffing\Staffing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,18 +11,18 @@ use Inertia\Inertia;
 
 class ShiftBookingsController extends Controller
 {
-    public function store(Request $request, EventOccurrence $occurrence, PositionShift $shift, Staffing $staffing): RedirectResponse
+    public function store(Request $request, Shift $shift, Staffing $staffing): RedirectResponse
     {
-        $staffing->book($request->user(), $shift, $occurrence);
+        $staffing->book($request->user(), $shift);
 
         return Inertia::flash('success', "You're booked on {$shift->position->callsign}.")->back();
     }
 
-    public function destroy(ShiftBooking $booking, Staffing $staffing): RedirectResponse
+    public function destroy(Shift $shift, Staffing $staffing): RedirectResponse
     {
-        Gate::authorize('delete', $booking);
+        Gate::authorize('deleteBooking', $shift);
 
-        $staffing->unbook($booking);
+        $staffing->unbook($shift);
 
         return Inertia::flash('success', 'The booking was cancelled.')->back();
     }

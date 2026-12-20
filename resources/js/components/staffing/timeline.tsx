@@ -35,12 +35,12 @@ export type TimelineItem = {
     tone?: 'default' | 'muted' | 'warning';
     // Warnings from Integrations, shown with an icon and read out with the item.
     notes?: string[];
-    // Items of one group can't overlap on any row, e.g. roster entries of the same controller.
+    // Items of one group can't overlap on any row, e.g. assigned shifts of the same controller.
     group?: number;
 };
 
 type Props = {
-    // What the items are, for messages: "shift" or "roster entry".
+    // What the items are, for messages, e.g. "shift".
     noun: string;
     startsAt: string;
     // What follows a time to name the viewer's zone, from the server: "z" or " CEST".

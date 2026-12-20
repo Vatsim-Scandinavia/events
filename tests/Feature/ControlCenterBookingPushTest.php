@@ -10,7 +10,7 @@ use App\Models\Event;
 use App\Models\EventOccurrence;
 use App\Models\EventPosition;
 use App\Models\Fir;
-use App\Models\PositionShift;
+use App\Models\Shift;
 use App\Models\User;
 use App\Services\Staffing\Staffing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,11 +18,13 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\LaysOutShifts;
 use Tests\Concerns\StoresIntegrationSetups;
 use Tests\TestCase;
 
 class ControlCenterBookingPushTest extends TestCase
 {
+    use LaysOutShifts;
     use RefreshDatabase;
     use StoresIntegrationSetups;
 
@@ -71,7 +73,7 @@ class ControlCenterBookingPushTest extends TestCase
         $occurrence = $event->occurrences()->sole();
         $controller = User::factory()->controller()->create(['id' => 1234567]);
 
-        $this->actingAs($controller)->post("/occurrences/{$occurrence->id}/shifts/{$shift->id}/booking")->assertSessionHasNoErrors();
+        $this->actingAs($controller)->post("/shifts/{$shift->id}/booking")->assertSessionHasNoErrors();
 
         $this->assertSame([['POST bookings/create', [
             'cid' => 1234567,
@@ -84,8 +86,7 @@ class ControlCenterBookingPushTest extends TestCase
         ]]], $this->calls);
         $this->assertSame(500, PushedBooking::query()->sole()->upstream_id);
 
-        $booking = $occurrence->bookings()->sole();
-        $this->actingAs($controller)->delete("/bookings/{$booking->id}")->assertSessionHasNoErrors();
+        $this->actingAs($controller)->delete("/shifts/{$shift->id}/booking")->assertSessionHasNoErrors();
 
         $this->assertSame('DELETE bookings/500', $this->calls[1][0]);
         $this->assertSame(0, PushedBooking::query()->count());
@@ -113,11 +114,11 @@ class ControlCenterBookingPushTest extends TestCase
         $plan([['position' => $tower->id, 'user_id' => $kim->id, 'start' => 0, 'end' => 120]]);
         $this->assertSame([], $this->calls);
 
-        $plan([['id' => $occurrence->rosterEntries()->sole()->id, 'position' => $tower->id, 'user_id' => $kim->id, 'start' => 0, 'end' => 120]], publish: true);
+        $plan([['id' => $occurrence->shifts()->sole()->id, 'position' => $tower->id, 'user_id' => $kim->id, 'start' => 0, 'end' => 120]], publish: true);
         $this->assertSame(['POST bookings/create'], $this->methods());
 
         // Kim's entry moves; Sam is added.
-        $kimsEntry = $occurrence->rosterEntries()->sole()->id;
+        $kimsEntry = $occurrence->shifts()->sole()->id;
         $plan([
             ['id' => $kimsEntry, 'position' => $tower->id, 'user_id' => $kim->id, 'start' => 0, 'end' => 90],
             ['position' => $tower->id, 'user_id' => $sam->id, 'start' => 90, 'end' => 240],
@@ -126,7 +127,7 @@ class ControlCenterBookingPushTest extends TestCase
         $this->assertSame('17:30', $this->calls[1][1]['end_at']);
 
         // Kim's slot is handed to Sam's colleague: Control Center can't reassign, so it's replaced.
-        $samsEntry = $occurrence->rosterEntries()->where('user_id', $sam->id)->sole()->id;
+        $samsEntry = $occurrence->shifts()->where('user_id', $sam->id)->sole()->id;
         $plan([
             ['id' => $kimsEntry, 'position' => $tower->id, 'user_id' => User::factory()->controller()->create(['id' => 1000003])->id, 'start' => 0, 'end' => 90],
             ['id' => $samsEntry, 'position' => $tower->id, 'user_id' => $sam->id, 'start' => 90, 'end' => 240],
@@ -155,7 +156,7 @@ class ControlCenterBookingPushTest extends TestCase
         $planShift = fn (string $callsign, int $start, int $end) => $this->actingAs($staff)->put("/events/{$event->getRouteKey()}/staffing/plan", [
             'occurrence_id' => $occurrence->id,
             'positions' => [['key' => $shift->event_position_id, 'callsign' => $callsign]],
-            'shifts' => [['id' => $shift->id, 'position' => $shift->event_position_id, 'start' => $start, 'end' => $end]],
+            'shifts' => [['id' => $shift->shift_template_id, 'position' => $shift->event_position_id, 'start' => $start, 'end' => $end]],
         ])->assertSessionHasNoErrors();
 
         // Renaming the position keeps the booking, so it's moved upstream.
@@ -252,10 +253,10 @@ class ControlCenterBookingPushTest extends TestCase
         $occurrence = $event->occurrences()->sole();
 
         $this->actingAs(User::factory()->controller()->create(['id' => 1234567]))
-            ->post("/occurrences/{$occurrence->id}/shifts/{$shift->id}/booking")
+            ->post("/shifts/{$shift->id}/booking")
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(1, $occurrence->bookings()->count());
+        $this->assertSame(1, $occurrence->shifts()->whereNotNull('user_id')->count());
         $this->assertSame(0, PushedBooking::query()->count());
 
         // The queued job fails, so the queue tries it again later.
@@ -272,8 +273,8 @@ class ControlCenterBookingPushTest extends TestCase
             'starts_at' => Carbon::parse('2026-10-20 16:00', 'UTC'),
             'ends_at' => Carbon::parse('2026-10-20 20:00', 'UTC'),
         ]);
-        $pastShift = $past->positions()->create(['callsign' => 'EKCH_APP'])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
-        $past->occurrences()->sole()->bookings()->create(['position_shift_id' => $pastShift->id, 'user_id' => User::factory()->controller()->create()->id]);
+        $pastShift = $this->layShift($past->positions()->create(['callsign' => 'EKCH_APP']), 0, 120);
+        $pastShift->update(['user_id' => User::factory()->controller()->create()->id]);
         $this->assertSame([], $this->calls);
         $admin = User::factory()->admin()->create();
 
@@ -283,7 +284,7 @@ class ControlCenterBookingPushTest extends TestCase
         $this->assertSame('EKCH_TWR', $this->calls[2][1]['position']);
 
         $this->actingAs($admin)->put('/admin/integrations/control-center', $this->settings([]))->assertSessionHasNoErrors();
-        $this->actingAs($admin)->delete("/bookings/{$event->occurrences()->sole()->bookings()->sole()->id}")->assertSessionHasNoErrors();
+        $this->actingAs($admin)->delete("/shifts/{$shift->id}/booking")->assertSessionHasNoErrors();
 
         $this->assertSame(['GET users'], array_slice($this->methods(), 3));
     }
@@ -296,7 +297,7 @@ class ControlCenterBookingPushTest extends TestCase
         $sent = count($this->calls);
 
         $this->switchOn(features: []);
-        $occurrence->bookings()->delete();
+        $occurrence->shifts()->update(['user_id' => null]);
         PushBookings::dispatchSync($occurrence->id);
 
         $this->assertCount($sent, $this->calls);
@@ -318,7 +319,7 @@ class ControlCenterBookingPushTest extends TestCase
     /**
      * An event on 10 November, 16:00–20:00z, with one two-hour shift on EKCH_TWR.
      *
-     * @return array{0: Event, 1: PositionShift}
+     * @return array{0: Event, 1: Shift}
      */
     private function shiftEvent(): array
     {
@@ -330,13 +331,13 @@ class ControlCenterBookingPushTest extends TestCase
         /** @var EventPosition $position */
         $position = $event->positions()->create(['callsign' => 'EKCH_TWR']);
 
-        return [$event, $position->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120])];
+        return [$event, $this->layShift($position, 0, 120)];
     }
 
-    private function book(EventOccurrence $occurrence, PositionShift $shift, int $cid = 1234567): void
+    private function book(EventOccurrence $occurrence, Shift $shift, int $cid = 1234567): void
     {
         $this->actingAs(User::factory()->controller()->create(['id' => $cid]))
-            ->post("/occurrences/{$occurrence->id}/shifts/{$shift->id}/booking")
+            ->post("/shifts/{$this->shiftOn($shift, $occurrence)->id}/booking")
             ->assertSessionHasNoErrors();
     }
 

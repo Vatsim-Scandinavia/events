@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\LaysOutShifts;
 use Tests\Concerns\StoresIntegrationSetups;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ use Tests\TestCase;
  */
 class EventPageQueriesTest extends TestCase
 {
+    use LaysOutShifts;
     use RefreshDatabase;
     use StoresIntegrationSetups;
 
@@ -83,13 +85,12 @@ class EventPageQueriesTest extends TestCase
             $controller = $number % 2 === 0 ? $viewer : User::factory()->controller()->create();
 
             if ($mode === StaffingMode::Shifts) {
-                $shift = $position->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
-                $occurrence->bookings()->create(['position_shift_id' => $shift->id, 'user_id' => $controller->id]);
+                $this->layShift($position, 0, 120)->update(['user_id' => $controller->id]);
 
                 continue;
             }
 
-            $occurrence->rosterEntries()->create([
+            $occurrence->shifts()->create([
                 'event_position_id' => $position->id,
                 'user_id' => $controller->id,
                 'starts_at' => $occurrence->starts_at,

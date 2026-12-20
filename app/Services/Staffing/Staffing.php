@@ -7,9 +7,8 @@ use App\Events\EventPublished;
 use App\Events\StaffingChanged;
 use App\Models\Event;
 use App\Models\EventOccurrence;
-use App\Models\PositionShift;
-use App\Models\RosterEntry;
-use App\Models\ShiftBooking;
+use App\Models\Shift;
+use App\Models\ShiftTemplate;
 use App\Models\StaffingInterest;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -40,39 +39,39 @@ class Staffing
 
     /**
      * @throws AuthorizationException when the user isn't an eligible controller
-     * @throws ValidationException when the shift can't be booked
+     * @throws ValidationException when the Shift can't be booked
      */
-    public function book(User $user, PositionShift $shift, EventOccurrence $occurrence): ShiftBooking
+    public function book(User $user, Shift $shift): Shift
     {
-        return $this->change(function () use ($user, $shift, $occurrence) {
-            $booking = $this->shiftBookings->book($user, $shift, $occurrence);
-            $this->touch($occurrence);
+        return $this->change(function () use ($user, $shift) {
+            $booked = $this->shiftBookings->book($user, $shift);
+            $this->touch($shift->occurrence);
 
-            return $booking;
+            return $booked;
         });
     }
 
     /**
-     * Who may cancel which booking is decided by ShiftBookingPolicy.
+     * Opens a booked Shift again. Who may is decided by ShiftPolicy::deleteBooking.
      *
-     * @throws ValidationException when the booking is archived
+     * @throws ValidationException when the Shift is archived
      */
-    public function unbook(ShiftBooking $booking): void
+    public function unbook(Shift $shift): void
     {
-        if ($booking->isArchived()) {
+        if ($shift->isArchived()) {
             throw ValidationException::withMessages(['booking' => 'Bookings are archived once the event has ended.']);
         }
 
-        $this->change(function () use ($booking) {
-            $this->touch($booking->occurrence);
-            $booking->delete();
+        $this->change(function () use ($shift) {
+            $this->touch($shift->occurrence);
+            $shift->update(['user_id' => null]);
         });
     }
 
     /**
-     * Saves the positions plus their shifts or the roster, as planned on the staffing page,
-     * and publishes the roster too when the plan asks for it. Shifts apply to every date,
-     * so every date counts as touched.
+     * Saves the positions plus their Shift Templates or the Roster, as planned on the staffing
+     * page, and publishes the Roster too when the plan asks for it. Shift Templates apply to every
+     * date, so every date counts as touched.
      *
      * @param  Event  $event
      * @param  EventOccurrence  $occurrence
@@ -141,8 +140,8 @@ class Staffing
      * Sets how the event is staffed and when interest opens and closes. Switching the mode
      * clears data that belongs to the old one, so it can't resurface if staff switch back:
      *
-     * - Shifts and their bookings.
-     * - Interest and rosters for dates that haven't ended (rosters of past dates stay as a record).
+     * - Shift Templates.
+     * - Shifts and interest on dates that haven't ended. Past Rosters stay as a record.
      * - Positions and Sections too, when staffing is switched off.
      *
      * Only switching the mode changes who works when, so changing just the hours announces nothing.
@@ -181,8 +180,8 @@ class Staffing
     }
 
     /**
-     * Cancels a date, or the whole event. Nothing is deleted: bookings, interest and rosters
-     * stay so a restored one picks up where it was.
+     * Cancels a date, or the whole event. Nothing is deleted: Shifts and interest stay so a
+     * restored one picks up where it was.
      *
      * @throws ValidationException when the date has started, or every date of the event is over
      */
@@ -313,11 +312,11 @@ class Staffing
 
     private function clearStaffingFor(Event $event, StaffingMode $mode): void
     {
-        PositionShift::query()->whereIn('event_position_id', $event->positions()->select('id'))->delete();
+        ShiftTemplate::query()->whereIn('event_position_id', $event->positions()->select('id'))->delete();
 
         $upcoming = $event->occurrences()->where('ends_at', '>', now())->pluck('id');
         StaffingInterest::query()->whereIn('event_occurrence_id', $upcoming)->delete();
-        RosterEntry::query()->whereIn('event_occurrence_id', $upcoming)->delete();
+        Shift::query()->whereIn('event_occurrence_id', $upcoming)->delete();
         $event->occurrences()->whereKey($upcoming)->update(['roster_published_at' => null]);
 
         if ($mode === StaffingMode::None) {

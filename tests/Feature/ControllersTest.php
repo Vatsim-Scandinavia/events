@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\LaysOutShifts;
 use Tests\Concerns\SignsInThroughTheProvider;
 use Tests\Concerns\StoresIntegrationSetups;
 use Tests\Fakes\FakeIntegration;
@@ -30,6 +31,7 @@ use Tests\TestCase;
  */
 class ControllersTest extends TestCase
 {
+    use LaysOutShifts;
     use RefreshDatabase;
     use SignsInThroughTheProvider;
     use StoresIntegrationSetups;
@@ -143,17 +145,17 @@ class ControllersTest extends TestCase
             'starts_at' => Carbon::parse('2026-11-10 16:00', 'UTC'),
             'ends_at' => Carbon::parse('2026-11-10 20:00', 'UTC'),
         ]);
-        $shift = $event->positions()->create(['callsign' => 'EKCH_TWR'])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        $shift = $this->layShift($event->positions()->create(['callsign' => 'EKCH_TWR']), 0, 120);
         $occurrence = $event->occurrences()->sole();
 
         $this->actingAs(User::factory()->staff()->create())
-            ->post("/occurrences/{$occurrence->id}/shifts/{$shift->id}/booking")
+            ->post("/shifts/{$shift->id}/booking")
             ->assertForbidden();
 
         $this->actingAs(User::factory()->controller()->create())
-            ->post("/occurrences/{$occurrence->id}/shifts/{$shift->id}/booking")
+            ->post("/shifts/{$shift->id}/booking")
             ->assertSessionHasNoErrors();
-        $this->assertSame(1, $occurrence->bookings()->count());
+        $this->assertSame(1, $occurrence->shifts()->whereNotNull('user_id')->count());
     }
 
     public function test_while_an_integration_is_in_charge_signing_in_brings_the_users_automatic_access_up_to_date(): void

@@ -6,7 +6,7 @@ use App\Enums\StaffingMode;
 use App\Models\Event;
 use App\Models\EventOccurrence;
 use App\Models\EventPosition;
-use App\Models\RosterEntry;
+use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -75,7 +75,7 @@ class RosterTest extends TestCase
     {
         $this->saveRoster([[$this->controller, $this->tower, 0, 120]])->assertSessionHasNoErrors();
 
-        $entry = RosterEntry::sole();
+        $entry = Shift::sole();
         $this->assertSame($this->tower->id, $entry->event_position_id);
         $this->assertSame('2026-11-20 20:00', $entry->ends_at->format('Y-m-d H:i'));
         $this->assertNull($this->occurrence->fresh()->roster_published_at);
@@ -97,7 +97,7 @@ class RosterTest extends TestCase
         $this->saveRoster([[$this->controller, $this->tower, 0, 120], [$this->controller, $this->approach, 90, 180]])
             ->assertSessionHasErrors('plan');
 
-        $this->assertSame(0, RosterEntry::count());
+        $this->assertSame(0, Shift::count());
     }
 
     public function test_roster_slots_must_fall_within_the_event(): void
@@ -113,7 +113,7 @@ class RosterTest extends TestCase
             'roster' => [['position' => $this->tower->id, 'user_id' => $this->controller->id, 'start' => 0, 'end' => 120]],
         ])->assertSessionHasNoErrors();
 
-        $this->assertModelExists(RosterEntry::sole());
+        $this->assertModelExists(Shift::sole());
         $this->assertNull($this->occurrence->fresh()->roster_published_at);
     }
 
@@ -170,7 +170,7 @@ class RosterTest extends TestCase
                 ->where('staffing.canManage', false)
             );
 
-        $this->saveRoster([[$this->controller, $this->tower, 0, 120, RosterEntry::sole()->id]], publish: true)->assertSessionHasNoErrors();
+        $this->saveRoster([[$this->controller, $this->tower, 0, 120, Shift::sole()->id]], publish: true)->assertSessionHasNoErrors();
         $this->actingAsGuest();
 
         $this->get("/events/{$this->event->getRouteKey()}")
@@ -185,7 +185,7 @@ class RosterTest extends TestCase
     public function test_staff_can_keep_editing_the_roster_during_the_event(): void
     {
         $this->saveRoster([[$this->controller, $this->tower, 0, 120]], publish: true);
-        $entry = RosterEntry::sole();
+        $entry = Shift::sole();
 
         $this->travelTo(Carbon::parse('2026-11-20 19:00', 'UTC'));
 
@@ -199,7 +199,7 @@ class RosterTest extends TestCase
     public function test_the_roster_is_archived_once_the_event_ends(): void
     {
         $this->saveRoster([[$this->controller, $this->tower, 0, 120]], publish: true);
-        $entry = RosterEntry::sole();
+        $entry = Shift::sole();
 
         $this->travelTo(Carbon::parse('2026-11-20 22:00', 'UTC'));
 

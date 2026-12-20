@@ -59,8 +59,8 @@ Route::middleware(['auth', 'throttle:signedIn'])->group(function () {
     // and browsers don't cache it past a rollback.
     Route::redirect('settings', '/profile', 307);
 
-    Route::post('occurrences/{occurrence}/shifts/{shift}/booking', [ShiftBookingsController::class, 'store'])->name('bookings.store');
-    Route::delete('bookings/{booking}', [ShiftBookingsController::class, 'destroy'])->name('bookings.destroy');
+    Route::post('shifts/{shift}/booking', [ShiftBookingsController::class, 'store'])->name('bookings.store');
+    Route::delete('shifts/{shift}/booking', [ShiftBookingsController::class, 'destroy'])->name('bookings.destroy');
 
     Route::put('occurrences/{occurrence}/interest', [StaffingInterestsController::class, 'update'])->name('interest.update');
     Route::delete('occurrences/{occurrence}/interest', [StaffingInterestsController::class, 'destroy'])->name('interest.destroy');

@@ -3,10 +3,12 @@
 namespace App\Services\Staffing;
 
 use App\Enums\RepeatInterval;
+use App\Enums\StaffingMode;
 use App\Models\Availability;
 use App\Models\Event;
 use App\Models\EventOccurrence;
-use App\Models\PositionShift;
+use App\Models\Shift;
+use App\Models\ShiftTemplate;
 use App\Services\DisplayTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -17,8 +19,9 @@ use Illuminate\Validation\ValidationException;
  * time zone shared by every date (stored in UTC), and how often it repeats. Each date is an occurrence. Dates that have
  * already started are left alone; the rest are moved, added or removed to match.
  *
- * Moving a date keeps its staffing: shifts are offsets from the start so they follow
- * on their own, and the roster and controllers' availability move by the same amount.
+ * Moving a date keeps its staffing: its Shifts and controllers' availability move by the same
+ * amount, Controllers included. A new date gets copies of the Shift Templates under Open
+ * Booking, and no Shifts under Open Interest.
  */
 class EventSchedule
 {
@@ -105,7 +108,7 @@ class EventSchedule
             $endsAt = $startsAt->addMinutes($duration);
 
             if ($occurrence) {
-                $this->ensureRosterFits($occurrence, $startsAt, $endsAt);
+                $this->ensureOccurrenceShiftsFit($occurrence, $startsAt, $endsAt);
             }
 
             return ['id' => $occurrence?->id, 'starts_at' => $startsAt, 'ends_at' => $endsAt];
@@ -172,7 +175,7 @@ class EventSchedule
 
         foreach ($planned as $date) {
             if ($date['id'] === null) {
-                $event->occurrences()->create(['starts_at' => $date['starts_at'], 'ends_at' => $date['ends_at']]);
+                $this->add($event, $date['starts_at'], $date['ends_at']);
 
                 continue;
             }
@@ -195,6 +198,20 @@ class EventSchedule
         return $existing->reject(fn (EventOccurrence $occurrence) => $occurrence->hasStarted() || $keep->contains($occurrence->id))->values();
     }
 
+    private function add(Event $event, CarbonImmutable $startsAt, CarbonImmutable $endsAt): void
+    {
+        $occurrence = $event->occurrences()->create(['starts_at' => $startsAt, 'ends_at' => $endsAt]);
+
+        if ($event->staffing_mode !== StaffingMode::Shifts) {
+            return;
+        }
+
+        ShiftTemplate::query()
+            ->whereIn('event_position_id', $event->positions()->select('id'))
+            ->get()
+            ->each(fn (ShiftTemplate $template) => $occurrence->shifts()->create($template->shiftOn($occurrence)));
+    }
+
     private function move(EventOccurrence $occurrence, CarbonImmutable $startsAt, CarbonImmutable $endsAt): void
     {
         $delta = (int) $occurrence->starts_at->diffInMinutes($startsAt, false);
@@ -204,8 +221,8 @@ class EventSchedule
         }
 
         if ($delta !== 0) {
-            foreach ($occurrence->rosterEntries as $entry) {
-                $entry->update(['starts_at' => $entry->starts_at->addMinutes($delta), 'ends_at' => $entry->ends_at->addMinutes($delta)]);
+            foreach ($occurrence->shifts as $shift) {
+                $shift->update(['starts_at' => $shift->starts_at->addMinutes($delta), 'ends_at' => $shift->ends_at->addMinutes($delta)]);
             }
         }
 
@@ -227,7 +244,7 @@ class EventSchedule
 
     private function ensureShiftsFit(Event $event, int $duration): void
     {
-        $latest = PositionShift::query()
+        $latest = ShiftTemplate::query()
             ->whereIn('event_position_id', $event->positions()->select('id'))
             ->max('ends_offset');
 
@@ -236,10 +253,10 @@ class EventSchedule
         }
     }
 
-    private function ensureRosterFits(EventOccurrence $occurrence, CarbonImmutable $startsAt, CarbonImmutable $endsAt): void
+    private function ensureOccurrenceShiftsFit(EventOccurrence $occurrence, CarbonImmutable $startsAt, CarbonImmutable $endsAt): void
     {
         $delta = (int) $occurrence->starts_at->diffInMinutes($startsAt, false);
-        $overruns = $occurrence->rosterEntries->contains(fn ($entry) => $entry->ends_at->addMinutes($delta)->greaterThan($endsAt));
+        $overruns = $occurrence->shifts->contains(fn (Shift $shift) => $shift->ends_at->addMinutes($delta)->greaterThan($endsAt));
 
         if ($overruns) {
             $this->fail('ends_at', "The roster for {$occurrence->starts_at->utc()->format('D j M')} runs past the new end time. Change the roster first.");

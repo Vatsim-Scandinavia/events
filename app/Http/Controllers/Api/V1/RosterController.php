@@ -29,7 +29,7 @@ class RosterController extends Controller
         return RosterItemsResource::collection(Roster::of($occurrence)->items()->sortBy([
             fn (RosterItem $a, RosterItem $b) => $a->startsAt <=> $b->startsAt,
             fn (RosterItem $a, RosterItem $b) => strcmp($a->position->callsign, $b->position->callsign),
-            fn (RosterItem $a, RosterItem $b) => $a->source->id <=> $b->source->id,
+            fn (RosterItem $a, RosterItem $b) => $a->shift->id <=> $b->shift->id,
         ])->values());
     }
 }

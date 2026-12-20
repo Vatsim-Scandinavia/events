@@ -48,15 +48,15 @@ export type CatalogueAtcPosition = {
     frequency: string | null;
 };
 
+// A Shift on one date; its id is the one to book or cancel.
 export type Shift = {
     id: number;
     // e.g. "16:00–18:00z" or "18:00–20:00 CEST".
     time: string;
-    // Minutes from the start of the event.
+    // Minutes from the start of the date.
     startOffset: number;
     endOffset: number;
     booking: {
-        id: number;
         controller: Controller;
         isMine: boolean;
         canCancel: boolean;
@@ -67,6 +67,17 @@ export type Shift = {
 
 export type PositionWithShifts = StaffingPosition & {
     shifts: Shift[];
+};
+
+// A Shift Template on the planner, with who booked its Shift on the date shown. Its id is the
+// Shift Template's, the same on every date.
+export type ShiftTemplate = Shift & {
+    // Bookings of its Shifts on dates that haven't started, which moving or removing it unbooks.
+    upcomingBookings: number;
+};
+
+export type PositionWithShiftTemplates = StaffingPosition & {
+    shifts: ShiftTemplate[];
 };
 
 export type Availability = {
@@ -87,7 +98,7 @@ export type Interest = {
     notes: string | null;
 };
 
-export type RosterEntry = {
+export type RosterShift = {
     id: number;
     positionId: number;
     callsign: string;
@@ -132,7 +143,7 @@ export type EventStaffing =
               all: StaffInterest[] | null;
           };
           rosterPublished: boolean;
-          roster: RosterEntry[] | null;
+          roster: RosterShift[] | null;
       });
 
 // The staff page's props, from StaffingPresenter::forStaff().

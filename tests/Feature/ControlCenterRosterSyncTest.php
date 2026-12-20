@@ -23,12 +23,14 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\LaysOutShifts;
 use Tests\Concerns\SignsInThroughTheProvider;
 use Tests\Concerns\StoresIntegrationSetups;
 use Tests\TestCase;
 
 class ControlCenterRosterSyncTest extends TestCase
 {
+    use LaysOutShifts;
     use RefreshDatabase;
     use SignsInThroughTheProvider;
     use StoresIntegrationSetups;
@@ -65,8 +67,8 @@ class ControlCenterRosterSyncTest extends TestCase
                 'starts_at' => Carbon::parse('2026-11-10 16:00', 'UTC'),
                 'ends_at' => Carbon::parse('2026-11-10 20:00', 'UTC'),
             ]);
-            $shift = $event->positions()->create(['callsign' => "{$fir->icao}_CTR"])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
-            $response = $this->actingAs($member->fresh())->post("/occurrences/{$event->occurrences()->sole()->id}/shifts/{$shift->id}/booking");
+            $shift = $this->layShift($event->positions()->create(['callsign' => "{$fir->icao}_CTR"]), 0, 120);
+            $response = $this->actingAs($member->fresh())->post("/shifts/{$shift->id}/booking");
 
             $forbidden ? $response->assertForbidden() : $response->assertSessionHasNoErrors();
         }

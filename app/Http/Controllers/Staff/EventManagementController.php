@@ -50,7 +50,11 @@ class EventManagementController extends Controller
     {
         Gate::authorize('update', $event);
 
-        $occurrences = $event->occurrences()->withCount(['bookings', 'interests', 'rosterEntries'])->get();
+        $occurrences = $event->occurrences()->withCount([
+            'shifts as bookings_count' => fn ($query) => $query->whereNotNull('shift_template_id')->whereNotNull('user_id'),
+            'interests',
+            'shifts as roster_count' => fn ($query) => $query->whereNull('shift_template_id'),
+        ])->get();
         // Staff see and edit times in the zone they scheduled the event in.
         $display = new DisplayTime($event->timezone);
 
@@ -85,7 +89,7 @@ class EventManagementController extends Controller
                     'cancelled' => $occurrence->cancelled_at !== null,
                     'bookings' => $occurrence->bookings_count,
                     'interests' => $occurrence->interests_count,
-                    'roster' => $occurrence->roster_entries_count,
+                    'roster' => $occurrence->roster_count,
                 ])->values(),
             ],
             'types' => $this->types(),

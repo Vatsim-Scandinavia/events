@@ -16,7 +16,7 @@ import type {
     Availability,
     EventStaffing,
     Interest,
-    RosterEntry,
+    RosterShift,
     StaffingPosition,
     StaffInterest,
 } from '@/types/staffing';
@@ -336,7 +336,7 @@ function PositionList({ positions }: { positions: StaffingPosition[] }) {
     );
 }
 
-function Roster({ entries, published }: { entries: RosterEntry[] | null; published: boolean }) {
+function Roster({ entries, published }: { entries: RosterShift[] | null; published: boolean }) {
     if (entries === null) {
         return null;
     }
@@ -362,7 +362,7 @@ function Roster({ entries, published }: { entries: RosterEntry[] | null; publish
     );
 }
 
-function RosterTable({ entries }: { entries: RosterEntry[] }) {
+function RosterTable({ entries }: { entries: RosterShift[] }) {
     return (
         <div className="overflow-x-auto rounded-xl bg-card ring-1 ring-foreground/10">
             <table className="w-full text-sm">
