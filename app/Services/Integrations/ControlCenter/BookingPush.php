@@ -24,7 +24,7 @@ use Throwable;
 
 /**
  * Sends the Hub's staffing to Control Center as event bookings, which Control Center passes on
- * to VATSIM: Shift Bookings as they're made, and Roster Entries once their roster is published.
+ * to VATSIM: booked Shifts as they're booked, and assigned ones once their Roster is published.
  * Whenever staffing changes on a date, that date's bookings are brought in line (PushBookings);
  * an hourly sweep catches anything missed, and switching it on sends every upcoming booking.
  *
@@ -138,7 +138,7 @@ class BookingPush extends Feature implements StaffingNotes, Syncable
     }
 
     /**
-     * The bookings Control Center should have for the date, by "source:id": everyone on its
+     * The bookings Control Center should have for the date, by "shift:{id}": everyone on its
      * public Roster, but only what's still to come, since Control Center refuses bookings in
      * the past.
      *
@@ -153,8 +153,8 @@ class BookingPush extends Feature implements StaffingNotes, Syncable
         $bookings = Roster::of($occurrence)->items()
             ->filter(fn (RosterItem $item) => $item->controller() !== null)
             ->map(fn (RosterItem $item) => [
-                'source' => $item->isShift() ? 'shift_booking' : 'roster_entry',
-                'source_id' => $item->isShift() ? $item->booking->id : $item->source->id,
+                'source' => 'shift',
+                'source_id' => $item->shift->id,
                 'cid' => $item->controller()->id,
                 'callsign' => $item->position->callsign,
                 'starts_at' => $item->startsAt,

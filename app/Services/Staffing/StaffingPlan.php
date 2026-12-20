@@ -5,22 +5,25 @@ namespace App\Services\Staffing;
 use App\Enums\StaffingMode;
 use App\Models\Event;
 use App\Models\EventOccurrence;
-use App\Models\PositionShift;
-use App\Models\ShiftBooking;
+use App\Models\Shift;
+use App\Models\ShiftTemplate;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Saves what Users who can manage staffing planned on the staffing page in one go: the positions,
- * and either their shifts or the occurrence's roster. Nothing changes until they press save, so
- * controllers never see (or book) a half-finished plan.
+ * and either their Shift Templates (Open Booking) or the occurrence's Roster (Open Interest).
+ * Nothing changes until they press save, so controllers never see (or book) a half-finished plan.
  *
  * The plan describes the full desired state. Its positions list holds positions and Sections
  * in the order shown, and that order is saved. Positions are identified by a key: the id of
- * an existing position, or a negative number for one added in this plan. Sections, shifts and
- * roster entries carry their id when they already exist; anything left out is removed.
- * Times are minutes from the start of the event (shifts) or occurrence (roster).
+ * an existing position, or a negative number for one added in this plan. Sections, Shift
+ * Templates and the Roster's Shifts carry their id when they already exist; anything left out is
+ * removed. Times are minutes from the start of the occurrence.
+ *
+ * Shift Templates are copied to every occurrence that hasn't started. Moving one there unbooks
+ * its Shifts, and removing one removes them. Occurrences that have started keep theirs.
  */
 class StaffingPlan
 {
@@ -139,13 +142,12 @@ class StaffingPlan
     /**
      * @param  list<array{id?: int|null, position: int, start: int, end: int}>  $planned
      * @param  Collection<int, string>  $callsigns
-     * @return list<array{id: int|null, position: int, start: int, end: int, unbook: bool}>
+     * @return list<array{id: int|null, position: int, start: int, end: int, moved: bool}>
      */
     private function shifts(Event $event, array $planned, Collection $callsigns): array
     {
-        $existing = PositionShift::query()
+        $existing = ShiftTemplate::query()
             ->whereIn('event_position_id', $event->positions()->select('id'))
-            ->withExists(['bookings as booked' => fn ($query) => $query->whereHas('occurrence', fn ($query) => $query->where('ends_at', '>', now()))])
             ->get()
             ->keyBy('id');
         $duration = $event->durationInMinutes();
@@ -153,7 +155,7 @@ class StaffingPlan
 
         foreach ($planned as $shift) {
             $id = $shift['id'] ?? null;
-            $unbook = false;
+            $moved = false;
             $callsign = $callsigns[$shift['position']] ?? $this->fail('A shift belongs to a position that is no longer in the plan.');
             $this->ensureWithin($shift['start'], $shift['end'], $duration, "A shift on {$callsign}");
 
@@ -162,12 +164,9 @@ class StaffingPlan
                 $moved = $current->event_position_id !== $shift['position']
                     || $current->starts_offset !== $shift['start']
                     || $current->ends_offset !== $shift['end'];
-
-                // Moving a booked shift releases it: the controller is no longer booked.
-                $unbook = $current->booked && $moved;
             }
 
-            $shifts[] = ['id' => $id, 'position' => $shift['position'], 'start' => $shift['start'], 'end' => $shift['end'], 'unbook' => $unbook];
+            $shifts[] = ['id' => $id, 'position' => $shift['position'], 'start' => $shift['start'], 'end' => $shift['end'], 'moved' => $moved];
         }
 
         $this->ensureNoOverlap($shifts, 'position', fn (array $a) => "Two shifts on {$callsigns[$a['position']]} overlap.");
@@ -182,14 +181,14 @@ class StaffingPlan
      */
     private function roster(EventOccurrence $occurrence, array $planned, Collection $callsigns): array
     {
-        $existing = $occurrence->rosterEntries()->pluck('id');
+        $existing = $occurrence->shifts()->whereNull('shift_template_id')->pluck('id');
         $users = User::query()->whereKey(array_column($planned, 'user_id'))->get()->keyBy('id');
         $duration = (int) $occurrence->starts_at->diffInMinutes($occurrence->ends_at);
         $entries = [];
 
         foreach ($planned as $entry) {
             $id = $entry['id'] ?? null;
-            $callsign = $callsigns[$entry['position']] ?? $this->fail('A roster entry belongs to a position that is no longer in the plan.');
+            $callsign = $callsigns[$entry['position']] ?? $this->fail('A shift belongs to a position that is no longer in the plan.');
             $user = $users[$entry['user_id']] ?? $this->fail("A controller rostered on {$callsign} no longer exists.");
 
             if (! $user->can('staff', $occurrence->event)) {
@@ -197,10 +196,10 @@ class StaffingPlan
             }
 
             if ($id !== null && ! $existing->contains($id)) {
-                $this->fail("{$user->displayNameWithCid()}'s roster entry was removed by someone else. Reload the page and try again.");
+                $this->fail("{$user->displayNameWithCid()}'s shift was removed by someone else. Reload the page and try again.");
             }
 
-            $this->ensureWithin($entry['start'], $entry['end'], $duration, "{$user->displayNameWithCid()}'s roster entry on {$callsign}");
+            $this->ensureWithin($entry['start'], $entry['end'], $duration, "{$user->displayNameWithCid()}'s shift on {$callsign}");
 
             $entries[] = ['id' => $id, 'position' => $entry['position'], 'user_id' => $user->id, 'start' => $entry['start'], 'end' => $entry['end']];
         }
@@ -222,7 +221,7 @@ class StaffingPlan
         $positions = $rows->where('kind', 'position');
         $sections = $rows->where('kind', 'section');
 
-        // Removing a position takes its shifts, bookings, interest picks and roster entries with it.
+        // Removing a position takes its Shift Templates, Shifts and interest picks with it, on every date.
         $event->positions()->whereNotIn('id', $positions->pluck('key')->filter(fn (int $key) => $key > 0))->delete();
         $event->sections()->whereNotIn('id', $sections->pluck('id')->filter())->delete();
 
@@ -248,30 +247,47 @@ class StaffingPlan
     }
 
     /**
-     * @param  list<array{id: int|null, position: int, start: int, end: int, unbook: bool}>  $shifts
+     * Saves the Shift Templates and copies them to every occurrence that hasn't started.
+     *
+     * @param  list<array{id: int|null, position: int, start: int, end: int, moved: bool}>  $shifts
      * @param  array<int, int>  $ids
      */
     private function saveShifts(Event $event, array $shifts, array $ids): void
     {
-        // Removing a shift removes its bookings with it.
-        PositionShift::query()
-            ->whereIn('event_position_id', $event->positions()->select('id'))
-            ->whereNotIn('id', array_filter(array_column($shifts, 'id')))
-            ->delete();
+        $templates = ShiftTemplate::query()->whereIn('event_position_id', $event->positions()->select('id'));
+        $upcoming = $event->occurrences()->where('starts_at', '>', now())->get();
+        $removed = (clone $templates)->whereNotIn('id', array_filter(array_column($shifts, 'id')))->pluck('id');
+
+        Shift::query()->whereIn('shift_template_id', $removed)->whereIn('event_occurrence_id', $upcoming->pluck('id'))->delete();
+        ShiftTemplate::query()->whereKey($removed)->delete();
+
+        $copies = Shift::query()
+            ->whereIn('event_occurrence_id', $upcoming->pluck('id'))
+            ->whereNotNull('shift_template_id')
+            ->get()
+            ->keyBy(fn (Shift $copy) => "{$copy->shift_template_id}:{$copy->event_occurrence_id}");
 
         foreach ($shifts as $shift) {
-            if ($shift['unbook']) {
-                ShiftBooking::query()
-                    ->where('position_shift_id', $shift['id'])
-                    ->whereHas('occurrence', fn ($query) => $query->where('ends_at', '>', now()))
-                    ->delete();
-            }
-
             $attributes = ['event_position_id' => $ids[$shift['position']], 'starts_offset' => $shift['start'], 'ends_offset' => $shift['end']];
 
-            $shift['id']
-                ? PositionShift::query()->whereIn('event_position_id', $event->positions()->select('id'))->whereKey($shift['id'])->update($attributes)
-                : PositionShift::create($attributes);
+            $template = $shift['id']
+                ? tap((clone $templates)->findOrFail($shift['id']))->update($attributes)
+                : ShiftTemplate::create($attributes);
+
+            foreach ($upcoming as $occurrence) {
+                $copy = $copies->get("{$template->id}:{$occurrence->id}");
+
+                if ($copy === null) {
+                    $occurrence->shifts()->create($template->shiftOn($occurrence));
+
+                    continue;
+                }
+
+                // Moving a booked Shift releases it: the controller is no longer booked.
+                if ($shift['moved']) {
+                    $copy->update($template->shiftOn($occurrence));
+                }
+            }
         }
     }
 
@@ -281,7 +297,9 @@ class StaffingPlan
      */
     private function saveRoster(EventOccurrence $occurrence, array $entries, array $ids): void
     {
-        $occurrence->rosterEntries()->whereNotIn('id', array_filter(array_column($entries, 'id')))->delete();
+        $roster = fn () => $occurrence->shifts()->whereNull('shift_template_id');
+
+        $roster()->whereNotIn('id', array_filter(array_column($entries, 'id')))->delete();
 
         foreach ($entries as $entry) {
             $attributes = [
@@ -291,7 +309,9 @@ class StaffingPlan
                 'ends_at' => $occurrence->starts_at->addMinutes($entry['end']),
             ];
 
-            $entry['id'] ? $occurrence->rosterEntries()->whereKey($entry['id'])->update($attributes) : $occurrence->rosterEntries()->create($attributes);
+            $entry['id']
+                ? $roster()->whereKey($entry['id'])->update($attributes)
+                : $occurrence->shifts()->create($attributes);
         }
     }
 

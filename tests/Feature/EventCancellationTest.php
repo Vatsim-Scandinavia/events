@@ -4,16 +4,17 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\EventOccurrence;
-use App\Models\PositionShift;
-use App\Models\ShiftBooking;
+use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\LaysOutShifts;
 use Tests\TestCase;
 
 class EventCancellationTest extends TestCase
 {
+    use LaysOutShifts;
     use RefreshDatabase;
 
     private User $staff;
@@ -43,10 +44,9 @@ class EventCancellationTest extends TestCase
         ]);
     }
 
-    private function shift(): PositionShift
+    private function shift(): Shift
     {
-        return $this->event->positions()->create(['callsign' => 'EKCH_TWR', 'frequency' => '118.105'])
-            ->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        return $this->layShift($this->event->positions()->create(['callsign' => 'EKCH_TWR', 'frequency' => '118.105']), 0, 120);
     }
 
     public function test_only_staff_can_cancel(): void
@@ -81,10 +81,10 @@ class EventCancellationTest extends TestCase
         $shift = $this->shift();
 
         $this->actingAs(User::factory()->controller()->create())
-            ->post("/occurrences/{$this->first->id}/shifts/{$shift->id}/booking")
+            ->post("/shifts/{$shift->id}/booking")
             ->assertSessionHasErrors('booking');
 
-        $this->assertSame(0, ShiftBooking::count());
+        $this->assertNull($shift->fresh()->user_id);
     }
 
     public function test_a_cancelled_event_leaves_the_list_but_keeps_its_page(): void
@@ -102,7 +102,7 @@ class EventCancellationTest extends TestCase
     {
         $controller = User::factory()->controller()->create();
         $shift = $this->shift();
-        ShiftBooking::create(['position_shift_id' => $shift->id, 'event_occurrence_id' => $this->first->id, 'user_id' => $controller->id]);
+        $this->shiftOn($shift, $this->first)->update(['user_id' => $controller->id]);
 
         $this->actingAs($this->staff)->post("/occurrences/{$this->first->id}/cancel");
         $this->actingAs($this->staff)->post("/events/{$this->event->getRouteKey()}/cancel");
@@ -117,7 +117,7 @@ class EventCancellationTest extends TestCase
 
         $this->actingAs($this->staff)->delete("/occurrences/{$this->first->id}/cancel")->assertSessionHasNoErrors();
         $this->assertFalse($this->first->fresh()->isCancelled());
-        $this->assertSame(1, $this->first->bookings()->count());
+        $this->assertSame(1, $this->first->shifts()->whereNotNull('user_id')->count());
     }
 
     public function test_dates_that_have_started_cannot_be_cancelled(): void

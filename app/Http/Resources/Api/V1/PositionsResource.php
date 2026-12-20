@@ -3,7 +3,7 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Models\EventPosition;
-use App\Models\PositionShift;
+use App\Models\ShiftTemplate;
 use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -28,7 +28,7 @@ class PositionsResource extends JsonResource
             'callsign' => $this->callsign,
             'frequency' => $this->frequency,
             /** @var list<array{id: int, startOffset: int, endOffset: int}> */
-            'shifts' => $this->shifts->map(fn (PositionShift $shift) => [
+            'shifts' => $this->shiftTemplates->map(fn (ShiftTemplate $shift) => [
                 'id' => $shift->id,
                 'startOffset' => $shift->starts_offset,
                 'endOffset' => $shift->ends_offset,

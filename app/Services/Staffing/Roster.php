@@ -5,9 +5,7 @@ namespace App\Services\Staffing;
 use App\Enums\RosterState;
 use App\Enums\StaffingMode;
 use App\Models\EventOccurrence;
-use App\Models\EventPosition;
-use App\Models\PositionShift;
-use App\Models\RosterEntry;
+use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -17,10 +15,10 @@ use Illuminate\Support\Collection;
  * Center) reads it from here, so none of them can show more than the others:
  *
  * - A Draft's Roster shows only to those who can see the Draft or manage its staffing.
- * - On an Event staffed through shifts, every shift shows, booked or open. A position with no
- *   shifts has nothing to book, so nothing of it shows.
- * - On one staffed through Staffing Interest, the Roster Entries show once the roster is
- *   published, and before that to staff who can see staffing (see EventPolicy).
+ * - Under Open Booking, every Shift shows, booked or open. A position with no Shifts has
+ *   nothing to book, so nothing of it shows.
+ * - Under Open Interest, the Shifts with a Controller show once the Roster is published, and
+ *   before that to staff who can see staffing (see EventPolicy).
  *
  * Items come in the order staff set for positions, then by start, each with its Section.
  */
@@ -54,7 +52,7 @@ class Roster
             return new self($state, collect());
         }
 
-        return new self($state, $event->staffing_mode === StaffingMode::Shifts ? self::shifts($occurrence) : self::entries($occurrence));
+        return new self($state, self::shifts($occurrence));
     }
 
     public function state(): RosterState
@@ -73,31 +71,13 @@ class Roster
     }
 
     /**
-     * Every shift on the date, booked or open: by position, then by start, as the positions
-     * and their shifts are ordered.
+     * The date's Shifts, by position, then by start. An open Shift shows only when it comes from
+     * a Shift Template, so Controllers can book it; under Open Interest a Shift without a
+     * Controller is for staff in the planner alone.
      *
      * @return Collection<int, RosterItem>
      */
     private static function shifts(EventOccurrence $occurrence): Collection
-    {
-        $event = $occurrence->event;
-        $positions = $event->loadMissing('positions.shifts')->positions;
-        $sections = $event->sectionsFor($positions);
-        $bookings = $occurrence->bookings()->chaperone('occurrence')->with('user')->get()->keyBy('position_shift_id');
-
-        return $positions->flatMap(fn (EventPosition $position) => $position->shifts->map(function (PositionShift $shift) use ($occurrence, $position, $sections, $bookings) {
-            $booking = $bookings->get($shift->id);
-
-            return new RosterItem($shift, $position, $sections[$position->id], $shift->startsAtFor($occurrence), $shift->endsAtFor($occurrence), $booking);
-        }))->values();
-    }
-
-    /**
-     * The date's Roster Entries.
-     *
-     * @return Collection<int, RosterItem>
-     */
-    private static function entries(EventOccurrence $occurrence): Collection
     {
         $event = $occurrence->event;
         $positions = $event->positions;
@@ -105,12 +85,13 @@ class Roster
         $order = $positions->pluck('id')->flip();
         $positions = $positions->keyBy('id');
 
-        return $occurrence->rosterEntries()->with('user')->get()
+        return $occurrence->shifts()->chaperone('occurrence')->with('user')->get()
+            ->filter(fn (Shift $shift) => $shift->hasController() || $shift->hasTemplate())
             ->sortBy([
-                fn (RosterEntry $a, RosterEntry $b) => $order[$a->event_position_id] <=> $order[$b->event_position_id],
-                fn (RosterEntry $a, RosterEntry $b) => $a->starts_at <=> $b->starts_at,
+                fn (Shift $a, Shift $b) => $order[$a->event_position_id] <=> $order[$b->event_position_id],
+                fn (Shift $a, Shift $b) => $a->starts_at <=> $b->starts_at,
             ])
-            ->map(fn (RosterEntry $entry) => new RosterItem($entry, $positions[$entry->event_position_id], $sections[$entry->event_position_id], $entry->starts_at, $entry->ends_at))
+            ->map(fn (Shift $shift) => new RosterItem($shift, $positions[$shift->event_position_id], $sections[$shift->event_position_id], $shift->starts_at, $shift->ends_at))
             ->values();
     }
 }

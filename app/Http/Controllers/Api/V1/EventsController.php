@@ -43,6 +43,6 @@ class EventsController extends Controller
         // A Draft is not found, rather than forbidden, so its existence isn't revealed.
         abort_if($event->isDraft(), 404);
 
-        return new EventDetailsResource($event->load(['fir', 'eventType', 'occurrences', 'positions.shifts']));
+        return new EventDetailsResource($event->load(['fir', 'eventType', 'occurrences', 'positions.shiftTemplates']));
     }
 }

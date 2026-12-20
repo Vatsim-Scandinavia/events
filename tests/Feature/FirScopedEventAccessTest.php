@@ -4,16 +4,17 @@ namespace Tests\Feature;
 
 use App\Models\Event;
 use App\Models\Fir;
-use App\Models\ShiftBooking;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\LaysOutShifts;
 use Tests\TestCase;
 
 class FirScopedEventAccessTest extends TestCase
 {
+    use LaysOutShifts;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -130,18 +131,14 @@ class FirScopedEventAccessTest extends TestCase
     {
         $ekdk = Fir::factory()->create();
         $event = Event::factory()->withShifts()->create(['fir_id' => Fir::factory()->create()->id]);
-        $shift = $event->positions()->create(['callsign' => 'ESSA_TWR'])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 60]);
-        $booking = ShiftBooking::create([
-            'position_shift_id' => $shift->id,
-            'event_occurrence_id' => $event->occurrences()->sole()->id,
-            'user_id' => User::factory()->controller()->create()->id,
-        ]);
+        $shift = $this->layShift($event->positions()->create(['callsign' => 'ESSA_TWR']), 0, 60);
+        $shift->update(['user_id' => User::factory()->controller()->create()->id]);
 
-        $this->actingAs(User::factory()->staff($ekdk)->create())->delete("/bookings/{$booking->id}")->assertForbidden();
-        $this->assertModelExists($booking);
+        $this->actingAs(User::factory()->staff($ekdk)->create())->delete("/shifts/{$shift->id}/booking")->assertForbidden();
+        $this->assertNotNull($shift->fresh()->user_id);
 
-        $this->actingAs(User::factory()->staff()->create())->delete("/bookings/{$booking->id}");
-        $this->assertModelMissing($booking);
+        $this->actingAs(User::factory()->staff()->create())->delete("/shifts/{$shift->id}/booking");
+        $this->assertNull($shift->fresh()->user_id);
     }
 
     public function test_controllers_of_one_fir_can_only_book_that_firs_events(): void
@@ -151,10 +148,10 @@ class FirScopedEventAccessTest extends TestCase
 
         foreach ([[$ekdk, 302], [Fir::factory()->create(), 403]] as [$fir, $status]) {
             $event = Event::factory()->withShifts()->create(['fir_id' => $fir->id]);
-            $shift = $event->positions()->create(['callsign' => 'EKCH_TWR'])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 60]);
+            $shift = $this->layShift($event->positions()->create(['callsign' => 'EKCH_TWR']), 0, 60);
 
             $this->actingAs($visitor)
-                ->post("/occurrences/{$event->occurrences()->sole()->id}/shifts/{$shift->id}/booking")
+                ->post("/shifts/{$shift->id}/booking")
                 ->assertStatus($status);
         }
     }

@@ -45,11 +45,13 @@ class User extends Authenticatable
     }
 
     /**
-     * @return HasMany<ShiftBooking, $this>
+     * The Shifts they booked or were assigned to.
+     *
+     * @return HasMany<Shift, $this>
      */
-    public function shiftBookings(): HasMany
+    public function shifts(): HasMany
     {
-        return $this->hasMany(ShiftBooking::class);
+        return $this->hasMany(Shift::class);
     }
 
     /**

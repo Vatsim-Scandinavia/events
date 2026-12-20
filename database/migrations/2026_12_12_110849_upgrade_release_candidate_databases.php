@@ -25,6 +25,7 @@ return new class extends Migration
 {
     /**
      * The columns that reference an Account, by table, with what deleting the Account does to them.
+     * Tables a later migration drops are skipped once they're gone (see references()).
      *
      * @var array<string, array{0: string, 1: string}>
      */
@@ -68,7 +69,7 @@ return new class extends Migration
     private function accountsNeedKeyingByCid(): bool
     {
         return Schema::hasColumn('users', 'vatsim_cid')
-            || collect(self::AccountReferences)->contains(fn (array $reference, string $table) => ! $this->hasForeignKey($table, $reference[0]));
+            || collect($this->references())->contains(fn (array $reference, string $table) => ! $this->hasForeignKey($table, $reference[0]));
     }
 
     private function keyAccountsByCid(): void
@@ -77,7 +78,7 @@ return new class extends Migration
             $this->ensureCidsAndIdsDontOverlap();
         }
 
-        foreach (self::AccountReferences as $table => [$column]) {
+        foreach ($this->references() as $table => [$column]) {
             if ($this->hasForeignKey($table, $column)) {
                 Schema::table($table, fn (Blueprint $blueprint) => $blueprint->dropForeign([$column]));
             }
@@ -89,7 +90,7 @@ return new class extends Migration
 
         Schema::table('users', fn (Blueprint $table) => $table->unsignedBigInteger('id')->change());
 
-        foreach (self::AccountReferences as $table => [$column, $onDelete]) {
+        foreach ($this->references() as $table => [$column, $onDelete]) {
             if (! $this->hasForeignKey($table, $column)) {
                 Schema::table($table, fn (Blueprint $blueprint) => $blueprint->foreign($column)->references('id')->on('users')->onDelete($onDelete));
             }
@@ -104,7 +105,7 @@ return new class extends Migration
      */
     private function moveAccountsToTheirCid(): void
     {
-        foreach (self::AccountReferences as $table => [$column]) {
+        foreach ($this->references() as $table => [$column]) {
             DB::table($table)
                 ->whereIn($column, DB::table('users')->whereColumn('id', '!=', 'vatsim_cid')->select('id'))
                 ->update([$column => DB::raw("(select vatsim_cid from users where users.id = {$table}.{$column})")]);
@@ -133,6 +134,14 @@ return new class extends Migration
         if ($overlap) {
             throw new RuntimeException('An Account\'s CID is also another Account\'s id, so Accounts can\'t be keyed by CID safely. Nothing about Accounts was changed.');
         }
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    private function references(): array
+    {
+        return array_filter(self::AccountReferences, fn (string $table) => Schema::hasTable($table), ARRAY_FILTER_USE_KEY);
     }
 
     private function hasForeignKey(string $table, string $column): bool

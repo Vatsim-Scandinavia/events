@@ -15,15 +15,15 @@ class RateLimitTest extends TestCase
         $controller = User::factory()->controller()->create();
 
         for ($i = 0; $i < 120; $i++) {
-            $this->actingAs($controller)->delete('/bookings/999999')->assertNotFound();
+            $this->actingAs($controller)->delete('/shifts/999999/booking')->assertNotFound();
         }
 
-        $this->actingAs($controller)->delete('/bookings/999999')->assertTooManyRequests();
+        $this->actingAs($controller)->delete('/shifts/999999/booking')->assertTooManyRequests();
 
         // Someone else still gets through.
-        $this->actingAs(User::factory()->controller()->create())->delete('/bookings/999999')->assertNotFound();
+        $this->actingAs(User::factory()->controller()->create())->delete('/shifts/999999/booking')->assertNotFound();
 
         $this->travel(1)->minute();
-        $this->actingAs($controller)->delete('/bookings/999999')->assertNotFound();
+        $this->actingAs($controller)->delete('/shifts/999999/booking')->assertNotFound();
     }
 }

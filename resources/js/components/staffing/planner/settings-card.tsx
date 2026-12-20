@@ -36,7 +36,11 @@ function clearedBySwitching(
 ): string | null {
     const lost: string[] = [];
     const shifts = positions.flatMap((position) => position.shifts);
-    const bookings = shifts.filter((shift) => shift.booking).length;
+    // Switching clears the Shifts on every date that hasn't ended, the date shown included.
+    const bookings = shifts.reduce(
+        (count, shift) => count + Math.max(shift.upcomingBookings, shift.booking ? 1 : 0),
+        0,
+    );
 
     if (settings.mode === 'shifts' && shifts.length > 0) {
         lost.push(
@@ -50,7 +54,7 @@ function clearedBySwitching(
         }
 
         if (roster.length > 0) {
-            lost.push(`the roster (${plural(roster.length, 'roster entry', 'roster entries')})`);
+            lost.push(`the roster (${plural(roster.length, 'shift')})`);
         }
     }
 

@@ -13,7 +13,6 @@ import type { EventStaffing, PositionWithShifts, Shift } from '@/types/staffing'
  * Staffing by shifts on the event page: controllers book a free shift on a position.
  */
 export default function ShiftBoard({ staffing }: { staffing: Extract<EventStaffing, { mode: 'shifts' }> }) {
-    const { occurrence } = staffing;
     const { refusal } = staffing.booking;
 
     return (
@@ -22,7 +21,7 @@ export default function ShiftBoard({ staffing }: { staffing: Extract<EventStaffi
             {staffing.positions.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Positions for this event haven't been set up yet.</p>
             ) : (
-                <ShiftTable positions={staffing.positions} occurrenceId={occurrence.id} canBook={refusal === null} />
+                <ShiftTable positions={staffing.positions} canBook={refusal === null} />
             )}
         </>
     );
@@ -43,15 +42,7 @@ export function shiftBoardHint(staffing: Extract<EventStaffing, { mode: 'shifts'
 
 // One row per shift, with each position's callsign spanning its shifts, so positions with
 // many shifts don't leave gaps next to positions with few.
-function ShiftTable({
-    positions,
-    occurrenceId,
-    canBook,
-}: {
-    positions: PositionWithShifts[];
-    occurrenceId: number;
-    canBook: boolean;
-}) {
+function ShiftTable({ positions, canBook }: { positions: PositionWithShifts[]; canBook: boolean }) {
     return (
         <div className="overflow-x-auto rounded-xl bg-card ring-1 ring-foreground/10">
             <table className="w-full text-sm">
@@ -93,12 +84,7 @@ function ShiftTable({
                                     {index === 0 && <PositionCell position={position} rows={position.shifts.length} />}
                                     <td className="px-4 py-2 font-mono whitespace-nowrap tabular-nums">{shift.time}</td>
                                     <td className="px-4 py-2 text-right">
-                                        <ShiftStatus
-                                            shift={shift}
-                                            callsign={position.callsign}
-                                            occurrenceId={occurrenceId}
-                                            canBook={canBook}
-                                        />
+                                        <ShiftStatus shift={shift} callsign={position.callsign} canBook={canBook} />
                                     </td>
                                 </tr>
                             ))}
@@ -130,17 +116,7 @@ function PositionCell({ position, rows }: { position: PositionWithShifts; rows: 
     );
 }
 
-function ShiftStatus({
-    shift,
-    callsign,
-    occurrenceId,
-    canBook,
-}: {
-    shift: Shift;
-    callsign: string;
-    occurrenceId: number;
-    canBook: boolean;
-}) {
+function ShiftStatus({ shift, callsign, canBook }: { shift: Shift; callsign: string; canBook: boolean }) {
     const confirm = useConfirm();
 
     if (shift.booking) {
@@ -156,7 +132,7 @@ function ShiftStatus({
             });
 
             if (confirmed) {
-                router.delete(`/bookings/${booking.id}`, { preserveScroll: true });
+                router.delete(`/shifts/${shift.id}/booking`, { preserveScroll: true });
             }
         }
 
@@ -180,9 +156,7 @@ function ShiftStatus({
             <Button
                 size="xs"
                 variant="outline"
-                onClick={() =>
-                    router.post(`/occurrences/${occurrenceId}/shifts/${shift.id}/booking`, {}, { preserveScroll: true })
-                }
+                onClick={() => router.post(`/shifts/${shift.id}/booking`, {}, { preserveScroll: true })}
             >
                 Book
             </Button>

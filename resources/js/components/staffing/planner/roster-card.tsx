@@ -86,7 +86,7 @@ export function RosterCard({
         const clashed = clash(items, position, start, end, { group: candidate.id });
 
         if (clashed) {
-            return clashMessage(clashed, 'roster entry', candidate.name);
+            return clashMessage(clashed, 'shift', candidate.name);
         }
 
         const { interest, ...controller } = candidate;
@@ -229,7 +229,7 @@ export function RosterCard({
                 )}
 
                 <Timeline
-                    noun="roster entry"
+                    noun="shift"
                     startsAt={occurrence.startsAt}
                     zone={occurrence.zone}
                     duration={durationMinutes}
@@ -251,7 +251,7 @@ export function RosterCard({
                     onRemoveRow={(key) => removeRow({ draft, update, newKey }, key, confirm)}
                     onMoveRow={(key, toIndex) => moveRow({ draft, update, newKey }, key, toIndex)}
                     footer={locked ? undefined : <AddPositionRow draft={draft} update={update} newKey={newKey} />}
-                    help="Drag a controller onto a position to roster them for their availability, and drag a roster entry or its edges to adjust it."
+                    help="Drag a controller onto a position to roster them for their availability, and drag an assigned shift or its edges to adjust it."
                     onChange={(item, position, start, end) =>
                         update((current) => ({
                             ...current,

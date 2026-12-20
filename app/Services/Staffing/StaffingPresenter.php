@@ -9,7 +9,8 @@ use App\Models\Event;
 use App\Models\EventOccurrence;
 use App\Models\EventPosition;
 use App\Models\EventSection;
-use App\Models\ShiftBooking;
+use App\Models\Shift;
+use App\Models\ShiftTemplate;
 use App\Models\StaffingInterest;
 use App\Models\User;
 use App\Services\Auth\Controllers;
@@ -28,8 +29,9 @@ use Illuminate\Support\Collection;
  * - Notes from Integrations (see StaffingNotes) are for Users who can view or manage the event's
  *   staffing, and the controller they're about.
  *
- * Positions and roster entries come in the order staff set, each with the Section it falls
- * under, so the pages can show a heading wherever the Section changes.
+ * Positions and Shifts come in the order staff set, each with the Section it falls under, so
+ * the pages can show a heading wherever the Section changes. The planner shows Open Booking
+ * Events' Shift Templates, with the Controller each has on the date.
  */
 class StaffingPresenter
 {
@@ -75,7 +77,7 @@ class StaffingPresenter
                     ->groupBy(fn (RosterItem $item) => $item->position->id)
                     ->map(fn (Collection $items) => [
                         ...$this->position($items->first()->position, $items->first()->section, $positionNotes),
-                        'shifts' => $items->map(fn (RosterItem $item) => $this->shift($item, $viewer, $notes, $canSeeAsStaff))->all(),
+                        'shifts' => $items->map(fn (RosterItem $item) => $this->shift($item, $occurrence, $viewer, $notes, $canSeeAsStaff))->all(),
                     ])
                     ->values()
                     ->all(),
@@ -94,7 +96,11 @@ class StaffingPresenter
                 ],
                 'rosterPublished' => $occurrence->isRosterPublished(),
                 'roster' => $roster->state() === RosterState::Shown
-                    ? $roster->items()->map(fn (RosterItem $item) => $this->rosterEntry($item, $occurrence, $viewer, $notes, $canSeeAsStaff))->all()
+                    ? $roster->items()
+                        ->filter(fn (RosterItem $item) => $item->controller() !== null)
+                        ->map(fn (RosterItem $item) => $this->rosterShift($item, $occurrence, $viewer, $notes, $canSeeAsStaff))
+                        ->values()
+                        ->all()
                     : null,
             ],
             default => $staffing,
@@ -109,12 +115,11 @@ class StaffingPresenter
     public function forStaff(Event $event, EventOccurrence $occurrence, User $viewer): array
     {
         // Every position, even one with no shifts yet, to lay out the planner.
-        $positions = $event->positions;
+        $positions = $event->positions->load('shiftTemplates');
         $sections = $event->sectionsFor($positions);
         $roster = Roster::of($occurrence, $viewer);
-        $shifts = $roster->items()
-            ->filter(fn (RosterItem $item) => $item->isShift())
-            ->groupBy(fn (RosterItem $item) => $item->position->id);
+        $copies = $occurrence->shifts()->chaperone('occurrence')->whereNotNull('shift_template_id')->with('user')->get()->keyBy('shift_template_id');
+        $upcomingBookings = $this->upcomingBookings($event);
         $notes = $this->notes($occurrence);
 
         return [
@@ -138,7 +143,9 @@ class StaffingPresenter
             ],
             'positions' => $positions->map(fn (EventPosition $position) => [
                 ...$this->position($position, $sections[$position->id] ?? null),
-                'shifts' => $shifts->get($position->id, collect())->map(fn (RosterItem $item) => $this->shift($item, $viewer, $notes, true))->values()->all(),
+                'shifts' => $position->shiftTemplates
+                    ->map(fn (ShiftTemplate $template) => $this->shiftTemplate($template, $copies->get($template->id), $occurrence, $viewer, $notes, $upcomingBookings))
+                    ->all(),
             ])->all(),
             // Every Section, even one with no positions under it, to lay out the planner.
             'sections' => $event->sections->map(fn (EventSection $section) => [
@@ -148,8 +155,8 @@ class StaffingPresenter
             ])->all(),
             'interests' => $this->interests($occurrence),
             'roster' => $roster->items()
-                ->reject(fn (RosterItem $item) => $item->isShift())
-                ->map(fn (RosterItem $item) => $this->rosterEntry($item, $occurrence, $viewer, $notes, true))
+                ->reject(fn (RosterItem $item) => $item->hasTemplate())
+                ->map(fn (RosterItem $item) => $this->rosterShift($item, $occurrence, $viewer, $notes, true))
                 ->values()
                 ->all(),
             'positionRules' => StaffingPlan::positionRules(),
@@ -159,42 +166,81 @@ class StaffingPresenter
     }
 
     /**
-     * A shift as it falls on the date, with its booking there.
+     * A Shift on the date, with who booked it.
      *
      * @param  array<string, list<string>>  $notes
      * @return array<string, mixed>
      */
-    private function shift(RosterItem $item, ?User $viewer, array $notes, bool $asStaff): array
+    private function shift(RosterItem $item, EventOccurrence $occurrence, ?User $viewer, array $notes, bool $asStaff): array
     {
-        $shift = $item->shift();
-
         return [
-            'id' => $shift->id,
+            'id' => $item->shift->id,
             'time' => $this->display->range($item->startsAt, $item->endsAt),
-            'startOffset' => $shift->starts_offset,
-            'endOffset' => $shift->ends_offset,
-            'booking' => $this->booking($item->booking, $viewer, $notes, $asStaff),
+            'startOffset' => (int) $occurrence->starts_at->diffInMinutes($item->startsAt),
+            'endOffset' => (int) $occurrence->starts_at->diffInMinutes($item->endsAt),
+            'booking' => $this->booking($item->shift, $viewer, $notes, $asStaff),
         ];
+    }
+
+    /**
+     * A Shift Template for the planner, with who booked its Shift on the date, and how many of
+     * its Shifts are booked on dates that haven't started, which moving or removing it unbooks.
+     * Its time is the Shift's own where there is one, so a past date shows when it really was.
+     *
+     * @param  ShiftTemplate  $template
+     * @param  ?Shift  $copy  Its Shift on the date, if the date has one.
+     * @param  EventOccurrence  $occurrence
+     * @param  User  $viewer
+     * @param  array<string, list<string>>  $notes
+     * @param  Collection<int, int>  $upcomingBookings  Bookings on dates that haven't started, by Shift Template id.
+     * @return array<string, mixed>
+     */
+    private function shiftTemplate(ShiftTemplate $template, ?Shift $copy, EventOccurrence $occurrence, User $viewer, array $notes, Collection $upcomingBookings): array
+    {
+        return [
+            'id' => $template->id,
+            'time' => $copy
+                ? $this->display->range($copy->starts_at, $copy->ends_at)
+                : $this->display->range($occurrence->starts_at->addMinutes($template->starts_offset), $occurrence->starts_at->addMinutes($template->ends_offset)),
+            'startOffset' => $template->starts_offset,
+            'endOffset' => $template->ends_offset,
+            'booking' => $copy ? $this->booking($copy, $viewer, $notes, true) : null,
+            'upcomingBookings' => (int) $upcomingBookings->get($template->id, 0),
+        ];
+    }
+
+    /**
+     * @return Collection<int, int>
+     */
+    private function upcomingBookings(Event $event): Collection
+    {
+        return Shift::query()
+            ->whereIn('event_occurrence_id', $event->occurrences()->where('starts_at', '>', now())->select('id'))
+            ->whereNotNull('shift_template_id')
+            ->whereNotNull('user_id')
+            ->groupBy('shift_template_id')
+            ->selectRaw('shift_template_id, count(*) as bookings')
+            ->toBase()
+            ->pluck('bookings', 'shift_template_id');
     }
 
     /**
      * @param  array<string, list<string>>  $notes
      * @return array<string, mixed>|null
      */
-    private function booking(?ShiftBooking $booking, ?User $viewer, array $notes, bool $asStaff): ?array
+    private function booking(Shift $shift, ?User $viewer, array $notes, bool $asStaff): ?array
     {
-        if (! $booking) {
+        if (! $shift->hasController()) {
             return null;
         }
 
-        $isMine = $viewer !== null && $booking->user_id === $viewer->id;
+        $isMine = $viewer !== null && $shift->user_id === $viewer->id;
 
         return [
-            'id' => $booking->id,
-            'controller' => $this->controller($booking->user),
+            'controller' => $this->controller($shift->user),
             'isMine' => $isMine,
-            'canCancel' => ! $booking->isArchived() && (bool) $viewer?->can('delete', $booking),
-            'notes' => $this->notesAbout("shift_booking:{$booking->id}", $booking->user_id, $viewer, $notes, $asStaff),
+            'canCancel' => ! $shift->isArchived() && (bool) $viewer?->can('deleteBooking', $shift),
+            'notes' => $this->notesAbout("shift:{$shift->id}", $shift->user_id, $viewer, $notes, $asStaff),
         ];
     }
 
@@ -237,7 +283,7 @@ class StaffingPresenter
     }
 
     /**
-     * What Integrations have to say about the date's bookings and roster entries.
+     * What Integrations have to say about the date's Shifts.
      *
      * @return array<string, list<string>>
      */
@@ -247,10 +293,9 @@ class StaffingPresenter
     }
 
     /**
-     * What Integrations have to say about one booking or Roster Entry, for staff and for the
-     * controller who works it.
+     * What Integrations have to say about one Shift, for staff and for the controller who works it.
      *
-     * @param  string  $key  The note's key, as `shift_booking:{id}` or `roster_entry:{id}`.
+     * @param  string  $key  The note's key, as `shift:{id}`.
      * @param  int  $controllerId  The CID of the controller who works it.
      * @param  ?User  $viewer  Who is looking, if anyone is signed in.
      * @param  array<string, list<string>>  $notes  Every note on the date, by key.
@@ -327,20 +372,20 @@ class StaffingPresenter
      * @param  array<string, list<string>>  $notes
      * @return array<string, mixed>
      */
-    private function rosterEntry(RosterItem $item, EventOccurrence $occurrence, ?User $viewer, array $notes, bool $asStaff): array
+    private function rosterShift(RosterItem $item, EventOccurrence $occurrence, ?User $viewer, array $notes, bool $asStaff): array
     {
-        $entry = $item->rosterEntry();
+        $shift = $item->shift;
 
         return [
-            'id' => $entry->id,
+            'id' => $shift->id,
             'positionId' => $item->position->id,
             'callsign' => $item->position->callsign,
             'section' => $this->section($item->section),
-            'controller' => $this->controller($entry->user),
-            'time' => $this->display->range($entry->starts_at, $entry->ends_at),
-            'startOffset' => (int) $occurrence->starts_at->diffInMinutes($entry->starts_at),
-            'endOffset' => (int) $occurrence->starts_at->diffInMinutes($entry->ends_at),
-            'notes' => $this->notesAbout("roster_entry:{$entry->id}", $entry->user_id, $viewer, $notes, $asStaff),
+            'controller' => $this->controller($shift->user),
+            'time' => $this->display->range($shift->starts_at, $shift->ends_at),
+            'startOffset' => (int) $occurrence->starts_at->diffInMinutes($shift->starts_at),
+            'endOffset' => (int) $occurrence->starts_at->diffInMinutes($shift->ends_at),
+            'notes' => $this->notesAbout("shift:{$shift->id}", $shift->user_id, $viewer, $notes, $asStaff),
         ];
     }
 

@@ -20,10 +20,12 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
+use Tests\Concerns\LaysOutShifts;
 use Tests\TestCase;
 
 class EventManagementTest extends TestCase
 {
+    use LaysOutShifts;
     use RefreshDatabase;
 
     private User $staff;
@@ -399,7 +401,7 @@ class EventManagementTest extends TestCase
         $occurrence = $event->occurrences()->sole();
         $position = $event->positions()->create(['callsign' => 'EKCH_TWR']);
         $controller = User::factory()->create();
-        $occurrence->rosterEntries()->create([
+        $occurrence->shifts()->create([
             'event_position_id' => $position->id,
             'user_id' => $controller->id,
             'starts_at' => Carbon::parse('2026-11-10 19:00', 'UTC'),
@@ -416,7 +418,7 @@ class EventManagementTest extends TestCase
         $occurrence->refresh();
         $this->assertSame('2026-11-12 17:00', $occurrence->starts_at->format('Y-m-d H:i'));
         $this->assertSame('2026-11-12 20:30', $occurrence->ends_at->format('Y-m-d H:i'));
-        $this->assertSame('2026-11-12 18:00', $occurrence->rosterEntries()->sole()->starts_at->format('Y-m-d H:i'));
+        $this->assertSame('2026-11-12 18:00', $occurrence->shifts()->sole()->starts_at->format('Y-m-d H:i'));
         // Availability moves along and is trimmed to the shorter event.
         $availability = $interest->availabilities()->sole();
         $this->assertSame('2026-11-12 17:00', $availability->starts_at->format('Y-m-d H:i'));
@@ -454,7 +456,7 @@ class EventManagementTest extends TestCase
             'ends_at' => Carbon::parse('2026-11-10 22:00', 'UTC'),
         ]);
         $occurrence = $event->occurrences()->sole();
-        $event->positions()->create(['callsign' => 'EKCH_TWR'])->shifts()->create(['starts_offset' => 120, 'ends_offset' => 240]);
+        $this->layShift($event->positions()->create(['callsign' => 'EKCH_TWR']), 120, 240);
 
         $this->actingAs($this->staff)->put("/events/{$event->getRouteKey()}", $this->payload([
             'starts_at' => '2026-11-10 18:00',
@@ -477,8 +479,8 @@ class EventManagementTest extends TestCase
             $event->occurrences()->create(['starts_at' => Carbon::parse("{$day} 18:00", 'UTC'), 'ends_at' => Carbon::parse("{$day} 21:00", 'UTC')]);
         }
         [$first, $second, $third, $fourth] = $event->occurrences()->get()->all();
-        $shift = $event->positions()->create(['callsign' => 'EKCH_TWR'])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 60]);
-        $booking = $shift->bookings()->create(['event_occurrence_id' => $fourth->id, 'user_id' => User::factory()->create()->id]);
+        $shift = $this->layShift($event->positions()->create(['callsign' => 'EKCH_TWR']), 0, 60);
+        $booking = tap($this->shiftOn($shift, $fourth))->update(['user_id' => User::factory()->create()->id]);
 
         // Every 2 weeks from the same first date, an hour later: 24 Oct, 7 Nov, 21 Nov, 5 Dec.
         $this->actingAs($this->staff)->put("/events/{$event->getRouteKey()}", $this->payload([
@@ -496,7 +498,8 @@ class EventManagementTest extends TestCase
         // 7 November stays itself, and 14 November (with its booking) moves to 21 November.
         $this->assertSame('2026-11-07', $third->fresh()->starts_at->toDateString());
         $this->assertSame('2026-11-21', $fourth->fresh()->starts_at->toDateString());
-        $this->assertModelExists($booking);
+        $this->assertSame('2026-11-21 19:00', $booking->fresh()->starts_at->format('Y-m-d H:i'));
+        $this->assertNotNull($booking->fresh()->user_id);
         $this->assertModelExists($first);
         $this->assertModelExists($second);
 
@@ -674,8 +677,8 @@ class EventManagementTest extends TestCase
     {
         $event = Event::factory()->create(['staffing_mode' => StaffingMode::Shifts]);
         $occurrence = $event->occurrences()->sole();
-        $shift = $event->positions()->create(['callsign' => 'EKCH_TWR'])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 60]);
-        $booking = $shift->bookings()->create(['event_occurrence_id' => $occurrence->id, 'user_id' => User::factory()->create()->id]);
+        $shift = $this->layShift($event->positions()->create(['callsign' => 'EKCH_TWR']), 0, 60);
+        $booking = tap($shift)->update(['user_id' => User::factory()->create()->id]);
 
         $this->actingAs($this->staff)->delete("/events/{$event->getRouteKey()}")->assertRedirect('/events');
 

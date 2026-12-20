@@ -10,10 +10,12 @@ use App\Models\User;
 use App\Services\Staffing\Staffing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Tests\Concerns\LaysOutShifts;
 use Tests\TestCase;
 
 class RosterApiTest extends TestCase
 {
+    use LaysOutShifts;
     use RefreshDatabase;
 
     private Event $event;
@@ -41,7 +43,7 @@ class RosterApiTest extends TestCase
 
     private function roster(EventPosition $position, User $controller, string $startsAt, string $endsAt): void
     {
-        $this->occurrence->rosterEntries()->create([
+        $this->occurrence->shifts()->create([
             'event_position_id' => $position->id,
             'user_id' => $controller->id,
             'starts_at' => Carbon::parse($startsAt, 'UTC'),
@@ -100,10 +102,10 @@ class RosterApiTest extends TestCase
     {
         $this->staffWith(StaffingMode::Shifts);
         $approach = $this->event->positions()->create(['callsign' => 'EKCH_APP', 'frequency' => '119.805']);
-        $towerLate = $this->tower->shifts()->create(['starts_offset' => 120, 'ends_offset' => 240]);
-        $towerEarly = $this->tower->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
-        $approachShift = $approach->shifts()->create(['starts_offset' => 60, 'ends_offset' => 180]);
-        $this->occurrence->bookings()->create(['position_shift_id' => $towerEarly->id, 'user_id' => $this->controller->id]);
+        $towerLate = $this->layShift($this->tower, 120, 240);
+        $towerEarly = $this->layShift($this->tower, 0, 120);
+        $approachShift = $this->layShift($approach, 60, 180);
+        $towerEarly->update(['user_id' => $this->controller->id]);
 
         $tower = ['id' => $this->tower->id, 'callsign' => 'EKCH_TWR', 'frequency' => '118.105'];
 
@@ -112,7 +114,7 @@ class RosterApiTest extends TestCase
             ->assertExactJson(['data' => [
                 [
                     'kind' => 'shift',
-                    'id' => $towerEarly->id,
+                    'id' => $towerEarly->shift_template_id,
                     'position' => $tower,
                     'startsAt' => '2026-07-18T18:00:00+00:00',
                     'endsAt' => '2026-07-18T20:00:00+00:00',
@@ -120,7 +122,7 @@ class RosterApiTest extends TestCase
                 ],
                 [
                     'kind' => 'shift',
-                    'id' => $approachShift->id,
+                    'id' => $approachShift->shift_template_id,
                     'position' => ['id' => $approach->id, 'callsign' => 'EKCH_APP', 'frequency' => '119.805'],
                     'startsAt' => '2026-07-18T19:00:00+00:00',
                     'endsAt' => '2026-07-18T21:00:00+00:00',
@@ -128,7 +130,7 @@ class RosterApiTest extends TestCase
                 ],
                 [
                     'kind' => 'shift',
-                    'id' => $towerLate->id,
+                    'id' => $towerLate->shift_template_id,
                     'position' => $tower,
                     'startsAt' => '2026-07-18T20:00:00+00:00',
                     'endsAt' => '2026-07-18T22:00:00+00:00',
@@ -140,16 +142,17 @@ class RosterApiTest extends TestCase
     public function test_each_date_of_a_shifts_event_has_its_own_times_and_bookings(): void
     {
         $this->staffWith(StaffingMode::Shifts);
-        $shift = $this->tower->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
-        $this->occurrence->bookings()->create(['position_shift_id' => $shift->id, 'user_id' => $this->controller->id]);
+        $shift = $this->layShift($this->tower, 0, 120);
         $second = $this->event->occurrences()->create([
             'starts_at' => Carbon::parse('2026-07-25 17:00', 'UTC'),
             'ends_at' => Carbon::parse('2026-07-25 21:00', 'UTC'),
         ]);
+        $second->shifts()->create($shift->template->shiftOn($second));
+        $shift->update(['user_id' => $this->controller->id]);
 
         $this->getJson("/api/v1/occurrences/{$second->id}/roster")
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $shift->id)
+            ->assertJsonPath('data.0.id', $shift->shift_template_id)
             ->assertJsonPath('data.0.startsAt', '2026-07-25T17:00:00+00:00')
             ->assertJsonPath('data.0.endsAt', '2026-07-25T19:00:00+00:00')
             ->assertJsonPath('data.0.controller', null);
@@ -159,30 +162,33 @@ class RosterApiTest extends TestCase
     {
         $this->staffWith(StaffingMode::Shifts);
         $ground = $this->event->positions()->create(['callsign' => 'EKCH_GND']);
-        $this->tower->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
-        $ground->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        $this->layShift($this->tower, 0, 120);
+        $this->layShift($ground, 0, 120);
 
         $this->getJson("/api/v1/occurrences/{$this->occurrence->id}/roster")
             ->assertJsonPath('data.0.position.callsign', 'EKCH_GND')
             ->assertJsonPath('data.1.position.callsign', 'EKCH_TWR');
     }
 
-    public function test_only_the_current_staffing_mode_is_shown(): void
+    public function test_the_kind_tells_assigned_shifts_from_bookable_ones_whatever_the_current_mode(): void
     {
-        // A past date's roster is kept as a record when staffing switches, but it's no longer shown.
-        $this->roster($this->tower, $this->controller, '2026-07-18 18:00', '2026-07-18 20:00');
+        $this->roster($this->tower, $this->controller, '2026-07-18 20:00', '2026-07-18 22:00');
+        $assigned = $this->occurrence->shifts()->sole();
         app(Staffing::class)->publishRoster($this->occurrence);
         $this->staffWith(StaffingMode::Shifts);
-        $this->tower->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        $bookable = $this->layShift($this->tower, 0, 120);
 
         $this->getJson("/api/v1/occurrences/{$this->occurrence->id}/roster")
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.kind', 'shift');
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.kind', 'shift')
+            ->assertJsonPath('data.0.id', $bookable->shift_template_id)
+            ->assertJsonPath('data.1.kind', 'rosterEntry')
+            ->assertJsonPath('data.1.id', $assigned->id);
     }
 
     public function test_an_event_not_staffed_through_the_hub_has_no_roster(): void
     {
-        $this->tower->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        $this->layShift($this->tower, 0, 120);
         $this->roster($this->tower, $this->controller, '2026-07-18 18:00', '2026-07-18 20:00');
         app(Staffing::class)->publishRoster($this->occurrence);
         $this->staffWith(StaffingMode::None);

@@ -12,7 +12,7 @@ use App\Models\Event;
 use App\Models\EventPosition;
 use App\Models\EventSection;
 use App\Models\Fir;
-use App\Models\PositionShift;
+use App\Models\Shift;
 use App\Models\User;
 use App\Services\Integrations\Discord\RosterMessages;
 use App\Services\Integrations\Discord\Webhook;
@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\LaysOutShifts;
 use Tests\Concerns\StoresIntegrationSetups;
 use Tests\Fakes\FakeDiscord;
 use Tests\Fakes\FakeDiscordChannel;
@@ -31,6 +32,7 @@ use Tests\TestCase;
 
 class DiscordRosterMessagesTest extends TestCase
 {
+    use LaysOutShifts;
     use RefreshDatabase;
     use StoresIntegrationSetups;
 
@@ -118,7 +120,7 @@ class DiscordRosterMessagesTest extends TestCase
         $posted = $this->rosterMessage()->id;
 
         $this->actingAs(User::factory()->controller()->create(['name' => 'Jane *Doe*', 'name_display' => NameDisplay::FullName, 'id' => 1234567]))
-            ->post("/occurrences/{$event->occurrences()->sole()->id}/shifts/{$shift->id}/booking")
+            ->post("/shifts/{$shift->id}/booking")
             ->assertSessionHasNoErrors();
 
         $this->assertSame($posted, $this->rosterMessage()->id);
@@ -144,7 +146,7 @@ class DiscordRosterMessagesTest extends TestCase
         $plan = fn (bool $publish) => $this->actingAs($this->staff)->put("/events/{$event->getRouteKey()}/staffing/plan", [
             'occurrence_id' => $occurrence->id,
             'positions' => [['key' => $tower->id, 'callsign' => 'EKCH_TWR']],
-            'roster' => [['id' => $occurrence->rosterEntries()->value('id'), 'position' => $tower->id, 'user_id' => $kim->id, 'start' => 0, 'end' => 120]],
+            'roster' => [['id' => $occurrence->shifts()->value('id'), 'position' => $tower->id, 'user_id' => $kim->id, 'start' => 0, 'end' => 120]],
             'publish' => $publish,
         ])->assertSessionHasNoErrors();
 
@@ -219,7 +221,7 @@ class DiscordRosterMessagesTest extends TestCase
         $requests = $this->discord->requests();
 
         $this->switchOn([]);
-        $shift->update(['ends_offset' => 90]);
+        $shift->update(['ends_at' => $shift->starts_at->addMinutes(90)]);
         UpdateRosterMessage::dispatchSync($event->id);
 
         $this->assertSame($posted, $this->rosterMessage()->texts());
@@ -233,7 +235,7 @@ class DiscordRosterMessagesTest extends TestCase
         $deleted = $this->rosterMessage()->id;
         $this->discord->deleteInDiscord($deleted);
 
-        $shift->update(['ends_offset' => 90]);
+        $shift->update(['ends_at' => $shift->starts_at->addMinutes(90)]);
         UpdateRosterMessage::dispatch($event->id);
 
         $this->assertNotSame($deleted, $this->rosterMessage()->id);
@@ -344,10 +346,10 @@ class DiscordRosterMessagesTest extends TestCase
         $this->discord->goesDown();
 
         $this->actingAs(User::factory()->controller()->create())
-            ->post("/occurrences/{$event->occurrences()->sole()->id}/shifts/{$shift->id}/booking")
+            ->post("/shifts/{$shift->id}/booking")
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(1, $shift->bookings()->count());
+        $this->assertNotNull($shift->fresh()->user_id);
         // Nor a save of the event.
         $this->saveEvent($event, []);
         $this->assertSame(['Copenhagen Tuesday: roster message not updated. Discord couldn’t take it (HTTP 503). Try again later.'], app(RosterMessages::class)->needsAttention());
@@ -420,7 +422,9 @@ class DiscordRosterMessagesTest extends TestCase
 
         foreach (range(1, 60) as $number) {
             $position = $event->positions()->create(['callsign' => sprintf('EKDK_%02d_CTR', $number)]);
-            $position->shifts()->createMany(array_map(fn (int $hour) => ['starts_offset' => $hour * 60, 'ends_offset' => ($hour + 1) * 60], range(0, 3)));
+            foreach (range(0, 3) as $hour) {
+                $this->layShift($position, $hour * 60, ($hour + 1) * 60);
+            }
         }
 
         $this->saveEvent($event, [RosterMessages::Field => self::Webhook]);
@@ -437,7 +441,7 @@ class DiscordRosterMessagesTest extends TestCase
 
         foreach (range(1, 20) as $number) {
             EventSection::factory()->for($event)->create(['label' => "Area {$number}", 'sort' => $number * 2]);
-            $event->positions()->create(['callsign' => "EKDK_{$number}_CTR", 'sort' => $number * 2 + 1])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 240]);
+            $this->layShift($event->positions()->create(['callsign' => "EKDK_{$number}_CTR", 'sort' => $number * 2 + 1]), 0, 240);
         }
 
         $this->saveEvent($event, [RosterMessages::Field => self::Webhook]);
@@ -452,9 +456,7 @@ class DiscordRosterMessagesTest extends TestCase
         [$event] = $this->shiftEvent();
         $controller = User::factory()->controller()->create();
 
-        foreach (PositionShift::query()->get() as $shift) {
-            $shift->bookings()->create(['event_occurrence_id' => $event->occurrences()->sole()->id, 'user_id' => $controller->id]);
-        }
+        Shift::query()->update(['user_id' => $controller->id]);
 
         $this->saveEvent($event, [RosterMessages::Field => self::Webhook]);
 
@@ -488,7 +490,7 @@ class DiscordRosterMessagesTest extends TestCase
         $event->positions()->sole()->update(['sort' => 1]);
         EventSection::factory()->for($event)->create(['label' => 'Kastrup', 'sort' => 0]);
         EventSection::factory()->for($event)->create(['label' => 'Approach', 'sort' => 2]);
-        $event->positions()->create(['callsign' => 'EKCH_APP', 'sort' => 3])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 240]);
+        $this->layShift($event->positions()->create(['callsign' => 'EKCH_APP', 'sort' => 3]), 0, 240);
         // A Section with nothing under it on this date isn't shown.
         EventSection::factory()->for($event)->create(['label' => 'Billund', 'sort' => 4]);
         $event->positions()->create(['callsign' => 'EKBI_TWR', 'sort' => 5]);
@@ -507,7 +509,7 @@ class DiscordRosterMessagesTest extends TestCase
     /**
      * A published event on 10 Nov 16:00–20:00z, staffed through two shifts on EKCH_TWR.
      *
-     * @return array{0: Event, 1: PositionShift}
+     * @return array{0: Event, 1: Shift}
      */
     private function shiftEvent(): array
     {
@@ -519,8 +521,8 @@ class DiscordRosterMessagesTest extends TestCase
 
         /** @var EventPosition $position */
         $position = $event->positions()->create(['callsign' => 'EKCH_TWR']);
-        $first = $position->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
-        $position->shifts()->create(['starts_offset' => 120, 'ends_offset' => 240]);
+        $first = $this->layShift($position, 0, 120);
+        $this->layShift($position, 120, 240);
 
         return [$event, $first];
     }

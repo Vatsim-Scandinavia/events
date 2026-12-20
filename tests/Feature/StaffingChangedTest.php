@@ -6,13 +6,14 @@ use App\Enums\StaffingMode;
 use App\Events\StaffingChanged;
 use App\Models\Event;
 use App\Models\EventOccurrence;
-use App\Models\PositionShift;
+use App\Models\Shift;
 use App\Models\User;
 use App\Services\Staffing\Staffing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event as Events;
 use Illuminate\Validation\ValidationException;
+use Tests\Concerns\LaysOutShifts;
 use Tests\TestCase;
 
 /**
@@ -21,6 +22,7 @@ use Tests\TestCase;
  */
 class StaffingChangedTest extends TestCase
 {
+    use LaysOutShifts;
     use RefreshDatabase;
 
     private Event $event;
@@ -167,9 +169,9 @@ class StaffingChangedTest extends TestCase
         $this->assertAnnounced([$this->next->id, $this->later->id]);
     }
 
-    private function shift(): PositionShift
+    private function shift(): Shift
     {
-        return $this->event->positions()->create(['callsign' => 'EKCH_TWR'])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        return $this->layShift($this->event->positions()->create(['callsign' => 'EKCH_TWR']), 0, 120);
     }
 
     /**

@@ -2,7 +2,7 @@ import { TriangleAlert } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
- * Notes from Integrations on a booking or roster entry, such as a missing endorsement: a warning
+ * Notes from Integrations on a booking or assigned shift, such as a missing endorsement: a warning
  * icon with the notes as its tooltip, read out in full by screen readers. Never a blocker.
  */
 export function NotesIcon({ notes, className }: { notes: string[]; className?: string }) {

@@ -7,11 +7,12 @@ use App\Models\ControlCenter\PushedBooking;
 use App\Models\ControlCenter\VatsimMember;
 use App\Models\Event;
 use App\Models\Fir;
-use App\Models\PositionShift;
+use App\Models\Shift;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\LaysOutShifts;
 use Tests\Concerns\StoresIntegrationSetups;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ use Tests\TestCase;
  */
 class StaffingNotesTest extends TestCase
 {
+    use LaysOutShifts;
     use RefreshDatabase;
     use StoresIntegrationSetups;
 
@@ -62,7 +64,7 @@ class StaffingNotesTest extends TestCase
         $this->actingAs($controller)->get("/events/{$event->getRouteKey()}")->assertInertia(fn (Assert $page) => $page->where('staffing.positions.0.note', $note));
 
         $this->book($controller, $event, $shift);
-        $this->assertSame(1, $event->occurrences()->sole()->bookings()->count());
+        $this->assertSame(1, $event->occurrences()->sole()->shifts()->whereNotNull('user_id')->count());
 
         $this->actingAs($controller)->get("/events/{$event->getRouteKey()}")->assertInertia(fn (Assert $page) => $page->where('staffing.positions.0.shifts.0.booking.notes', [$note]));
         $this->actingAs(User::factory()->staff()->create())->get("/events/{$event->getRouteKey()}/staffing")->assertInertia(fn (Assert $page) => $page
@@ -148,11 +150,11 @@ class StaffingNotesTest extends TestCase
     {
         [$event, $shift] = $this->shiftEvent('EKCH_TWR');
         $controller = User::factory()->controller()->create(['id' => 1000001]);
-        $booking = $event->occurrences()->sole()->bookings()->create(['position_shift_id' => $shift->id, 'user_id' => $controller->id]);
+        $shift->update(['user_id' => $controller->id]);
         PushedBooking::query()->create([
-            'event_occurrence_id' => $booking->event_occurrence_id,
-            'source' => 'shift_booking',
-            'source_id' => $booking->id,
+            'event_occurrence_id' => $shift->event_occurrence_id,
+            'source' => 'shift',
+            'source_id' => $shift->id,
             'cid' => 1000001,
             'callsign' => 'EKCH_TWR',
             'starts_at' => now()->addDays(9),
@@ -170,7 +172,7 @@ class StaffingNotesTest extends TestCase
     /**
      * An event on 10 November with one shift on the position, in Denmark unless said otherwise.
      *
-     * @return array{0: Event, 1: PositionShift}
+     * @return array{0: Event, 1: Shift}
      */
     private function shiftEvent(string $callsign, ?Fir $fir = null): array
     {
@@ -181,7 +183,7 @@ class StaffingNotesTest extends TestCase
             'ends_at' => Carbon::parse('2026-11-10 20:00', 'UTC'),
         ]);
 
-        return [$event, $event->positions()->create(['callsign' => $callsign])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120])];
+        return [$event, $this->layShift($event->positions()->create(['callsign' => $callsign]), 0, 120)];
     }
 
     /**
@@ -197,10 +199,10 @@ class StaffingNotesTest extends TestCase
         return User::factory()->controller()->create(['id' => $cid]);
     }
 
-    private function book(User $controller, Event $event, PositionShift $shift): void
+    private function book(User $controller, Event $event, Shift $shift): void
     {
         $this->actingAs($controller)
-            ->post("/occurrences/{$event->occurrences()->sole()->id}/shifts/{$shift->id}/booking")
+            ->post("/shifts/{$shift->id}/booking")
             ->assertSessionHasNoErrors();
     }
 

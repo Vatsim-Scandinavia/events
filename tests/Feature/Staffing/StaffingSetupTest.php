@@ -4,7 +4,10 @@ namespace Tests\Feature\Staffing;
 
 use App\Enums\StaffingMode;
 use App\Models\Event;
+use App\Models\EventOccurrence;
 use App\Models\EventSection;
+use App\Models\Shift;
+use App\Models\ShiftTemplate;
 use App\Models\User;
 use App\Services\Staffing\Staffing;
 use Illuminate\Database\QueryException;
@@ -12,10 +15,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\LaysOutShifts;
 use Tests\TestCase;
 
 class StaffingSetupTest extends TestCase
 {
+    use LaysOutShifts;
     use RefreshDatabase;
 
     private Event $event;
@@ -75,6 +80,20 @@ class StaffingSetupTest extends TestCase
     }
 
     /**
+     * The event's first date, the one a week later, and one under way since an hour ago.
+     *
+     * @return array{0: EventOccurrence, 1: EventOccurrence, 2: EventOccurrence}
+     */
+    private function repeatingDates(): array
+    {
+        $first = $this->event->occurrences()->sole();
+        $next = $this->event->occurrences()->create(['starts_at' => $first->starts_at->addWeek(), 'ends_at' => $first->ends_at->addWeek()]);
+        $underWay = $this->event->occurrences()->create(['starts_at' => now()->subHour(), 'ends_at' => now()->addHours(3)]);
+
+        return [$first, $next, $underWay];
+    }
+
+    /**
      * Save the staffing plan as the staff page does.
      *
      * @param  array<string, mixed>  $plan
@@ -82,7 +101,7 @@ class StaffingSetupTest extends TestCase
     private function savePlan(array $plan, ?User $as = null)
     {
         return $this->actingAs($as ?? $this->staff)->put("/events/{$this->event->getRouteKey()}/staffing/plan", [
-            'occurrence_id' => $this->event->occurrences()->sole()->id,
+            'occurrence_id' => $this->event->occurrences()->orderBy('id')->firstOrFail()->id,
             ...$plan,
         ]);
     }
@@ -100,21 +119,27 @@ class StaffingSetupTest extends TestCase
     {
         $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
         $tower = $this->event->positions()->create(['callsign' => 'EKCH_TWR']);
-        $shift = $tower->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
-        $booking = $shift->bookings()->create(['event_occurrence_id' => $this->event->occurrences()->sole()->id, 'user_id' => User::factory()->controller()->create()->id]);
+        $past = $this->event->occurrences()->create(['starts_at' => now()->subWeek(), 'ends_at' => now()->subWeek()->addHours(4)]);
+        $shift = $this->layShift($tower, 0, 120);
+        $shift = $this->shiftOn($shift, $this->event->occurrences()->whereKeyNot($past->id)->sole());
+        $shift->update(['user_id' => User::factory()->controller()->create()->id]);
+        $pastShift = tap($this->shiftOn($shift, $past))->update(['user_id' => User::factory()->controller()->create()->id]);
 
         // Saving the same mode again changes nothing.
         $this->switchMode('shifts')->assertSessionHasNoErrors();
-        $this->assertModelExists($booking);
+        $this->assertNotNull($shift->fresh()->user_id);
 
         $this->switchMode('open_interest')->assertSessionHasNoErrors();
         $this->assertModelMissing($shift);
-        $this->assertModelMissing($booking);
+        $this->assertSoftDeleted($shift->template);
         $this->assertModelExists($tower);
+
+        // A past date's bookings are kept as a record.
+        $this->assertNotNull($pastShift->fresh()->user_id);
 
         // Switching back doesn't bring them back.
         $this->switchMode('shifts');
-        $this->assertSame(0, $tower->shifts()->count());
+        $this->assertSame(0, $tower->shiftTemplates()->count());
     }
 
     public function test_switching_away_from_open_interest_clears_interest_and_the_roster(): void
@@ -125,12 +150,12 @@ class StaffingSetupTest extends TestCase
         $controller = User::factory()->controller()->create();
         $interest = $occurrence->interests()->create(['user_id' => $controller->id]);
         $interest->availabilities()->create(['starts_at' => $occurrence->starts_at, 'ends_at' => $occurrence->ends_at]);
-        $entry = $occurrence->rosterEntries()->create(['event_position_id' => $tower->id, 'user_id' => $controller->id, 'starts_at' => $occurrence->starts_at, 'ends_at' => $occurrence->ends_at]);
+        $entry = $occurrence->shifts()->create(['event_position_id' => $tower->id, 'user_id' => $controller->id, 'starts_at' => $occurrence->starts_at, 'ends_at' => $occurrence->ends_at]);
         $occurrence->update(['roster_published_at' => now()]);
 
         // A past date's roster is kept as a record.
         $past = $this->event->occurrences()->create(['starts_at' => now()->subWeek(), 'ends_at' => now()->subWeek()->addHours(4), 'roster_published_at' => now()->subWeek()]);
-        $archived = $past->rosterEntries()->create(['event_position_id' => $tower->id, 'user_id' => $controller->id, 'starts_at' => $past->starts_at, 'ends_at' => $past->ends_at]);
+        $archived = $past->shifts()->create(['event_position_id' => $tower->id, 'user_id' => $controller->id, 'starts_at' => $past->starts_at, 'ends_at' => $past->ends_at]);
 
         $this->switchMode('shifts')->assertSessionHasNoErrors();
 
@@ -145,7 +170,7 @@ class StaffingSetupTest extends TestCase
     {
         $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
         $tower = $this->event->positions()->create(['callsign' => 'EKCH_TWR']);
-        $tower->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        $this->layShift($tower, 0, 120);
 
         $section = EventSection::factory()->for($this->event)->create();
 
@@ -178,8 +203,9 @@ class StaffingSetupTest extends TestCase
 
         $this->assertSame(['EKCH_TWR', 'EKCH_APP'], $this->event->positions()->pluck('callsign')->all());
         $tower = $this->event->positions()->firstWhere('callsign', 'EKCH_TWR');
-        $this->assertSame([[0, 120], [120, 240]], $tower->shifts->map(fn ($shift) => [$shift->starts_offset, $shift->ends_offset])->all());
+        $this->assertSame([[0, 120], [120, 240]], $tower->shiftTemplates->map(fn ($shift) => [$shift->starts_offset, $shift->ends_offset])->all());
         $this->assertSame('118.105', $tower->frequency);
+        $this->assertSame(3, $this->event->occurrences()->sole()->shifts()->count());
     }
 
     public function test_positions_are_reordered_in_place_keeping_their_shifts(): void
@@ -187,7 +213,7 @@ class StaffingSetupTest extends TestCase
         $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
         $tower = $this->event->positions()->create(['callsign' => 'EKCH_TWR', 'sort' => 0]);
         $approach = $this->event->positions()->create(['callsign' => 'EKCH_APP', 'sort' => 1]);
-        $shift = $tower->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        $shift = $this->layShift($tower, 0, 120)->template;
 
         $this->savePlan([
             'positions' => [['key' => $approach->id, 'callsign' => 'EKCH_APP'], ['key' => $tower->id, 'callsign' => 'EKCH_TWR']],
@@ -287,8 +313,8 @@ class StaffingSetupTest extends TestCase
         $occurrence = $this->event->occurrences()->sole();
         $occurrence->update(['roster_published_at' => now()]);
         // The approach entry starts first, but the tower comes first in the order staff set.
-        $occurrence->rosterEntries()->create(['event_position_id' => $approach->id, 'user_id' => User::factory()->controller()->create()->id, 'starts_at' => $occurrence->starts_at, 'ends_at' => $occurrence->ends_at]);
-        $occurrence->rosterEntries()->create(['event_position_id' => $tower->id, 'user_id' => User::factory()->controller()->create()->id, 'starts_at' => $occurrence->starts_at->addHour(), 'ends_at' => $occurrence->ends_at]);
+        $occurrence->shifts()->create(['event_position_id' => $approach->id, 'user_id' => User::factory()->controller()->create()->id, 'starts_at' => $occurrence->starts_at, 'ends_at' => $occurrence->ends_at]);
+        $occurrence->shifts()->create(['event_position_id' => $tower->id, 'user_id' => User::factory()->controller()->create()->id, 'starts_at' => $occurrence->starts_at->addHour(), 'ends_at' => $occurrence->ends_at]);
 
         $this->actingAsGuest();
         $this->get("/events/{$this->event->getRouteKey()}")->assertInertia(fn (Assert $page) => $page
@@ -302,7 +328,7 @@ class StaffingSetupTest extends TestCase
     {
         $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
         $tower = $this->event->positions()->create(['callsign' => 'EKCH_TWR']);
-        $shift = $tower->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        $shift = $this->layShift($tower, 0, 120)->template;
 
         // Moving the existing shift is fine, but the new position's shifts overlap.
         $this->savePlan([
@@ -357,9 +383,9 @@ class StaffingSetupTest extends TestCase
         $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
         $tower = $this->event->positions()->create(['callsign' => 'EKCH_TWR']);
         $approach = $this->event->positions()->create(['callsign' => 'EKCH_APP']);
-        $keep = $tower->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
-        $drop = $tower->shifts()->create(['starts_offset' => 120, 'ends_offset' => 240]);
-        $approach->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        $keep = $this->layShift($tower, 0, 120)->template;
+        $drop = $this->layShift($tower, 120, 240);
+        $this->layShift($approach, 0, 120);
 
         $this->savePlan([
             'positions' => [['key' => $tower->id, 'callsign' => 'EKCH_TWR']],
@@ -368,6 +394,7 @@ class StaffingSetupTest extends TestCase
 
         $this->assertModelMissing($approach);
         $this->assertModelMissing($drop);
+        $this->assertSoftDeleted($drop->template);
         $this->assertSame([30, 150], [$keep->fresh()->starts_offset, $keep->fresh()->ends_offset]);
     }
 
@@ -376,27 +403,22 @@ class StaffingSetupTest extends TestCase
         $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
         $tower = $this->event->positions()->create(['callsign' => 'EKCH_TWR']);
         $other = Event::factory()->withShifts()->create();
-        $otherShift = $other->positions()->create(['callsign' => 'ESSA_TWR'])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
-        $otherBooking = $otherShift->bookings()->create([
-            'event_occurrence_id' => $other->occurrences()->sole()->id,
-            'user_id' => User::factory()->controller()->create()->id,
-        ]);
+        $otherShift = $this->layShift($other->positions()->create(['callsign' => 'ESSA_TWR']), 0, 120);
+        $otherShift->update(['user_id' => User::factory()->controller()->create()->id]);
 
         $this->savePlan([
             'positions' => [['key' => $tower->id, 'callsign' => 'EKCH_TWR']],
             'shifts' => [['position' => $tower->id, 'start' => 0, 'end' => 120]],
         ])->assertSessionHasNoErrors();
 
-        $this->assertModelExists($otherShift);
-        $this->assertModelExists($otherBooking);
+        $this->assertNotNull($otherShift->fresh()->user_id);
     }
 
     public function test_a_shift_of_another_event_cannot_be_moved_through_this_plan(): void
     {
         $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
         $tower = $this->event->positions()->create(['callsign' => 'EKCH_TWR']);
-        $otherShift = Event::factory()->create()->positions()->create(['callsign' => 'ESSA_TWR'])
-            ->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        $otherShift = $this->layShift(Event::factory()->create()->positions()->create(['callsign' => 'ESSA_TWR']), 0, 120)->template;
 
         $this->savePlan([
             'positions' => [['key' => $tower->id, 'callsign' => 'EKCH_TWR']],
@@ -412,51 +434,130 @@ class StaffingSetupTest extends TestCase
     {
         $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
         $tower = $this->event->positions()->create(['callsign' => 'EKCH_TWR']);
-        $first = $tower->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
-        $second = $tower->shifts()->create(['starts_offset' => 120, 'ends_offset' => 240]);
-        $occurrence = $this->event->occurrences()->sole();
-        $firstBooking = $first->bookings()->create(['event_occurrence_id' => $occurrence->id, 'user_id' => User::factory()->controller()->create()->id]);
-        $secondBooking = $second->bookings()->create(['event_occurrence_id' => $occurrence->id, 'user_id' => User::factory()->controller()->create()->id]);
+        $first = tap($this->layShift($tower, 0, 120))->update(['user_id' => User::factory()->controller()->create()->id]);
+        $second = tap($this->layShift($tower, 120, 240))->update(['user_id' => User::factory()->controller()->create()->id]);
         $positions = [['key' => $tower->id, 'callsign' => 'EKCH_TWR']];
 
         // Saving a booked shift where it is keeps the booking.
         $this->savePlan(['positions' => $positions, 'shifts' => [
-            ['id' => $first->id, 'position' => $tower->id, 'start' => 0, 'end' => 120],
-            ['id' => $second->id, 'position' => $tower->id, 'start' => 120, 'end' => 240],
+            ['id' => $first->shift_template_id, 'position' => $tower->id, 'start' => 0, 'end' => 120],
+            ['id' => $second->shift_template_id, 'position' => $tower->id, 'start' => 120, 'end' => 240],
         ]])->assertSessionHasNoErrors();
-        $this->assertModelExists($firstBooking);
+        $this->assertNotNull($first->fresh()->user_id);
 
-        // Moving it releases the booking; removing the other removes its booking too.
-        $this->savePlan(['positions' => $positions, 'shifts' => [['id' => $first->id, 'position' => $tower->id, 'start' => 60, 'end' => 180]]])
+        // Moving it releases the booking; removing the other removes its Shift too.
+        $this->savePlan(['positions' => $positions, 'shifts' => [['id' => $first->shift_template_id, 'position' => $tower->id, 'start' => 60, 'end' => 180]]])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(60, $first->fresh()->starts_offset);
-        $this->assertModelMissing($firstBooking);
-        $this->assertModelMissing($secondBooking);
+        $first->refresh();
+        $this->assertSame(60, $first->template->starts_offset);
+        $this->assertTrue($first->starts_at->equalTo($first->occurrence->starts_at->addHour()));
+        $this->assertNull($first->user_id);
+        $this->assertModelMissing($second);
     }
 
     public function test_moving_a_booked_shift_leaves_the_bookings_on_other_shifts_alone(): void
     {
         $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
         $tower = $this->event->positions()->create(['callsign' => 'EKCH_TWR']);
-        $moved = $tower->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
-        $kept = $tower->shifts()->create(['starts_offset' => 120, 'ends_offset' => 240]);
-        $occurrence = $this->event->occurrences()->sole();
-        $movedBooking = $moved->bookings()->create(['event_occurrence_id' => $occurrence->id, 'user_id' => User::factory()->controller()->create()->id]);
-        $keptBooking = $kept->bookings()->create(['event_occurrence_id' => $occurrence->id, 'user_id' => User::factory()->controller()->create()->id]);
+        $moved = tap($this->layShift($tower, 0, 120))->update(['user_id' => User::factory()->controller()->create()->id]);
+        $kept = tap($this->layShift($tower, 120, 240))->update(['user_id' => User::factory()->controller()->create()->id]);
         $other = Event::factory()->withShifts()->create();
-        $otherBooking = $other->positions()->create(['callsign' => 'ESSA_TWR'])
-            ->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120])
-            ->bookings()->create(['event_occurrence_id' => $other->occurrences()->sole()->id, 'user_id' => User::factory()->controller()->create()->id]);
+        $otherShift = tap($this->layShift($other->positions()->create(['callsign' => 'ESSA_TWR']), 0, 120))
+            ->update(['user_id' => User::factory()->controller()->create()->id]);
 
         $this->savePlan(['positions' => [['key' => $tower->id, 'callsign' => 'EKCH_TWR']], 'shifts' => [
-            ['id' => $moved->id, 'position' => $tower->id, 'start' => 0, 'end' => 60],
-            ['id' => $kept->id, 'position' => $tower->id, 'start' => 120, 'end' => 240],
+            ['id' => $moved->shift_template_id, 'position' => $tower->id, 'start' => 0, 'end' => 60],
+            ['id' => $kept->shift_template_id, 'position' => $tower->id, 'start' => 120, 'end' => 240],
         ]])->assertSessionHasNoErrors();
 
-        $this->assertModelMissing($movedBooking);
-        $this->assertModelExists($keptBooking);
-        $this->assertModelExists($otherBooking);
+        $this->assertNull($moved->fresh()->user_id);
+        $this->assertNotNull($kept->fresh()->user_id);
+        $this->assertNotNull($otherShift->fresh()->user_id);
+    }
+
+    public function test_shift_templates_reach_every_date_that_hasnt_started(): void
+    {
+        $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
+        [$first, $next, $underWay] = $this->repeatingDates();
+
+        $this->savePlan([
+            'positions' => [['key' => -1, 'callsign' => 'EKCH_TWR']],
+            'shifts' => [['position' => -1, 'start' => 0, 'end' => 120]],
+        ])->assertSessionHasNoErrors();
+
+        $template = ShiftTemplate::query()->sole();
+        $this->assertEqualsCanonicalizing([$first->id, $next->id], $template->shifts()->pluck('event_occurrence_id')->all());
+        $this->assertSame('2026-11-17 22:00', $template->shifts()->where('event_occurrence_id', $next->id)->sole()->starts_at->format('Y-m-d H:i'));
+        $this->assertSame(0, $underWay->shifts()->count());
+    }
+
+    public function test_moving_or_removing_a_shift_template_changes_upcoming_dates_but_not_one_under_way(): void
+    {
+        $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
+        [$first, $next, $underWay] = $this->repeatingDates();
+        $tower = $this->event->positions()->create(['callsign' => 'EKCH_TWR']);
+        $moved = $this->layShift($tower, 0, 120);
+        $removed = $this->layShift($tower, 120, 240);
+        Shift::query()->update(['user_id' => User::factory()->controller()->create()->id]);
+        $positions = [['key' => $tower->id, 'callsign' => 'EKCH_TWR']];
+
+        $this->savePlan(['positions' => $positions, 'shifts' => [['id' => $moved->shift_template_id, 'position' => $tower->id, 'start' => 60, 'end' => 180]]])
+            ->assertSessionHasNoErrors();
+
+        foreach ([$first, $next] as $occurrence) {
+            $shift = $this->shiftOn($moved, $occurrence);
+            $this->assertNull($shift->user_id);
+            $this->assertTrue($shift->starts_at->equalTo($occurrence->starts_at->addHour()));
+            $this->assertFalse($occurrence->shifts()->where('shift_template_id', $removed->shift_template_id)->exists());
+        }
+
+        $kept = $this->shiftOn($moved, $underWay);
+        $this->assertNotNull($kept->user_id);
+        $this->assertTrue($kept->starts_at->equalTo($underWay->starts_at));
+        $this->assertNotNull($this->shiftOn($removed, $underWay)->user_id);
+        $this->assertSoftDeleted($removed->template);
+    }
+
+    public function test_the_planner_counts_the_bookings_on_every_upcoming_date(): void
+    {
+        $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
+        [$first, $next, $underWay] = $this->repeatingDates();
+        $shift = $this->layShift($this->event->positions()->create(['callsign' => 'EKCH_TWR']), 0, 120);
+        Shift::query()->update(['user_id' => User::factory()->controller()->create()->id]);
+
+        $this->actingAs($this->staff)
+            ->get("/events/{$this->event->getRouteKey()}/staffing?occurrence={$first->id}")
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('positions.0.shifts.0.id', $shift->shift_template_id)
+                ->where('positions.0.shifts.0.booking.controller.id', $first->shifts()->sole()->user_id)
+                // The date under way keeps its booking whatever happens, so it isn't counted.
+                ->where('positions.0.shifts.0.upcomingBookings', 2)
+            );
+    }
+
+    public function test_a_new_date_gets_the_shift_templates_under_open_booking_and_nothing_under_open_interest(): void
+    {
+        $this->event->update(['staffing_mode' => StaffingMode::Shifts]);
+        $first = $this->event->occurrences()->sole();
+        $this->layShift($this->event->positions()->create(['callsign' => 'EKCH_TWR']), 60, 120)->update(['user_id' => User::factory()->controller()->create()->id]);
+        $dates = fn () => collect([
+            ['id' => $first->id, 'starts_at' => $first->starts_at, 'ends_at' => $first->ends_at],
+            ['id' => null, 'starts_at' => $first->starts_at->addWeek(), 'ends_at' => $first->ends_at->addWeek()],
+        ]);
+
+        app(Staffing::class)->reschedule($this->event, $dates());
+
+        $added = $this->event->occurrences()->whereKeyNot($first->id)->sole();
+        $shift = $added->shifts()->sole();
+        $this->assertNull($shift->user_id);
+        $this->assertTrue($shift->starts_at->equalTo($added->starts_at->addHour()));
+
+        $added->delete();
+        $this->event->update(['staffing_mode' => StaffingMode::OpenInterest]);
+        app(Staffing::class)->reschedule($this->event, $dates());
+
+        $this->assertSame(0, $this->event->occurrences()->whereKeyNot($first->id)->sole()->shifts()->count());
     }
 
     public function test_shift_positions_stay_hidden_from_controllers_until_they_have_a_shift(): void
@@ -469,7 +570,7 @@ class StaffingSetupTest extends TestCase
         $this->actingAsGuest();
         $this->get("/events/{$this->event->getRouteKey()}")->assertInertia(fn (Assert $page) => $page->has('staffing.positions', 0));
 
-        $position->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        $this->layShift($position, 0, 120);
         $this->get("/events/{$this->event->getRouteKey()}")->assertInertia(fn (Assert $page) => $page->has('staffing.positions', 1));
     }
 

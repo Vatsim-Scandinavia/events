@@ -11,10 +11,12 @@ use App\Services\Auth\RoleAssignments;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Concerns\LaysOutShifts;
 use Tests\TestCase;
 
 class DraftStaffingTest extends TestCase
 {
+    use LaysOutShifts;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -47,13 +49,13 @@ class DraftStaffingTest extends TestCase
             'ends_at' => Carbon::parse('2026-11-20 20:00', 'UTC'),
         ]);
         $occurrence = $draft->occurrences()->sole();
-        $shift = $draft->positions()->create(['callsign' => 'EKCH_TWR'])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        $shift = $this->layShift($draft->positions()->create(['callsign' => 'EKCH_TWR']), 0, 120);
 
         $this->actingAs(User::factory()->controller()->create())
-            ->post("/occurrences/{$occurrence->id}/shifts/{$shift->id}/booking")
+            ->post("/shifts/{$shift->id}/booking")
             ->assertSessionHasErrors(['booking' => 'Controllers can book shifts once the event is published.']);
 
-        $this->assertDatabaseCount('shift_bookings', 0);
+        $this->assertNull($shift->fresh()->user_id);
     }
 
     public function test_interest_in_a_draft_cannot_be_shown(): void
@@ -123,15 +125,15 @@ class DraftStaffingTest extends TestCase
             'ends_at' => Carbon::parse('2026-11-20 20:00', 'UTC'),
         ]);
         $occurrence = $draft->occurrences()->sole();
-        $shift = $draft->positions()->create(['callsign' => 'EKCH_TWR'])->shifts()->create(['starts_offset' => 0, 'ends_offset' => 120]);
+        $shift = $this->layShift($draft->positions()->create(['callsign' => 'EKCH_TWR']), 0, 120);
         $controller = User::factory()->controller()->create();
-        $shift->bookings()->create(['event_occurrence_id' => $occurrence->id, 'user_id' => $controller->id]);
+        $shift->update(['user_id' => $controller->id]);
         $staffingStaff = User::factory()->create();
         app(RoleAssignments::class)->give($staffingStaff, Role::create(['name' => 'Staffing Staff', 'permissions' => [Permission::ManageStaffing->value]]));
 
         $this->actingAs($staffingStaff)->get("/events/{$draft->getRouteKey()}/staffing")->assertInertia(fn (Assert $page) => $page
             ->where('positions.0.callsign', 'EKCH_TWR')
-            ->where('positions.0.shifts.0.id', $shift->id)
+            ->where('positions.0.shifts.0.id', $shift->shift_template_id)
             ->where('positions.0.shifts.0.booking.controller.id', $controller->id)
         );
     }

@@ -10,8 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * One date an event takes place on. Bookings, interest and rosters belong here,
- * while positions and shifts belong to the event.
+ * One date an event takes place on. Shifts, interest and the Roster belong here, while
+ * positions and Shift Templates belong to the event.
  */
 class EventOccurrence extends Model
 {
@@ -42,11 +42,11 @@ class EventOccurrence extends Model
     }
 
     /**
-     * @return HasMany<ShiftBooking, $this>
+     * @return HasMany<Shift, $this>
      */
-    public function bookings(): HasMany
+    public function shifts(): HasMany
     {
-        return $this->hasMany(ShiftBooking::class);
+        return $this->hasMany(Shift::class)->orderBy('starts_at');
     }
 
     /**
@@ -56,14 +56,6 @@ class EventOccurrence extends Model
     {
         // Interests read the occurrence for their time offsets, so hand it to them.
         return $this->hasMany(StaffingInterest::class)->chaperone('occurrence');
-    }
-
-    /**
-     * @return HasMany<RosterEntry, $this>
-     */
-    public function rosterEntries(): HasMany
-    {
-        return $this->hasMany(RosterEntry::class)->orderBy('starts_at');
     }
 
     /**

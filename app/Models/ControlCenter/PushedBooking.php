@@ -6,8 +6,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A Shift Booking or published Roster Entry as the Hub last sent it to Control Center: the
- * booking it became there, or why Control Center turned it down.
+ * A Shift with a Controller as the Hub last sent it to Control Center: the booking it became
+ * there, or why Control Center turned it down. Its source is `shift`, with the Shift's id.
  *
  * @property int $event_occurrence_id
  * @property string $source
