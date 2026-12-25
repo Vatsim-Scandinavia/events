@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.2.0](https://github.com/Vatsim-Scandinavia/events/compare/v2.1.1...v2.2.0) (2026-12-25)
+
+
+### Features
+
+* store both Staffing Modes as Shifts on an Occurrence ([#389](https://github.com/Vatsim-Scandinavia/events/issues/389)) ([0f3b4be](https://github.com/Vatsim-Scandinavia/events/commit/0f3b4be6027e8cec67fe6f7ea159c58020d1e5ab))
+
+
+### Bug fixes
+
+* **deps:** update dependencies to fix security advisories and lint warnings ([#396](https://github.com/Vatsim-Scandinavia/events/issues/396)) ([781f766](https://github.com/Vatsim-Scandinavia/events/commit/781f76635ad8136db438d546a604f4c8964e5c0c))
+* make shifts removable again and stop alerts pushing the page down ([#373](https://github.com/Vatsim-Scandinavia/events/issues/373)) ([c95c6c3](https://github.com/Vatsim-Scandinavia/events/commit/c95c6c3dd8f4a30b8b91341673cee09cc54d034f))
+* serve Vite from 127.0.0.1 so dev styles pass the CSP ([44328d7](https://github.com/Vatsim-Scandinavia/events/commit/44328d78ddb6dbfe16ffea4cde18e4561558e042))
+
+
+### Performance
+
+* ask the database for the event page once, not once per position ([#376](https://github.com/Vatsim-Scandinavia/events/issues/376)) ([6788803](https://github.com/Vatsim-Scandinavia/events/commit/678880383486e9b4a5c84cfb554f767f1a90e014))
+
 ## [2.1.1](https://github.com/Vatsim-Scandinavia/events/compare/v2.1.0...v2.1.1) (2026-12-12)
 
 
