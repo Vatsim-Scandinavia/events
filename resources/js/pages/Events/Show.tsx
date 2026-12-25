@@ -104,7 +104,7 @@ export default function EventsShow({ event, staffing, canEdit }: EventsShowProps
                             About this event
                         </SectionHeading>
                         {event.description ? (
-                            <Description html={event.description} />
+                            <Description key={event.description} html={event.description} />
                         ) : (
                             <p className="text-muted-foreground">More details will be published closer to the event.</p>
                         )}
@@ -373,7 +373,8 @@ function RouteRow({ route }: { route: EventRoute }) {
     );
 }
 
-// Long descriptions are clamped to a few lines, with a toggle to show the rest.
+// Long descriptions are clamped to a few lines, with a toggle to show the rest. Keyed by its text where
+// it's used, so another description is measured, and clamped, afresh.
 function Description({ html }: { html: string }) {
     const ref = useRef<HTMLDivElement>(null);
     const [expanded, setExpanded] = useState(false);
@@ -393,7 +394,7 @@ function Description({ html }: { html: string }) {
         observer.observe(element);
 
         return () => observer.disconnect();
-    }, [html, expanded]);
+    }, [expanded]);
 
     return (
         <div className="flex flex-col items-start gap-2">

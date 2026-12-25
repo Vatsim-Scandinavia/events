@@ -1,5 +1,6 @@
 import { ImageUp, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { ImagePreview } from '@/components/image-preview';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Label } from '@/components/ui/label';
@@ -22,23 +23,7 @@ export function BannerInput({
 }) {
     const id = useId();
     const input = useRef<HTMLInputElement>(null);
-    const [preview, setPreview] = useState<string | null>(null);
     const [tooLarge, setTooLarge] = useState(false);
-
-    useEffect(() => {
-        if (!file) {
-            setPreview(null);
-
-            return;
-        }
-
-        const url = URL.createObjectURL(file);
-        setPreview(url);
-
-        return () => URL.revokeObjectURL(url);
-    }, [file]);
-
-    const shown = preview ?? current;
 
     return (
         <div className="flex flex-col gap-2">
@@ -62,10 +47,11 @@ export function BannerInput({
                     event.target.value = '';
                 }}
             />
-            {shown ? (
+            {file || current ? (
                 <div className="flex flex-col gap-2">
-                    <img
-                        src={shown}
+                    <ImagePreview
+                        file={file}
+                        src={current}
                         alt="Banner preview"
                         className="aspect-[3/1] w-full rounded-lg object-cover ring-1 ring-foreground/10"
                     />

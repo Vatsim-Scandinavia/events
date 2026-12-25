@@ -33,9 +33,10 @@ type EventFormProps = {
 export default function EventForm({ event, types, firs, timezones, maxDates, integrationFields }: EventFormProps) {
     const confirm = useConfirm();
     const formRef = useRef<HTMLFormElement>(null);
+    // Rows added here get negative keys, apart from the saved ones, which use their place in the list.
     const nextKey = useRef(-1);
     const newKey = () => nextKey.current--;
-    const today = toDay(Date.now());
+    const [today] = useState(() => toDay(Date.now()));
     const [startDefault, startTimeDefault] = event?.startsAt.split(' ') ?? [addDays(today, 14), '18:00'];
     const [endDefault, endTimeDefault] = event?.endsAt.split(' ') ?? [startDefault, '21:00'];
 
@@ -47,7 +48,7 @@ export default function EventForm({ event, types, firs, timezones, maxDates, int
         description: event?.description ?? '',
         summary: event?.summary ?? '',
         airports: event?.airports.join(' ') ?? '',
-        routes: (event?.routes ?? []).map((route): RouteRow => ({ ...route, key: newKey() })),
+        routes: (event?.routes ?? []).map((route, index): RouteRow => ({ ...route, key: index })),
         banner: null,
         remove_banner: false,
         booking_url: event?.bookingUrl ?? '',
