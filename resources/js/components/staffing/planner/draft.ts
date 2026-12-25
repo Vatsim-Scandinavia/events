@@ -32,8 +32,8 @@ export type StaffingPageProps = {
 /*
  * Edits to positions, Sections, shifts and the roster are kept in a draft on this page and
  * only reach controllers when staff press save. Keys identify positions, shifts and slots in
- * the draft: existing ones use their id, new ones get negative numbers. Sections always get
- * a negative key, as their ids could clash with positions' as timeline rows.
+ * the draft: existing ones use their id, new ones get negative numbers. Saved Sections count
+ * up from the lowest integer instead, as their ids could clash with positions' as timeline rows.
  */
 export type DraftPosition = { kind: 'position'; key: number; callsign: string; frequency: string | null };
 export type DraftSection = { kind: 'section'; key: number; id: number | null; label: string };
@@ -60,7 +60,11 @@ export type Draft = { rows: DraftRow[]; shifts: DraftShift[]; roster: DraftSlot[
 
 export const positionsOf = (draft: Draft): DraftPosition[] => draft.rows.filter((row) => row.kind === 'position');
 
-export function draftFrom({ positions, sections, roster }: StaffingPageProps, newKey: () => number): Draft {
+export function draftFrom({
+    positions,
+    sections,
+    roster,
+}: Pick<StaffingPageProps, 'positions' | 'sections' | 'roster'>): Draft {
     // Sections share the positions' numbering; on a tie the position comes first.
     const rows = [
         ...positions.map((position) => ({
@@ -74,7 +78,12 @@ export function draftFrom({ positions, sections, roster }: StaffingPageProps, ne
         })),
         ...sections.map((section) => ({
             sort: section.sort,
-            row: { kind: 'section', key: newKey(), id: section.id, label: section.label } as DraftRow,
+            row: {
+                kind: 'section',
+                key: Number.MIN_SAFE_INTEGER + section.id,
+                id: section.id,
+                label: section.label,
+            } as DraftRow,
         })),
     ].sort((a, b) => a.sort - b.sort);
 

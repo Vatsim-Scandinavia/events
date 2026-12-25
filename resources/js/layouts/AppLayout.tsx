@@ -193,24 +193,28 @@ function Notices() {
     const [notice, setNotice] = useState<{ message: string; isError: boolean } | null>(null);
     const [open, setOpen] = useState(false);
 
+    const [seen, setSeen] = useState<{ flash: typeof flash; errors: typeof props.errors } | null>(null);
+
     // Every response brings new flash and errors objects, so the same message twice in a row shows again.
-    useEffect(() => {
+    if (seen?.flash !== flash || seen.errors !== props.errors) {
+        setSeen({ flash, errors: props.errors });
         setOpen(!!message);
 
-        if (!message) {
-            return;
+        if (message) {
+            setNotice({ message, isError: !!error });
         }
+    }
 
-        setNotice({ message, isError: !!error });
-
-        if (error) {
+    // Each message is a new notice, so a repeated one starts the time over.
+    useEffect(() => {
+        if (!open || !notice || notice.isError) {
             return;
         }
 
         const timer = setTimeout(() => setOpen(false), successDuration);
 
         return () => clearTimeout(timer);
-    }, [message, error, flash, props.errors]);
+    }, [open, notice]);
 
     if (!notice) {
         return null;

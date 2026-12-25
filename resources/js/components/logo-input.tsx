@@ -1,5 +1,6 @@
 import { ImageUp, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { ImagePreview } from '@/components/image-preview';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Label } from '@/components/ui/label';
@@ -22,23 +23,7 @@ export function LogoInput({
 }) {
     const id = useId();
     const input = useRef<HTMLInputElement>(null);
-    const [preview, setPreview] = useState<string | null>(null);
     const [tooLarge, setTooLarge] = useState(false);
-
-    useEffect(() => {
-        if (!file) {
-            setPreview(null);
-
-            return;
-        }
-
-        const url = URL.createObjectURL(file);
-        setPreview(url);
-
-        return () => URL.revokeObjectURL(url);
-    }, [file]);
-
-    const shown = preview ?? current;
 
     return (
         <div className="flex flex-col gap-2">
@@ -62,12 +47,12 @@ export function LogoInput({
                     event.target.value = '';
                 }}
             />
-            {shown ? (
+            {file || current ? (
                 <div className="flex flex-wrap items-center gap-4">
                     {/* At navbar and tab-icon size, on the dark background it will sit on. */}
                     <div className="flex items-center gap-3 rounded-lg bg-background px-4 py-3 ring-1 ring-foreground/10">
-                        <img src={shown} alt="Logo preview" className="size-12 object-contain" />
-                        <img src={shown} alt="" className="size-4 object-contain" aria-hidden />
+                        <ImagePreview file={file} src={current} alt="Logo preview" className="size-12 object-contain" />
+                        <ImagePreview file={file} src={current} alt="" className="size-4 object-contain" aria-hidden />
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                         <Button type="button" variant="outline" size="sm" onClick={() => input.current?.click()}>

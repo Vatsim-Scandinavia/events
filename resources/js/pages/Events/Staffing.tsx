@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import {
     draftFrom,
     unbookedBy,
@@ -57,16 +57,20 @@ export default function Staffing(props: StaffingPageProps) {
 Staffing.layout = (page: ReactNode) => <AppLayout>{page}</AppLayout>;
 
 function Planner(props: StaffingPageProps) {
-    const { event, settings, occurrence } = props;
+    const { event, settings, occurrence, positions, sections, roster } = props;
     const nextKey = useRef(-1);
     const newKey = () => nextKey.current--;
-    const saved = useMemo(() => draftFrom(props, newKey), [props.positions, props.sections, props.roster]); // eslint-disable-line react-hooks/exhaustive-deps
+    const saved = useMemo(() => draftFrom({ positions, sections, roster }), [positions, sections, roster]);
+    const [draftedFrom, setDraftedFrom] = useState(saved);
     const [draft, setDraft] = useState(saved);
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
 
     // Start again from what's saved whenever the page reloads with fresh data (e.g. after saving).
-    useEffect(() => setDraft(saved), [saved]);
+    if (draftedFrom !== saved) {
+        setDraftedFrom(saved);
+        setDraft(saved);
+    }
 
     const mode = settings.mode;
     const dirty = useMemo(() => {
