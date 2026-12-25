@@ -75,7 +75,11 @@ Something the vACC invites pilots and controllers to, with its own name, descrip
 The one FIR that has ownership of an Event. An Event can involve several FIRs, but always has exactly one Owning FIR, which decides who can manage it.
 
 **Participating FIR**:
-Any other FIR involved in an Event. Its Controllers can staff the Event, but it has no say in who can manage it.
+Any other FIR involved in an Event, having accepted a FIR Invitation. Its Controllers can staff the Event and its staff can see the Draft and its Staffing, but it has no say in who can manage it.
+
+**FIR Invitation**:
+The Owning FIR asking another FIR to take part in an Event. A User with permission to manage Events in the invited FIR **accepts** or **declines** it, and only once accepted does that FIR become a Participating FIR.
+_Avoid_: Invitation (on its own), invite
 
 **Occurrence**:
 One date an Event takes place on. Shifts and Rosters belong to an Occurrence, not to the Event. Interface text may say "date" instead.
